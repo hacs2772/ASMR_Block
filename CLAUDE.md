@@ -78,7 +78,7 @@
   - 검색·공유: `public/index.html`(설명·og 태그, 그림 `public/og-image.png` = `node scripts/make-og-image.js [Pretendard woff2 폴더]`), `public/robots.txt`·`sitemap.xml`(주소 https://asmrblock.com). 링크로 처음 온 비로그인 사람에게는 듣기 화면에도 "베타로 바로 시작"
 - `asmr-block/docker-compose.yml` — DB + 백엔드 + 웹 한 번에 실행 (개발용, 테스트 계정·샘플 블록 있음)
 - `asmr-block/docker-compose.public.yml` — **공개용**(asmrblock.com, 내 PC + Cloudflare Tunnel): 프로필 `public`(`application-public.yml`, 테스트 계정 없음, 샘플 블록·조합만 `db/samples/R__public_samples.sql` — 로그인 불가 계정 "ASMR Block 샘플"·전부 무료·id 안 정함·여러 번 실행 안전, Swagger 숨김, 영상 90MB), DB·파일 따로, 웹 nginx가 `/api`·`/files`를 백엔드로 넘김(한 주소), `tunnel`(cloudflared, `TUNNEL_TOKEN`). 비밀값은 `.env.public`(gitignore, `start-public.bat`이 `scripts/new-env-public.ps1`로 랜덤 생성). 관리자 계정 = `APP_ADMIN_EMAIL/PASSWORD` → `AdminAccountInitializer`가 켜질 때 만들거나 비밀번호를 맞춤. `backup` 서비스(`scripts/backup-loop.sh`)가 켜질 때+하루 한 번 `backups/`에 DB(pg_dump, 14일)·올린 파일 복사 (되살리기는 README)
-- `asmr-block/docs` — API 명세(`api_specification.md`), DB 명세, i18n 가이드, **스토어 출시 준비**(`store_guide.md` = 할 일 순서 · `store/listing.md` 등록 글 한·영(글자 수 `store/check-listing.js`) · `store/console_answers.md` 데이터 보안·콘텐츠 등급·대상 연령·애플 개인정보 표 답안)
+- `asmr-block/docs` — API 명세(`api_specification.md`), DB 명세, i18n 가이드, **스토어 출시 준비**(`store_guide.md` = 할 일 순서 · `store/listing.md` 등록 글 한·영(글자 수 `store/check-listing.js`) · `store/console_answers.md` 데이터 보안·콘텐츠 등급·대상 연령·애플 개인정보 표 답안), **블로그 소개 글 초안**(`blog_intro.md`: 왜 만들었나·서비스 소개·단어장·사용법·잠 기능·크리에이터·베타, 올리기 전 확인할 것 — 기능이 바뀌면 같이 고치기)
 - `asmr-block/store` — 스토어 사진(구글 플레이 1080×2160 · 앱스토어 1320×2868, 한·영 6장씩), 플레이 그래픽 1024×500·아이콘 512. 다시 찍기 = `mobile/scripts/make-store-shots.js`(새 계정·무료 블록으로 조합을 쌓고 완성본 DONE까지 기다린 뒤 찍음, 샘플만 있는 깨끗한 서버에서)
 
 ## 자주 쓰는 명령
