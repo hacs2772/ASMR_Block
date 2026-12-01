@@ -20,7 +20,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -92,7 +91,8 @@ class CloudStorageApiTest extends IntegrationTest {
         String done = null;
         long deadline = System.currentTimeMillis() + 60_000;
         while (System.currentTimeMillis() < deadline) {
-            done = json(mvc.perform(get("/api/v1/playlists/" + playlist + "/render")));
+            // 유료 블록이 든 조합이라 만든 사람으로 확인 (안 산 사람·비로그인은 LOCKED)
+            done = json(getWithToken("/api/v1/playlists/" + playlist + "/render", creator));
             String st = JsonPath.read(done, "$.data.status");
             if (st.equals("DONE") || st.equals("FAILED")) {
                 break;
