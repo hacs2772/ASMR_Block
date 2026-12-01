@@ -303,6 +303,11 @@ function ListenPage() {
                 <BetaLoginButton className="mx-auto mt-3 max-w-xs" />
                 <p className="mt-3"><Trans i18nKey="listen.haveAccount" components={{ login: <Link to="/login" state={{ from: `/listen/${id}` }} className="font-bold text-pink-text" /> }} /></p>
               </div>
+            ) : render?.status === 'LOCKED' ? (
+              // 아직 안 산 유료 블록이 든 남의 조합: 완성본은 담은(산) 뒤에만 (아래 "조합 담기")
+              <p className="rounded-xl bg-card-active p-5 text-center text-sm text-muted" data-testid="listen-locked">
+                {t('listen.locked', { n: combo.collect?.lockedCount ?? 1 })}
+              </p>
             ) : (
               <button type="button" className="btn-pink" onClick={request}>{render?.status === 'FAILED' ? t('listen.retry') : t('listen.build')}</button>
             )}

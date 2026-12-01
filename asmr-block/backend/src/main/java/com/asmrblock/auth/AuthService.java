@@ -16,6 +16,7 @@ import com.asmrblock.config.AppProperties;
 import com.asmrblock.library.LibraryService;
 import com.asmrblock.security.JwtTokenProvider;
 import com.asmrblock.user.Role;
+import com.asmrblock.user.Nicknames;
 import com.asmrblock.user.User;
 import com.asmrblock.user.UserMapper;
 import com.asmrblock.user.UserResponse;
@@ -24,6 +25,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.List;
@@ -52,13 +54,18 @@ public class AuthService {
 
     public User signup(SignupRequest request) {
         String email = normalizeEmail(request.email());
+        String nickname = Nicknames.normalize(request.nickname());
+        // BCrypt는 72바이트까지만 받음 (넘으면 서버 오류 500이 났음). 한글은 한 글자가 3바이트라 24자까지
+        if (request.password().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+            throw ApiException.badRequest("비밀번호가 너무 길어요. 영문은 72자, 한글은 24자까지 쓸 수 있어요.");
+        }
         if (userMapper.existsByEmail(email)) {
             throw ApiException.conflict("이미 사용 중인 이메일입니다.");
         }
         User user = User.builder()
                 .email(email)
                 .password(passwordEncoder.encode(request.password()))
-                .nickname(request.nickname())
+                .nickname(nickname)
                 .language(request.language() != null ? request.language() : "ko")
                 .role(Role.USER)
                 .isActive(true)
@@ -66,6 +73,9 @@ public class AuthService {
         userMapper.insert(user);
         return userMapper.findById(user.getId()).orElseThrow();
     }
+
+    /** BCrypt가 받는 비밀번호 최대 길이 (UTF-8 바이트) */
+    static final int MAX_PASSWORD_BYTES = 72;
 
     static final Duration LOGIN_FAIL_WINDOW = Duration.ofMinutes(15);
     static final String LOGIN_LOCKED = "비밀번호를 여러 번 틀려서 잠깐 막았어요. 15분 뒤에 다시 해 주세요.";

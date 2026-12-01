@@ -54,9 +54,13 @@ public class RenderService {
         this.jsonMapper = jsonMapper;
     }
 
-    /** 완성본 요청 (이미 있으면 그대로 반환) */
+    /** 완성본 요청 (이미 있으면 그대로 반환). 아직 안 산 유료 블록이 있으면 만들지도 않고 LOCKED */
     public RenderResponse request(Long playlistId, Long userId) {
-        Composition composition = Composition.of(playlistService.getViewable(playlistId, userId));
+        Playlist playlist = playlistService.getViewable(playlistId, userId);
+        if (lockedFor(playlist, userId)) {
+            return RenderResponse.LOCKED;
+        }
+        Composition composition = Composition.of(playlist);
         String hash = composition.hash();
 
         renderMapper.insertIfAbsent(hash, jsonMapper.writeValueAsString(composition));
@@ -79,10 +83,32 @@ public class RenderService {
 
     /** 현재 상태 조회 (요청한 적 없으면 NOT_REQUESTED) */
     public RenderResponse status(Long playlistId, Long userId) {
-        return statusOf(playlistService.getViewable(playlistId, userId));
+        Playlist playlist = playlistService.getViewable(playlistId, userId);
+        return statusFor(playlist, userId, playlistService.ownedBlockIds(playlist, userId));
     }
 
-    public RenderResponse statusOf(Playlist playlist) {
+    /**
+     * 보는 사람 기준 상태. 남의 공개 조합에 보는 사람이 아직 안 산 유료 블록이 있으면 LOCKED
+     * (완성본에는 그 블록 소리가 통째로 들어 있어서, 주소를 주면 사지 않고도 들을 수 있음).
+     * ownedBlockIds: 이 조합의 블록 중 보는 사람의 블록함에 있는 것 (상세 화면이 이미 구해 둔 것)
+     */
+    public RenderResponse statusFor(Playlist playlist, Long viewerId, Set<Long> ownedBlockIds) {
+        if (isLocked(playlist, viewerId, ownedBlockIds)) {
+            return RenderResponse.LOCKED;
+        }
+        return statusOf(playlist);
+    }
+
+    private boolean lockedFor(Playlist playlist, Long viewerId) {
+        return isLocked(playlist, viewerId, playlistService.ownedBlockIds(playlist, viewerId));
+    }
+
+    /** 만든 사람은 늘 들을 수 있음 (편집기는 담은 블록만 쓰므로) */
+    private static boolean isLocked(Playlist playlist, Long viewerId, Set<Long> ownedBlockIds) {
+        return !playlist.getUserId().equals(viewerId) && playlist.lockedCount(ownedBlockIds) > 0;
+    }
+
+    private RenderResponse statusOf(Playlist playlist) {
         String hash;
         try {
             hash = Composition.of(playlist).hash();

@@ -29,10 +29,10 @@ public class UserService {
     public User update(Long userId, UserUpdateRequest request) {
         User user = getActiveUser(userId);
         if (request.nickname() != null) {
-            user.setNickname(request.nickname());
+            user.setNickname(Nicknames.normalize(request.nickname()));
         }
         if (request.profileImage() != null) {
-            user.setProfileImage(request.profileImage());
+            user.setProfileImage(request.profileImage().isBlank() ? null : request.profileImage().strip());
         }
         if (request.language() != null) {
             user.setLanguage(request.language());

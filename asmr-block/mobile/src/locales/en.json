@@ -663,6 +663,7 @@
     "renderLong": "Long combos can take a few minutes. Feel free to leave this screen",
     "renderShort": "This usually takes a few seconds",
     "loginToListen": "Log in to listen to this combo as one seamless track",
+    "locked": "This combo has paid blocks you don't own yet ({{n}}). Collect it above to listen all the way through.",
     "login": "Log in",
     "renderFailedRetry": "Couldn't build the track. Please try again.",
     "renderIntro": "We join the blocks into one seamless track for listening",

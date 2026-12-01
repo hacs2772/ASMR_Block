@@ -267,12 +267,17 @@ export default function PlayerScreen() {
               <Text style={styles.renderText}>{t('player.loginToListen')}</Text>
               <Button title={t('player.login')} onPress={() => router.push('/login')} style={{ alignSelf: 'stretch' }} />
             </>
+          ) : r?.status === 'LOCKED' ? (
+            // 아직 안 산 유료 블록이 든 남의 조합: 완성본은 담은(산) 뒤에만 (위 "조합 담기")
+            <Text style={styles.renderText} testID="render-locked">
+              {t('player.locked', { n: p?.collect.lockedCount ?? 1 })}
+            </Text>
           ) : (
             <>
               <Text style={styles.renderText}>
                 {r?.status === 'FAILED' ? t('player.renderFailedRetry') : t('player.renderIntro')}
               </Text>
-              <Button title={r?.status === 'FAILED' ? t('player.retry') : t('player.makeRender')} icon="sparkles" onPress={() => request.mutate()} style={{ alignSelf: 'stretch' }} testID="make-render" />
+              <Button title={r?.status === 'FAILED' ? t('player.retry') : t('player.makeRender')} icon="layers" onPress={() => request.mutate()} style={{ alignSelf: 'stretch' }} testID="make-render" />
             </>
           )}
         </View>

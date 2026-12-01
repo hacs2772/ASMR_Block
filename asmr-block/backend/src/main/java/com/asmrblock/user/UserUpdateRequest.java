@@ -9,6 +9,7 @@ public record UserUpdateRequest(
         String nickname,
 
         @Size(max = 500, message = "프로필 이미지 주소가 너무 깁니다.")
+        @Pattern(regexp = "|https?://[^\\s<>\"'`]+", message = "프로필 이미지는 http(s) 주소여야 해요.")
         String profileImage,
 
         @Pattern(regexp = "ko|en|ja|zh", message = "언어는 ko, en, ja, zh 중 하나여야 합니다.")

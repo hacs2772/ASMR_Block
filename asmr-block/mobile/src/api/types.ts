@@ -163,7 +163,8 @@ export type Track = {
   items: TrackItem[];
 };
 
-export type RenderStatus = 'NOT_REQUESTED' | 'PENDING' | 'PROCESSING' | 'DONE' | 'FAILED';
+/** LOCKED: 남의 조합에 아직 안 산 유료 블록이 있어서 완성본 주소를 안 줌 (조합을 담으면 열림) */
+export type RenderStatus = 'NOT_REQUESTED' | 'PENDING' | 'PROCESSING' | 'DONE' | 'FAILED' | 'LOCKED';
 export type Render = { status: RenderStatus; fileUrl: string | null; duration: number | null; progress: number };
 
 /**

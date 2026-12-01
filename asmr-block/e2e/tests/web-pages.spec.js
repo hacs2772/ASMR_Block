@@ -17,7 +17,10 @@ for (const [path, text] of PAGES) {
   test(`화면 ${path}: 열리고, 휴대폰에서 옆으로 넘치지 않음`, async ({ page }) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto(path);
+    // 보안 머리말(Content-Security-Policy)이 화면의 무언가를 막으면 콘솔에 남음 → 하나도 없어야 함
+    page.on('console', (m) => { if (/Content.Security.Policy/i.test(m.text())) errors.push(m.text()); });
+    const res = await page.goto(path);
+    expect(res?.headers()['content-security-policy'] ?? '').toContain("script-src 'self'");
     await expect(page.getByText(text).filter({ visible: true }).first()).toBeVisible();
     await expectNoSideScroll(page);
     expect(errors).toEqual([]);

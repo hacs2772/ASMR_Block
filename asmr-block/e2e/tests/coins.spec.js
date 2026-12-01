@@ -65,6 +65,9 @@ test('조합 담기: 없는 유료 블록을 코인으로 한 번에 사고 담�
 
   await loginWeb(page, buyer);
   await page.goto(`/listen/${combo.id}`);
+  // 사기 전에는 완성본(유료 소리 통째)을 주지 않음 → 안내 글만, 재생 막대 없음
+  await expect(page.getByTestId('listen-locked')).toContainText('1개');
+  await expect(page.getByTestId('listen-audio')).toHaveCount(0);
   await page.getByTestId(`combo-buy-${combo.id}`).click();
   await expect(page.getByTestId('buy-short')).toHaveText('25코인이 모자라요');
   await expect(page.getByTestId('buy-confirm')).toBeDisabled();

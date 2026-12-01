@@ -153,7 +153,11 @@ class AdminApiTest extends IntegrationTest {
                 "<svg viewBox=\"0 0 10 10\"><image href=\"https://example.com/a.png\"/></svg>",
                 "<svg viewBox=\"0 0 10 10\"><style>rect{fill:red}</style></svg>",
                 "<svg width=\"10\" height=\"10\"><rect width=\"10\" height=\"10\"/></svg>",
-                "<html><svg viewBox=\"0 0 10 10\"></svg></html>")) {
+                "<html><svg viewBox=\"0 0 10 10\"></svg></html>",
+                "<svg viewBox=\"0 0 10 10\"><a><text>x</text></a></svg>",
+                "<svg viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\"><set attributeName=\"fill\" to=\"red\"/></rect></svg>",
+                "<svg viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\"><animateTransform attributeName=\"transform\"/></rect></svg>",
+                "<svg viewBox=\"0 0 10 10\"><text>&#106;avascript</text></svg>")) {
             mvc.perform(bearer(multipart("/api/v1/admin/stickers").file(svgFile(bad)).param("name", "나쁜"), admin))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error.message").value(containsString("이 SVG는 쓸 수 없어요")));

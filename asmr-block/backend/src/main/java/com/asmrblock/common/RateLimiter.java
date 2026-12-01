@@ -16,6 +16,9 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class RateLimiter {
 
+    /** 기록이 이만큼 넘게 쌓이면 하루 넘게 안 쓴 것을 정리 */
+    static final int MAX_KEYS = 20_000;
+
     private final Map<String, Deque<Instant>> recent = new ConcurrentHashMap<>();
 
     /** 기록하지 않고 확인만: window 동안 limit번 넘게 기록됐으면 429 (로그인 실패처럼 "틀렸을 때만 셈"에 씀) */
@@ -37,10 +40,12 @@ public class RateLimiter {
 
     /** 한 번 기록 (ensureUnder와 같이 씀) */
     public void record(String key) {
+        Instant now = Instant.now();
         Deque<Instant> times = recent.computeIfAbsent(key, k -> new ArrayDeque<>());
         synchronized (times) {
-            times.addLast(Instant.now());
+            times.addLast(now);
         }
+        cleanupIfLarge(now);
     }
 
     /** 기록 지우기 (로그인 성공하면 그 이메일의 실패 기록을 지움) */
@@ -61,9 +66,24 @@ public class RateLimiter {
             }
             times.addLast(now);
         }
-        if (recent.size() > 20_000) { // 오래된 기록 정리 (메모리 보호, 가장 긴 창 하루 기준)
-            Instant old = now.minus(Duration.ofDays(1));
-            recent.entrySet().removeIf(e -> e.getValue().isEmpty() || e.getValue().peekLast().isBefore(old));
+        cleanupIfLarge(now);
+    }
+
+    /**
+     * 오래된 기록 정리 (메모리 보호, 가장 긴 창 하루 기준). 로그인 실패(record)도 키가 쌓이므로 양쪽에서 부름.
+     * 다른 요청이 같은 기록을 고치는 중일 수 있어서 기록마다 잠그고 봄 (전에는 잠그지 않아 드물게 500이 날 수 있었음)
+     */
+    private void cleanupIfLarge(Instant now) {
+        if (recent.size() <= MAX_KEYS) {
+            return;
         }
+        Instant old = now.minus(Duration.ofDays(1));
+        recent.entrySet().removeIf(e -> {
+            Deque<Instant> times = e.getValue();
+            synchronized (times) {
+                Instant last = times.peekLast();
+                return last == null || last.isBefore(old);
+            }
+        });
     }
 }

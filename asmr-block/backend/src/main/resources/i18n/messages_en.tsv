@@ -282,3 +282,10 @@ javascript 주소는 넣을 수 없어요.	javascript addresses aren't allowed.
 순서를 정할 태그를 보내 주세요.	Please send the tags to reorder.
 태그를 추가했어요.	Tag added.
 태그를 찾을 수 없어요.	Tag not found.
+닉네임에 쓸 수 없는 글자가 있어요.	That nickname has characters we can't use.
+운영진이나 서비스 이름처럼 보이는 닉네임은 쓸 수 없어요.	Nicknames that look like staff or the service name can't be used.
+비밀번호가 너무 길어요. 영문은 72자, 한글은 24자까지 쓸 수 있어요.	That password is too long. Use up to 72 letters (or 24 Korean characters).
+프로필 이미지는 http(s) 주소여야 해요.	The profile image must be an http(s) address.
+링크(a 태그)는 넣을 수 없어요.	Links (a tags) aren't allowed.
+움직이는 태그(animate·set)는 넣을 수 없어요.	Animation tags (animate, set) aren't allowed.
+숫자로 쓴 글자(&#...)는 넣을 수 없어요.	Numeric character references (&#...) aren't allowed.

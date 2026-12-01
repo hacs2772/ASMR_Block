@@ -89,7 +89,7 @@ class PublicSamplesTest extends IntegrationTest {
     void hideSamples() throws Exception {
         // 이 DB에는 개발용 관리자가 없어서 새 회원을 관리자로
         String adminEmail = "boss-" + java.util.UUID.randomUUID() + "@test.com";
-        postJson("/api/v1/auth/signup", "{\"email\":\"%s\",\"password\":\"password123\",\"nickname\":\"관리자\"}".formatted(adminEmail))
+        postJson("/api/v1/auth/signup", "{\"email\":\"%s\",\"password\":\"password123\",\"nickname\":\"샘플 정리 담당\"}".formatted(adminEmail))
                 .andExpect(status().isCreated());
         jdbc.update("UPDATE users SET role = 'ADMIN' WHERE email = ?", adminEmail);
         String admin = login(adminEmail, "password123").accessToken();

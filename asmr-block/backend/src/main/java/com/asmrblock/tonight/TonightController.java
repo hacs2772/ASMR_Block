@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * 오늘 밤 조합: 한 줄(선택) → AI 또는 규칙으로 트리거를 정해 두 줄 조합을 쌓고 완성본까지 바로 시작 → 앱·웹은 듣기 화면으로
@@ -46,8 +47,9 @@ public class TonightController {
     public ApiResponse<TonightResponse> make(@AuthenticationPrincipal Long userId,
                                              @Valid @RequestBody TonightRequest request) {
         TonightService.Result r = tonightService.make(userId, request);
-        PlaylistDetailResponse detail = PlaylistDetailResponse.from(r.playlist(), renderService.statusOf(r.playlist()),
-                storageService, playlistService.ownedBlockIds(r.playlist(), userId),
+        Set<Long> owned = playlistService.ownedBlockIds(r.playlist(), userId);
+        PlaylistDetailResponse detail = PlaylistDetailResponse.from(r.playlist(), renderService.statusFor(r.playlist(), userId, owned),
+                storageService, owned,
                 playlistService.collectedIds(userId, List.of(r.playlist().getId())).get(r.playlist().getId()));
         return ApiResponse.ok("오늘 밤 조합을 쌓았어요.",
                 new TonightResponse(detail, r.source().name(), r.note(), r.main(), r.layer()));

@@ -20,6 +20,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/v1/playlists")
@@ -128,8 +129,9 @@ public class PlaylistController {
     }
 
     private PlaylistDetailResponse detail(Playlist playlist, Long viewerId) {
-        return PlaylistDetailResponse.from(playlist, renderService.statusOf(playlist), storageService,
-                playlistService.ownedBlockIds(playlist, viewerId),
+        Set<Long> owned = playlistService.ownedBlockIds(playlist, viewerId);
+        return PlaylistDetailResponse.from(playlist, renderService.statusFor(playlist, viewerId, owned), storageService,
+                owned,
                 playlistService.collectedIds(viewerId, List.of(playlist.getId())).get(playlist.getId()));
     }
 }

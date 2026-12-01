@@ -24,6 +24,11 @@ final class SvgCheck {
             new Rule(Pattern.compile("<\\s*style", Pattern.CASE_INSENSITIVE), "style 태그는 앱에서 안 그려져요. 색은 fill 속성으로 넣어 주세요."),
             new Rule(Pattern.compile("\\son[a-z]+\\s*=", Pattern.CASE_INSENSITIVE), "onclick 같은 이벤트 속성은 넣을 수 없어요."),
             new Rule(Pattern.compile("javascript:", Pattern.CASE_INSENSITIVE), "javascript 주소는 넣을 수 없어요."),
+            // 링크·움직이는 태그는 스티커에 필요 없고(앱에서도 안 그려짐), 주소를 바꿔 끼우는 데 쓰일 수 있음
+            new Rule(Pattern.compile("<\\s*a\\b", Pattern.CASE_INSENSITIVE), "링크(a 태그)는 넣을 수 없어요."),
+            new Rule(Pattern.compile("<\\s*(animate\\w*|set)\\b", Pattern.CASE_INSENSITIVE), "움직이는 태그(animate·set)는 넣을 수 없어요."),
+            // &#106; 처럼 숫자로 쓴 글자는 위 검사를 피해 갈 수 있음
+            new Rule(Pattern.compile("&#"), "숫자로 쓴 글자(&#...)는 넣을 수 없어요."),
             new Rule(Pattern.compile("href\\s*=\\s*[\"']\\s*[^\"'#\\s]", Pattern.CASE_INSENSITIVE), "외부 주소(href)는 넣을 수 없어요."),
             new Rule(Pattern.compile("url\\(\\s*[\"']?\\s*[^\"'#\\s)]", Pattern.CASE_INSENSITIVE), "외부 주소(url)는 넣을 수 없어요."));
 

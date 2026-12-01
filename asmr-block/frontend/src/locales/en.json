@@ -590,6 +590,7 @@
     "fadesIn": "Fades out in {{time}}",
     "building": "Stitching the blocks together… {{progress}}%",
     "loginToListen": "Log in to listen to this combo as one seamless track.",
+    "locked": "This combo has paid blocks you don't own yet ({{n}}). Collect it below to listen all the way through.",
     "haveAccount": "Have an account? <login>Log in</login>",
     "retry": "Try again",
     "build": "Build the track",

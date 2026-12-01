@@ -4,9 +4,11 @@ package com.asmrblock.common;
 public record PageQuery(int page, int size) {
 
     public static final int MAX_SIZE = 100;
+    /** 너무 큰 page는 page x size가 int를 넘어 음수 OFFSET(DB 오류 500)이 되므로 여기까지만 */
+    public static final int MAX_PAGE = 100_000;
 
     public PageQuery {
-        page = Math.max(page, 0);
+        page = Math.min(Math.max(page, 0), MAX_PAGE);
         size = Math.min(Math.max(size, 1), MAX_SIZE);
     }
 
