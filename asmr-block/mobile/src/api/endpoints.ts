@@ -35,6 +35,7 @@ import type {
   UploadEditRequest,
   UploadPolicy,
   User,
+  ShopCounts,
 } from './types';
 
 const query = (params: Record<string, string | number | boolean | undefined | null>) => {
@@ -68,6 +69,8 @@ export const catalogApi = {
   categories: () => api<CategoryGroup[]>('/categories'),
   /** 소리 느낌 태그 (부드러운·바삭한·느린…) */
   tags: () => api<Tag[]>('/tags'),
+  /** 상점에 보이는 블록 수 (분류·태그 id → 개수, 0개는 빠짐, 대분류는 하위 합) */
+  shopCounts: () => api<ShopCounts>('/blocks/shop-counts'),
   /** 요즘 뜨는 소리 (최근 7일 재생 많은 순) */
   trending: (size = 10) => api<Block[]>('/blocks/trending' + query({ size })),
   blocks: (params: {

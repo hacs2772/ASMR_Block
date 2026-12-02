@@ -13,6 +13,8 @@ export const catalogApi = {
   categories: () => data(axiosInstance.get('/categories')),
   /** 소리 느낌 태그 [{ id, code, name }] (부드러운·바삭한·느린…, 이름은 화면 언어) */
   tags: () => data(axiosInstance.get('/tags')),
+  /** 상점에 보이는 블록 수 { categories: {id: n}, tags: {id: n} } (0개는 빠짐, 대분류는 하위 합) */
+  shopCounts: () => data(axiosInstance.get('/blocks/shop-counts')),
   /** 요즘 팅글 많이 오는 블록 (최근 7일 재생 수) */
   trending: (size = 8) => data(axiosInstance.get('/blocks/trending', { params: { size } })),
   /** params: categoryId, tagIds(태그 하나), free, talkType, keyword, uploaderId(크리에이터), sort(latest|popular), page, size */

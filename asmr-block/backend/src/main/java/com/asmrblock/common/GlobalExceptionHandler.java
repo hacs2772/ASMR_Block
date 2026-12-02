@@ -7,14 +7,17 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -49,9 +52,11 @@ public class GlobalExceptionHandler {
         return respond(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", message);
     }
 
-    // 본문(JSON) 형식 오류, 파라미터 타입 오류 (예: /blocks/abc), 필수 값 누락
+    // 본문(JSON) 형식 오류, 파라미터 타입 오류 (예: /blocks/abc), 필수 값 누락,
+    // 주소 칸이 비어 있음 (예: /blocks/%20 → 500이 났음), 파일 올리기 형식이 깨짐
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class,
-            MissingServletRequestParameterException.class, MissingServletRequestPartException.class})
+            MissingServletRequestParameterException.class, MissingServletRequestPartException.class,
+            ServletRequestBindingException.class, MultipartException.class})
     public ResponseEntity<ApiResponse<Void>> handleBadRequest(Exception e) {
         log.debug("Bad request: {}", e.getMessage());
         return respond(HttpStatus.BAD_REQUEST, "BAD_REQUEST", "요청 형식이 올바르지 않습니다.");
@@ -65,6 +70,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ApiResponse<Void>> handleNotFound(NoResourceFoundException e) {
         return respond(HttpStatus.NOT_FOUND, "NOT_FOUND", "요청한 주소를 찾을 수 없습니다.");
+    }
+
+    // JSON 자리에 다른 형식 (예: 글자·폼으로 보냄, 파일 올리기 주소에 JSON) → 500이 났음
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMediaType(HttpMediaTypeNotSupportedException e) {
+        return respond(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE", "지원하지 않는 요청 형식입니다.");
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)

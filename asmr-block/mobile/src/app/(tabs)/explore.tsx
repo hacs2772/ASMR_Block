@@ -59,6 +59,10 @@ export default function ShopScreen() {
 
   const signedIn = useAuth((s) => s.status === 'signedIn');
   const categories = useQuery({ queryKey: ['categories'], queryFn: catalogApi.categories, staleTime: Infinity });
+  // 블록이 하나도 없는 트리거·태그 버튼은 숨김 (내 블록함 탭·못 받았을 때는 다 보여 줌, 고른 버튼은 그대로)
+  const counts = useQuery({ queryKey: ['blocks', 'shop-counts'], queryFn: catalogApi.shopCounts, staleTime: 60_000 });
+  const shopCounts = tab === 'mine' ? undefined : counts.data;
+  const has = (kind: 'categories' | 'tags', id: number, picked: boolean) => picked || !shopCounts || (shopCounts[kind][id] ?? 0) > 0;
   const filterId = subId ?? groupId;
   const serverFiltered = tab === 'all' || tab === 'free';
 
@@ -74,6 +78,9 @@ export default function ShopScreen() {
 
   const preview = usePreview();
   const group = categories.data?.find((g) => g.id === groupId);
+  const shownGroups = (categories.data ?? []).filter((g) => has('categories', g.id, g.id === groupId));
+  const shownSubs = (group?.children ?? []).filter((c) => has('categories', c.id, c.id === subId));
+  const shownTags = feelTags.filter((tag) => has('tags', tag.id, tag.id === tagId));
   const query = tab === 'hot' ? trending : tab === 'forYou' ? forYou : tab === 'mine' ? mine : blocks;
   const raw: Block[] = tab === 'hot' ? trending.data ?? [] : tab === 'forYou' ? forYou.data?.blocks ?? []
     : tab === 'mine' ? mine.data ?? [] : blocks.data?.content ?? [];
@@ -105,14 +112,14 @@ export default function ShopScreen() {
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipBar} contentContainerStyle={styles.chips}>
         <Chip label={t('shop.allTriggers')} active={groupId === null} onPress={() => pickGroup(null)} small />
-        {(categories.data ?? []).map((g) => (
+        {shownGroups.map((g) => (
           <Chip key={g.id} label={categoryLabel(g)} color={g.color} active={groupId === g.id} onPress={() => pickGroup(g.id)} small testID={`group-${g.code}`} />
         ))}
       </ScrollView>
       {group && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipBar} contentContainerStyle={styles.chips}>
           <Chip label={t('shop.groupAll', { name: categoryLabel(group) })} active={subId === null} onPress={() => setSubId(null)} small />
-          {group.children.map((c) => (
+          {shownSubs.map((c) => (
             <Chip key={c.id} label={categoryLabel(c)} active={subId === c.id} onPress={() => setSubId(c.id)} small />
           ))}
         </ScrollView>
@@ -126,12 +133,12 @@ export default function ShopScreen() {
         ))}
       </View>
       {/* 소리 느낌 태그로 찾기 (하나만, 옆으로 넘기기) */}
-      {feelTags.length > 0 && (
+      {shownTags.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipBar} contentContainerStyle={styles.feelRow} testID="shop-feel">
           <Pressable accessibilityRole="button" accessibilityState={{ selected: tagId === null }} onPress={() => setTagId(null)} hitSlop={6}>
             <Text style={[styles.talkText, tagId === null && styles.talkOn]}>{t('feel.all')}</Text>
           </Pressable>
-          {feelTags.map((tag) => (
+          {shownTags.map((tag) => (
             <Pressable key={tag.id} accessibilityRole="button" accessibilityState={{ selected: tagId === tag.id }} hitSlop={6}
               onPress={() => setTagId(tagId === tag.id ? null : tag.id)} testID={`shop-feel-${tag.code}`}>
               <Text style={[styles.talkText, tagId === tag.id && styles.talkOn]}>#{tag.name}</Text>

@@ -5,20 +5,26 @@ import { coinApi } from '@/api/endpoints';
 import type { CoinTransaction } from '@/api/types';
 import { BlockLoader } from '@/components/BlockLoader';
 import { WalletCard } from '@/components/coin/WalletCard';
+import { LoginNeeded } from '@/components/LoginNeeded';
 import { signed, txKey } from '@/lib/coins';
 import { ago } from '@/lib/time';
 import { currentLang } from '@/locales';
+import { useAuth } from '@/store/auth';
 import { colors, space, fonts } from '@/theme';
 import { useTranslation } from 'react-i18next';
 
 /** 내 코인 + 코인 내역 (최근 50개) */
 export default function CoinsScreen() {
   const { t } = useTranslation();
-  const list = useQuery({ queryKey: ['wallet', 'transactions'], queryFn: () => coinApi.transactions() });
+  const status = useAuth((s) => s.status);
+  const signedIn = status === 'signedIn';
+  const guest = status === 'guest';
+  const list = useQuery({ queryKey: ['wallet', 'transactions'], queryFn: () => coinApi.transactions(), enabled: signedIn });
   const label = (x: CoinTransaction) => {
     const k = txKey(x);
     return t(k.key, { title: k.title, defaultValue: x.type });
   };
+  if (guest) return <LoginNeeded />;
   return (
     <FlatList
       style={styles.screen}

@@ -49,6 +49,9 @@ export type TalkType = 'NONE' | 'WHISPER' | 'TALK';
 /** 소리 느낌 태그 (부드러운·바삭한·느린…, 이름은 화면 언어) */
 export type Tag = { id: number; code: string; name: string };
 
+/** 상점에 보이는 블록 수: 분류 id · 태그 id → 개수 (JSON 키라서 글자) */
+export type ShopCounts = { categories: Record<string, number>; tags: Record<string, number> };
+
 export type User = {
   id: number;
   email: string;

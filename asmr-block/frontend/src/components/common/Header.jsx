@@ -20,9 +20,9 @@ export const NAV = [
 export function Logo() {
   const { t } = useTranslation();
   return (
-    <Link to="/" className="flex items-center gap-2.5" aria-label={t('nav.home')}>
+    <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label={t('nav.home')}>
       <LogoMark size={34} />
-      <span className="font-display text-[22px] leading-none">ASMR <span className="text-pink-text">Block</span></span>
+      <span className="whitespace-nowrap font-display text-[22px] leading-none">ASMR <span className="text-pink-text">Block</span></span>
     </Link>
   );
 }

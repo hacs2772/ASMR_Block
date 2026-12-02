@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.util.List;
+import java.util.Map;
 
 public final class CategoryDtos {
 
@@ -35,6 +36,13 @@ public final class CategoryDtos {
     public record CategoryTreeResponse(
             Long id, String name, String code, String color, String icon, String description,
             List<CategoryResponse> children) {
+    }
+
+    /**
+     * 상점에 보이는 블록 수: 분류 id(소분류 + 대분류는 하위 합) · 태그 id → 개수 (0이면 빠짐).
+     * 상점이 블록 없는 트리거·태그 버튼을 숨길 때 씀 (올리기 화면은 다 보여 줌)
+     */
+    public record ShopCountsResponse(Map<Long, Integer> categories, Map<Long, Integer> tags) {
     }
 
     /** 소리 느낌 태그 (부드러운·바삭한·느린…). name은 화면 언어 (영어면 name_en, V22) */

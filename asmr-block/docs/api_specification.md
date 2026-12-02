@@ -45,6 +45,7 @@
 | 404 | 없음 | `NOT_FOUND` |
 | 409 | 중복 (이메일) | `CONFLICT` |
 | 413 | 업로드 파일이 너무 큼 (50MB) | `FILE_TOO_LARGE` |
+| 415 | 요청 형식이 맞지 않음 (JSON 자리에 글자, 파일 올리기 자리에 JSON 등) | `UNSUPPORTED_MEDIA_TYPE` |
 
 ### 언어 (영어판 3단계, V15)
 서버가 **요청 언어**에 맞춰 글을 보내요. 웹·앱은 화면 언어를 모든 요청에 `Accept-Language: ko|en`으로 붙여요.
@@ -212,6 +213,7 @@
 | GET | `/blocks` | - (로그인하면 `owned` 표시) | 목록 (승인된 블록만) |
 | GET | `/creators/{userId}` | - | **크리에이터 페이지 머리**: `{ "id", "nickname", "blockCount", "collectorCount", "playCount", "triggers": ["탭핑·타건", …], "triggerCodes": ["tap", …], "since", "hidden": false }` — `hidden` = 보는 사람이 이 크리에이터를 숨겼는지(V20, 비로그인 false, 숨겼으면 블록 목록도 비어 있음), 블록 수는 상점에 보이는 승인 블록, `collectorCount` = 내 블록함에 담은 다른 사람 수(본인 빼고), `triggers` = 많이 올린 트리거 묶음 최대 3개(이름), `triggerCodes` = 같은 순서의 코드(화면 언어로 이름을 바꿀 때). 없거나 탈퇴한 사람은 404. 블록 목록은 `GET /blocks?uploaderId={id}` |
 | GET | `/blocks/trending` | - | **요즘 뜨는 소리**: 최근 `days`(기본 7)일 재생 수 순, `size` 기본 10 → `recentPlays` 포함. 재생 기록이 모자라면 많이 들은 순 → 새로 올라온 순으로 채움(`recentPlays` 없음) |
+| GET | `/blocks/shop-counts` | - | **상점 거르기 버튼용 블록 수**: `{ "categories": { "3": 4, "1": 7 }, "tags": { "2": 5 } }` — 상점에 보이는 블록(승인·사용 중·상점에 올림)만 셈, 키 = 분류·태그 id(글자), 대분류는 하위 합, **0개는 빠짐**. 웹·앱 상점이 블록 없는 트리거·소분류·태그 버튼을 숨김(고른 버튼은 그대로, 못 받으면 다 보여 줌). 올리기 화면은 다 보여 줌 |
 | GET | `/blocks/upload-policy` | - | **업로드 규칙**: `{ "maxPrice": 100, "maxFileMb": 50, "minSeconds": 10, "maxSeconds": 1200, "extensions": [...], "maxVideoMb": 200, "videoExtensions": [...], "maxImageMb": 10, "imageExtensions": [...], "stickers": ["flagjp", ...], "patterns": ["dots", "lines", "none"] }` |
 | GET | `/blocks/{id}` | - | 상세 (승인 전이면 404) |
 | POST | `/blocks` | 필요 | **음원 업로드 (판매자)** (multipart) → 검수 대기 |

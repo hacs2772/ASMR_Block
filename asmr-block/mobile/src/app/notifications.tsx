@@ -11,6 +11,7 @@ import { NOTIFICATION_SUMMARY_KEY, useNotificationSummary } from '@/components/N
 import { EmptyState } from '@/components/ui';
 import { notify } from '@/lib/dialog';
 import { ago } from '@/lib/time';
+import { LoginNeeded } from '@/components/LoginNeeded';
 import { useAuth } from '@/store/auth';
 import { colors, plate, radius, space } from '@/theme';
 import { useTranslation } from 'react-i18next';
@@ -30,9 +31,12 @@ const ICON: Record<NotificationType, { name: keyof typeof Ionicons.glyphMap; col
 export default function NotificationsScreen() {
   const { t, i18n } = useTranslation();
   const me = useAuth((s) => s.user);
+  const status = useAuth((s) => s.status);
+  const signedIn = status === 'signedIn';
+  const guest = status === 'guest';
   const queryClient = useQueryClient();
   const summary = useNotificationSummary();
-  const list = useQuery({ queryKey: ['notifications', 'list'], queryFn: () => notificationApi.list(0) });
+  const list = useQuery({ queryKey: ['notifications', 'list'], queryFn: () => notificationApi.list(0), enabled: signedIn });
   const marked = useRef(false);
 
   // 처음 보여 준 뒤 모두 읽음 (이번 화면에서는 새 알림 표시가 그대로 남음)
@@ -55,6 +59,9 @@ export default function NotificationsScreen() {
     else if (target.kind === 'UPLOADS') router.navigate('/upload');
     else if (target.kind === 'COMBO' && target.id) router.push({ pathname: '/player/[id]', params: { id: String(target.id) } });
   };
+
+  // 로그아웃한 뒤·주소로 바로 열었을 때: 빈 목록 대신 로그인 안내 (예전엔 뒤에서 401만 났음)
+  if (guest) return <LoginNeeded />;
 
   const s = summary.data?.settings;
   const allOff = s ? !s.review && !s.collect : false;

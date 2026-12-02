@@ -143,4 +143,24 @@ class HardeningApiTest extends IntegrationTest {
         assertThat((java.util.List<?>) JsonPath.read(body, "$.data.content")).isEmpty();
         mvc.perform(get("/api/v1/playlists/public?page=2147483647&size=100")).andExpect(status().isOk());
     }
+
+    @Test
+    @DisplayName("이상한 요청은 500이 아니라 4xx: 빈 주소 칸 400 · 맞지 않는 요청 형식 415 · 고칠 칸 없는 태그 고치기 200")
+    void malformedRequestsAreNot500() throws Exception {
+        // 주소 칸이 공백뿐 (/blocks/%20)
+        mvc.perform(get("/api/v1/blocks/{id}", " ")).andExpect(status().isBadRequest());
+        // JSON 자리에 글자
+        mvc.perform(post("/api/v1/feedback").contentType(org.springframework.http.MediaType.TEXT_PLAIN).content("hi"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.error.code").value("UNSUPPORTED_MEDIA_TYPE"));
+        // 파일 올리기 자리에 JSON
+        String user = newUser().accessToken();
+        mvc.perform(bearer(post("/api/v1/blocks/upload-drafts"), user)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().is4xxClientError());
+        // 관리자 태그 고치기에 바꿀 칸이 없음 (예전엔 빈 SET으로 SQL 오류)
+        String tags = json(getWithToken("/api/v1/admin/tags", admin().accessToken()));
+        long tagId = ((Number) JsonPath.read(tags, "$.data[0].id")).longValue();
+        patchJson("/api/v1/admin/tags/" + tagId, "{}", admin().accessToken()).andExpect(status().isOk());
+    }
 }

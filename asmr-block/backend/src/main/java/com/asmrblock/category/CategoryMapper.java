@@ -18,6 +18,11 @@ public interface CategoryMapper {
 
     List<SoundTag> findAllTags();
 
+    /** 상점에 보이는 블록 수 (승인·사용 중·상점에 올림): 분류별 · 태그별 */
+    List<IdCount> countShopBlocksByCategory();
+
+    List<IdCount> countShopBlocksByTag();
+
     int countActiveTags(@Param("ids") Collection<Long> ids);
 
     // ===== 관리자 =====

@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
@@ -132,5 +133,45 @@ class TagApiTest extends IntegrationTest {
 
         patchJson("/api/v1/admin/tags/999999", "{\"active\":true}", admin).andExpect(status().isNotFound());
         patchJson("/api/v1/admin/tags/" + id, "{\"name\":\" \"}", admin).andExpect(status().isBadRequest());
+    }
+
+    private int shopCount(String kind, long id) throws Exception {
+        Map<String, Object> counts = JsonPath.read(json(mvc.perform(get("/api/v1/blocks/shop-counts")).andExpect(status().isOk())),
+                "$.data." + kind);
+        assertThat(counts.values()).as("0개는 넣지 않음").allSatisfy(v -> assertThat(((Number) v).intValue()).isPositive());
+        Object v = counts.get(String.valueOf(id));
+        return v == null ? 0 : ((Number) v).intValue();
+    }
+
+    @Test
+    @DisplayName("상점 블록 수: 승인된 블록만 소분류·묶음(하위 합)·태그에 셈, 상점에서 내리면 빠짐, 0개는 안 넣음")
+    void shopCounts() throws Exception {
+        String admin = admin().accessToken();
+        String creator = newUser().accessToken();
+        long leaf = leafCategoryId();
+        long group = ((Number) JsonPath.read(json(mvc.perform(get("/api/v1/categories"))), "$.data[0].id")).longValue();
+        long tag = tagId("focus");
+
+        int leafBefore = shopCount("categories", leaf);
+        int groupBefore = shopCount("categories", group);
+        int tagBefore = shopCount("tags", tag);
+
+        // 검수 대기 블록은 안 셈
+        long id = idOf(mvc.perform(bearer(multipart("/api/v1/blocks")
+                        .file(new MockMultipartFile("file", "tone.mp3", "audio/mpeg", TestAudio.sineMp3(12, 760))), creator)
+                        .param("title", "셈 블록").param("categoryId", String.valueOf(leaf)).param("license", "OWN")
+                        .param("tagIds", String.valueOf(tag)))
+                .andExpect(status().isCreated()));
+        assertThat(shopCount("tags", tag)).isEqualTo(tagBefore);
+
+        patchJson("/api/v1/admin/blocks/" + id + "/status", "{\"status\":\"APPROVED\"}", admin).andExpect(status().isOk());
+        assertThat(shopCount("categories", leaf)).isEqualTo(leafBefore + 1);
+        assertThat(shopCount("categories", group)).isEqualTo(groupBefore + 1);
+        assertThat(shopCount("tags", tag)).isEqualTo(tagBefore + 1);
+
+        // 상점에서 내리면 빠짐
+        patchJson("/api/v1/me/uploads/" + id, "{\"listed\":false}", creator).andExpect(status().isOk());
+        assertThat(shopCount("categories", leaf)).isEqualTo(leafBefore);
+        assertThat(shopCount("tags", tag)).isEqualTo(tagBefore);
     }
 }

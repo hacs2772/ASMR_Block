@@ -29,6 +29,7 @@ function ShopPage() {
   const [keyword, setKeyword] = useState(params.get('q') || '');
   const [query, setQuery] = useState(keyword);
   const [groups, setGroups] = useState([]);
+  const [counts, setCounts] = useState(null);
   const [blocks, setBlocks] = useState(null);
   const [error, setError] = useState(null);
   const [rec, setRec] = useState(null);
@@ -43,6 +44,9 @@ function ShopPage() {
   };
 
   useEffect(() => { catalogApi.categories().then(setGroups).catch(() => setGroups([])); }, []);
+  // 블록이 하나도 없는 트리거·태그 버튼은 숨김 (못 받으면 다 보여 줌)
+  useEffect(() => { catalogApi.shopCounts().then(setCounts).catch(() => setCounts(null)); }, []);
+  const has = (kind, id) => !counts || (counts[kind]?.[id] ?? 0) > 0;
   // 검색어는 잠깐 멈췄을 때 찾기
   useEffect(() => {
     const timer = setTimeout(() => setQuery(keyword.trim()), 300);
@@ -72,6 +76,10 @@ function ShopPage() {
   }, [tab, categoryId, talk, tagId, query, filtered, isAuthenticated]);
 
   const group = useMemo(() => groups.find((g) => g.id === groupId), [groups, groupId]);
+  // 고른 버튼은 블록이 없어도 그대로 (주소로 바로 열었을 때 풀 수 있게)
+  const shownGroups = groups.filter((g) => g.id === groupId || has('categories', g.id));
+  const shownSubs = (group?.children || []).filter((c) => c.id === subId || has('categories', c.id));
+  const shownTags = feelTags.filter((tag) => tag.id === tagId || has('tags', tag.id));
 
   return (
     <div className="page pt-10">
@@ -100,14 +108,14 @@ function ShopPage() {
       {/* 트리거 고르기: 휴대폰은 한 줄로 옆으로 넘기기 (여러 줄이면 첫 블록이 화면 아래로 밀림) */}
       <div className="chip-row mt-5">
         <button type="button" className={`chip ${!groupId ? 'chip-on' : ''}`} onClick={() => set({ group: null, sub: null })}>{t('shop.allTriggers')}</button>
-        {groups.map((g) => (
+        {shownGroups.map((g) => (
           <TriggerChip key={g.id} color={g.color} on={groupId === g.id} onClick={() => set({ group: g.id, sub: null })}
             data-testid={`shop-group-${g.code}`}>{categoryLabel(g)}</TriggerChip>
         ))}
       </div>
-      {group && group.children?.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-2 border-l-2 pl-3" style={{ borderColor: group.color }}>
-          {group.children.map((c) => (
+      {group && shownSubs.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-2 border-l-2 pl-3" style={{ borderColor: group.color }} data-testid="shop-subs">
+          {shownSubs.map((c) => (
             <button key={c.id} type="button" className={`chip px-3 py-1 text-xs ${subId === c.id ? 'chip-on' : ''}`}
               onClick={() => set({ sub: subId === c.id ? null : c.id })}>{categoryLabel(c)}</button>
           ))}
@@ -121,10 +129,10 @@ function ShopPage() {
         ))}
       </div>
       {/* 소리 느낌 태그로 찾기 (하나만): 휴대폰은 한 줄로 옆으로 넘기기 */}
-      {feelTags.length > 0 && (
+      {shownTags.length > 0 && (
         <div className="chip-row mt-3" data-testid="shop-feel">
           <button type="button" className={`chip px-3 py-1 text-xs ${!tagId ? 'chip-on' : ''}`} onClick={() => set({ feel: null })}>{t('feel.all')}</button>
-          {feelTags.map((tag) => (
+          {shownTags.map((tag) => (
             <button key={tag.id} type="button" className={`chip px-3 py-1 text-xs ${tagId === tag.id ? 'chip-on' : ''}`}
               onClick={() => set({ feel: tagId === tag.id ? null : tag.id })} data-testid={`shop-feel-${tag.code}`}>#{tag.name}</button>
           ))}

@@ -2,6 +2,7 @@ package com.asmrblock.category;
 
 import com.asmrblock.category.CategoryDtos.CategoryResponse;
 import com.asmrblock.category.CategoryDtos.CategoryTreeResponse;
+import com.asmrblock.category.CategoryDtos.ShopCountsResponse;
 import com.asmrblock.category.CategoryDtos.TagResponse;
 import com.asmrblock.i18n.Lang;
 import lombok.RequiredArgsConstructor;
@@ -9,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +41,29 @@ public class CategoryService {
     public List<TagResponse> getTags() {
         return categoryMapper.findAllTags().stream()
                 .map(t -> TagResponse.of(t.getId(), t.getCode(), t.getName(), t.getNameEn())).toList();
+    }
+
+    /** 상점에 보이는 블록 수 (분류·태그별, 대분류는 하위 합) */
+    public ShopCountsResponse getShopCounts() {
+        Map<Long, Long> parentOf = new HashMap<>();
+        for (SoundCategory c : categoryMapper.findAllCategories()) {
+            if (c.getParentId() != null) {
+                parentOf.put(c.getId(), c.getParentId());
+            }
+        }
+        Map<Long, Integer> categories = new HashMap<>();
+        for (IdCount row : categoryMapper.countShopBlocksByCategory()) {
+            categories.merge(row.getId(), row.getCount(), Integer::sum);
+            Long parent = parentOf.get(row.getId());
+            if (parent != null) {
+                categories.merge(parent, row.getCount(), Integer::sum);
+            }
+        }
+        Map<Long, Integer> tags = new HashMap<>();
+        for (IdCount row : categoryMapper.countShopBlocksByTag()) {
+            tags.put(row.getId(), row.getCount());
+        }
+        return new ShopCountsResponse(categories, tags);
     }
 
     public boolean existsCategory(Long id) {

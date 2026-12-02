@@ -11,10 +11,11 @@ describe('길이 글자', () => {
     expect(formatDuration(185)).toBe('3:05');
   });
 
-  it('아주 짧은 조합은 "0분"이 아니라 초로 (30초~1분은 1분)', async () => {
+  it('1분이 안 되는 조합은 "0분"이 아니라 초로', async () => {
     expect(formatMinutes(15)).toBe('15초');
     expect(formatMinutes(0.4)).toBe('1초');
-    expect(formatMinutes(45)).toBe('1분');
+    expect(formatMinutes(45)).toBe('45초');
+    expect(formatMinutes(59.7)).toBe('1분');
     expect(formatMinutes(0)).toBe('0분');
     await i18n.changeLanguage('en');
     expect(formatMinutes(15)).not.toContain('0 min');

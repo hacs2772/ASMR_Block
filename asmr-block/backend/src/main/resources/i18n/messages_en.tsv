@@ -289,3 +289,4 @@ javascript 주소는 넣을 수 없어요.	javascript addresses aren't allowed.
 링크(a 태그)는 넣을 수 없어요.	Links (a tags) aren't allowed.
 움직이는 태그(animate·set)는 넣을 수 없어요.	Animation tags (animate, set) aren't allowed.
 숫자로 쓴 글자(&#...)는 넣을 수 없어요.	Numeric character references (&#...) aren't allowed.
+지원하지 않는 요청 형식입니다.	This request format isn't supported.
