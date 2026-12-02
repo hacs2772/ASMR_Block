@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { usePlayer } from '@/audio/PlayerProvider';
 import { colors, radius, space } from '@/theme';
 import { useTranslation } from 'react-i18next';

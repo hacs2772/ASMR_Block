@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { feedbackApi } from '@/api/endpoints';
 import { notify } from '@/lib/dialog';
 import { colors, plate, radius, space, fonts } from '@/theme';

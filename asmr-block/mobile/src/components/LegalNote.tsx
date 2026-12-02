@@ -1,5 +1,6 @@
 import { Trans } from 'react-i18next';
-import { Linking, StyleSheet, Text } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
+import { Text } from '@/components/AppText';
 import { privacyUrl, termsUrl } from '@/lib/links';
 import { colors } from '@/theme';
 

@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { Brick } from '@/components/editor/Brick';
 import { shade } from '@/components/editor/colors';
 import type { IconName } from '@/components/ui';

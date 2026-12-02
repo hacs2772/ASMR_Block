@@ -114,6 +114,7 @@ cd asmr-block/e2e && npx playwright test     # 화면 검사 (서버·웹·앱 �
 - Expo API는 SDK마다 바뀐다. 기억 말고 `node_modules/<패키지>/build/*.d.ts` 타입 정의로 확인하고 쓴다.
 - API 주소는 `src/lib/config.ts`가 자동으로 정한다 (Expo Go: `npx expo start`한 PC의 IP:8080). 서버의 음원 URL도 요청한 주소 기준이라 휴대폰에서 재생된다. **설치용 앱**(EAS 빌드, `eas.json`의 `preview`=APK·`production`=AAB)은 `EXPO_PUBLIC_API_URL=https://asmrblock.com/api/v1`, 없어도 개발이 아닌 빌드면 공개 서버로 (jest `config.test.ts`). 만드는 법은 README "안드로이드 앱 설치 파일(APK) 만들기". 마이크·카메라·다른 앱 위에 그리기 권한은 막아 둠(`app.json` `blockedPermissions` — expo-image-picker가 카메라 권한을 몰래 넣으니 꼭 막아 두기). 아이폰은 `supportsTablet: false`(아이패드 사진·심사 없음)·`usesNonExemptEncryption: false`
 - expo-audio 플레이어의 볼륨/반복 대입은 `src/audio/playerControls.ts`에서만 (lint 규칙 때문).
+- 화면 글자는 react-native `Text` 대신 **`@/components/AppText`의 `Text`**(아이폰 `hangul-word`·웹 미리보기 `keep-all`로 한글을 낱말 단위 줄바꿈, 웹사이트 `global.css`의 `word-break: keep-all`과 같음). react-native에서 `Text`를 바로 가져오면 eslint가 막음
 - 편집기: 상태·계산은 `src/store/editor.ts`(순수 함수 + zustand, jest로 테스트), 화면은 `src/components/editor/`. 드래그는 react-native-gesture-handler v3 훅(`usePanGesture` 등, Reanimated 없음)
   - 끄는 동안 블록 요소를 없애거나 그리는 순서를 바꾸지 않는다 (손가락 아래 요소가 바뀌면 웹/기기에서 끌기가 취소됨). 위치(`left`)·`zIndex`·흐리게만 바꾼다
   - 끌기는 "딱딱하지 않게"(사용자 피드백): 손가락 위치는 zustand에 넣지 말고 `dragMotion`(Animated)으로만, 놓일 자리(`preview`)는 바뀔 때만 갱신. 다른 블록은 FLIP으로 미끄러지고, 새 블록은 딸깍 내려앉고, 놓은 블록은 살짝 튐 (`Board.tsx` `useBrickMotion`, 계산은 `lib/motion.ts`)

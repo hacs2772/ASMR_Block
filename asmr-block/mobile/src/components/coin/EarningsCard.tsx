@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { coinApi } from '@/api/endpoints';
 import { ago } from '@/lib/time';
 import { currentLang, localeOf } from '@/locales';

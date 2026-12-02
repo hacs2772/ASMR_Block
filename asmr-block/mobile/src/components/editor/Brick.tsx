@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from '@/components/AppText';
 import Svg, { Circle, Defs, Line, Pattern, Rect } from 'react-native-svg';
 import type { BlockDesign } from '@/api/types';
 import type { IconName } from '@/components/ui';

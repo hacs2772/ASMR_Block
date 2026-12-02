@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Text } from 'react-native';
+import { Text } from '@/components/AppText';
 import { AuthForm } from '@/components/AuthForm';
 import { BetaLoginButton } from '@/components/BetaLoginButton';
 import { Button } from '@/components/ui';

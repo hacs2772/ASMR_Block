@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { useQueryClient } from '@tanstack/react-query';
 import { hiddenApi, reportApi, type ReportReason, type ReportTargetType } from '@/api/endpoints';
 import { confirm, notify } from '@/lib/dialog';

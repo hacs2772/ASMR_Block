@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import type { PlaylistSummary } from '@/api/types';
 import { formatMinutes } from '@/lib/format';
 import { colors, plate, radius, space } from '@/theme';

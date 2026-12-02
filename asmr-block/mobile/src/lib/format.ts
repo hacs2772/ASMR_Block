@@ -12,6 +12,9 @@ export function formatDuration(totalSeconds: number | null | undefined): string 
 
 /** 초 → "18분" / "1시간 5분" (영어 "18 min" / "1 hr 5 min") */
 export function formatMinutes(totalSeconds: number): string {
+  if (!(totalSeconds > 0)) return i18n.t('time.minutes', { count: 0 });
+  // 30초가 안 되는 짧은 조합은 "0분" 대신 초로
+  if (totalSeconds < 30) return i18n.t('time.seconds', { count: Math.max(1, Math.round(totalSeconds)) });
   const minutes = Math.round(totalSeconds / 60);
   if (minutes < 60) return i18n.t('time.minutes', { count: minutes });
   const h = Math.floor(minutes / 60);

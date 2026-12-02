@@ -1,5 +1,6 @@
 import Slider from '@react-native-community/slider';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { LISTEN_OPTIONS, listenOptionLabel, useEditor } from '@/store/editor';
 import { colors, radius, space } from '@/theme';
 import { useTranslation } from 'react-i18next';

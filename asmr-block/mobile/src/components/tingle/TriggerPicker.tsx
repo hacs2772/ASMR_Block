@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { BlockLoader } from '@/components/BlockLoader';
 import { catalogApi, libraryApi, playlistApi } from '@/api/endpoints';
 import type { Block } from '@/api/types';

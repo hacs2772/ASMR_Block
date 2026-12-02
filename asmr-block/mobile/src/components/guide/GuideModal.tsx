@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import type { GuideStep } from '@/lib/guide';
 import { colors, plate, radius, space, fonts } from '@/theme';
 import { Button } from '@/components/ui';

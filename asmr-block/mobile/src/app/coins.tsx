@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { coinApi } from '@/api/endpoints';
 import type { CoinTransaction } from '@/api/types';
 import { BlockLoader } from '@/components/BlockLoader';

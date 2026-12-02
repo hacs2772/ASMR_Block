@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
+import { Text } from '@/components/AppText';
 import { ApiError } from '@/api/client';
 import { coinApi, libraryApi } from '@/api/endpoints';
 import type { Block } from '@/api/types';

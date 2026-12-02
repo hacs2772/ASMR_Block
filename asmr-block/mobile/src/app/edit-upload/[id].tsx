@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { sellerApi } from '@/api/endpoints';
 import type { MyUpload, TalkType, UploadEditRequest } from '@/api/types';
 import { BlockLoader } from '@/components/BlockLoader';

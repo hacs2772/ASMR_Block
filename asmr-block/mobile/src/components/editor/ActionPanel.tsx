@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { usePreview } from '@/audio/usePreview';
 import { usePreviewClock } from '@/audio/useMixPreview';
 import type { IconName } from '@/components/ui';

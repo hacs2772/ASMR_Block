@@ -35,8 +35,10 @@ function BetaLoginButton({ to, className = '' }) {
   return (
     <div className={className}>
       <button type="button" onClick={start} disabled={isLoading} data-testid="beta-login"
-        className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-pink bg-pink-soft px-4 py-3.5 text-[15px] font-extrabold text-pink-text transition-colors hover:bg-pink hover:text-white">
-        <IoFlash size={18} className="shrink-0" /> {t('beta.button')} <span className="text-xs font-semibold opacity-80">{t('beta.noSignup')}</span>
+        className="flex w-full flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-xl border-2 border-pink bg-pink-soft px-4 py-3.5 text-[15px] font-extrabold text-pink-text transition-colors hover:bg-pink hover:text-white">
+        {/* 좁은 칸(영어)에서 "(no sign-\nup)"처럼 끊기지 않게: 덩어리째 다음 줄로 */}
+        <span className="inline-flex items-center gap-2 whitespace-nowrap"><IoFlash size={18} className="shrink-0" />{t('beta.button')}</span>
+        <span className="whitespace-nowrap text-xs font-semibold opacity-80">{t('beta.noSignup')}</span>
       </button>
       <p className="mt-2 text-center text-[11px] leading-relaxed text-faint">
         {t('beta.note')}{' '}

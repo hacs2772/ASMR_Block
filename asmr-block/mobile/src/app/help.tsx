@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { BrickStack } from '@/components/Brand';
 import { FeedbackForm } from '@/components/FeedbackForm';
 import { GuideModal } from '@/components/guide/GuideModal';

@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { Brick } from '@/components/editor/Brick';
 import type { GuideArtKind } from '@/lib/guide';
 import { colors, radius, triggerColor } from '@/theme';

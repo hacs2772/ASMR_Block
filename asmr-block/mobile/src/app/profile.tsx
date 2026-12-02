@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { userApi } from '@/api/endpoints';
 import { usePlayer } from '@/audio/PlayerProvider';
 import { Button, EmptyState } from '@/components/ui';
