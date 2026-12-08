@@ -18,6 +18,15 @@ export function notificationText(n: Pick<NotificationItem, 'type' | 'message' | 
       if (!n.actor) return i18n.t(`notif.msg.${kind}Someone`, values);
       return n.count > 1 ? i18n.t(`notif.msg.${kind}Many`, { ...values, count: n.count - 1 }) : i18n.t(`notif.msg.${kind}One`, values);
     }
+    case 'REQUEST_ANSWERED':
+      return n.actor ? i18n.t('notif.msg.REQUEST_ANSWERED', values) : i18n.t('notif.msg.requestSomeone', values);
+    // 받은 코인 알림: title = 받은 코인 수, actor = 초대한/초대받은 사람
+    case 'COIN_WELCOME':
+      return i18n.t('notif.msg.COIN_WELCOME', { coins: n.title });
+    case 'COIN_INVITED':
+      return n.actor ? i18n.t('notif.msg.COIN_INVITED', { ...values, coins: n.title }) : i18n.t('notif.msg.invitedSomeone', { coins: n.title });
+    case 'COIN_INVITE_FRIEND':
+      return n.actor ? i18n.t('notif.msg.COIN_INVITE_FRIEND', { ...values, coins: n.title }) : i18n.t('notif.msg.friendSomeone', { coins: n.title });
     default:
       return n.message;
   }

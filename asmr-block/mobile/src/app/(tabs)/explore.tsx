@@ -168,6 +168,12 @@ export default function ShopScreen() {
             previewing={preview.previewId === item.id} onPreview={() => preview.toggle(item)}
             right={<BlockCollectButton block={item} inLibraryView={tab === 'mine'} />} />
         )}
+        ListFooterComponent={tab === 'mine' ? undefined : (
+          <Pressable accessibilityRole="link" onPress={() => router.push('/requests')} style={styles.ask} testID="shop-request-link">
+            <Ionicons name="chatbubble-ellipses-outline" size={16} color={colors.primaryText} />
+            <Text style={styles.askText}>{t('requests.shopAsk')} <Text style={styles.askLink}>{t('requests.shopLink')}</Text></Text>
+          </Pressable>
+        )}
         ListEmptyComponent={
           tab === 'mine' && !signedIn ? (
             <EmptyState icon="lock-closed-outline" title={t('shop.loginTitle')}>
@@ -206,4 +212,7 @@ const styles = StyleSheet.create({
   column: { gap: 10 },
   card: { flex: 1, marginBottom: 10 },
   caption: { color: colors.faint, fontSize: 12, marginBottom: space.sm },
+  ask: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: space.lg },
+  askText: { color: colors.muted, fontSize: 13, flexShrink: 1 },
+  askLink: { color: colors.primaryText, fontWeight: '700' },
 });

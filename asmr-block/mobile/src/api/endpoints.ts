@@ -36,6 +36,9 @@ import type {
   UploadPolicy,
   User,
   ShopCounts,
+  SoundRequest,
+  SoundRequestSort,
+  InviteInfo,
 } from './types';
 
 const query = (params: Record<string, string | number | boolean | undefined | null>) => {
@@ -90,6 +93,8 @@ export const catalogApi = {
   block: (id: number) => api<Block>(`/blocks/${id}`),
   /** 크리에이터 머리: 닉네임 · 블록 수 · 담은 사람 · 들은 횟수 · 많이 올린 트리거 */
   creator: (id: number) => api<Creator>(`/creators/${id}`),
+  /** 비슷한 소리: 같은 소분류 > 같은 묶음 > 겹치는 소리 느낌 태그 (상점에 있는 것만) */
+  similar: (id: number, size = 8) => api<Block[]>(`/blocks/${id}/similar` + query({ size })),
 };
 
 /** 블록 겉면 스티커 그림 (로그인 없이, 숨긴 것 포함) */
@@ -113,7 +118,7 @@ export const notificationApi = {
   settings: (settings: NotificationSettings) => api<NotificationSummary>('/me/notifications/settings', { method: 'PUT', body: settings }),
 };
 
-export type ReportTargetType = 'BLOCK' | 'PLAYLIST' | 'USER';
+export type ReportTargetType = 'BLOCK' | 'PLAYLIST' | 'USER' | 'REQUEST';
 /** COPYRIGHT 저작권 / OFFENSIVE 불쾌함 / SPAM 광고·도배 / OTHER 기타 */
 export type ReportReason = 'COPYRIGHT' | 'OFFENSIVE' | 'SPAM' | 'OTHER';
 
@@ -178,6 +183,31 @@ export const coinApi = {
 };
 
 /** 내 블록함: 상점에서 담은 블록 (편집기에는 이것만 보임) */
+/** 블록 찜하기 (V25): 내 블록함에 들어오면 저절로 빠짐 */
+export const wishApi = {
+  list: () => api<Block[]>('/me/wishlist'),
+  add: (blockId: number) => api<void>(`/me/wishlist/${blockId}`, { method: 'PUT' }),
+  remove: (blockId: number) => api<void>(`/me/wishlist/${blockId}`, { method: 'DELETE' }),
+};
+
+/** 듣고 싶은 소리 요청판 (V23). 크리에이터는 올릴 때 requestId로 답함 */
+export const requestApi = {
+  list: (sort: SoundRequestSort = 'popular', page = 0, size = 20) =>
+    api<Page<SoundRequest>>('/sound-requests' + query({ sort, page, size })),
+  get: (id: number) => api<SoundRequest>(`/sound-requests/${id}`),
+  create: (text: string, categoryId?: number | null) =>
+    api<SoundRequest>('/sound-requests', { method: 'POST', body: { text, categoryId: categoryId ?? null } }),
+  vote: (id: number) => api<{ id: number; votes: number; voted: boolean }>(`/sound-requests/${id}/vote`, { method: 'PUT' }),
+  unvote: (id: number) => api<{ id: number; votes: number; voted: boolean }>(`/sound-requests/${id}/vote`, { method: 'DELETE' }),
+  remove: (id: number) => api<void>(`/sound-requests/${id}`, { method: 'DELETE' }),
+};
+
+/** 친구 초대 + 환영 코인 (V24) */
+export const inviteApi = {
+  mine: () => api<InviteInfo>('/me/invite'),
+  redeem: (code: string) => api<InviteInfo>('/me/invite/redeem', { method: 'POST', body: { code } }),
+};
+
 export const libraryApi = {
   mine: () => api<Block[]>('/me/blocks'),
   /** 무료 블록 담기 (유료는 402 PURCHASE_REQUIRED → coinApi.purchase로 사기) */

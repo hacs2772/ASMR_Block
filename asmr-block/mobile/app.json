@@ -83,6 +83,14 @@
             ]
           }
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#F7609A",
+          "enableRemoteNotifications": false
+        }
       ]
     ],
     "experiments": {

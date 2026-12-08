@@ -20,6 +20,7 @@ import { useHidden } from '@/store/hidden';
 import { categoryFallbackColor, colors, space, fonts } from '@/theme';
 import { useTranslation } from 'react-i18next';
 import { categoryName } from '@/lib/labels';
+import { SimilarBlocks } from '@/components/SimilarBlocks';
 
 const PAGE = 24;
 /** 이름 = 사전 creator.sort.{key} */
@@ -144,6 +145,7 @@ export default function CreatorScreen() {
               <View style={{ marginTop: space.md, gap: space.sm }} testID="pinned-block">
                 <Text style={styles.eyebrow}>{t('creator.pinned')}</Text>
                 <View style={styles.pinned}>{card(top)}</View>
+                <SimilarBlocks blockId={top.id} />
               </View>
             ) : null}
 

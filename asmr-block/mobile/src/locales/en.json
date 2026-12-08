@@ -447,7 +447,8 @@
     "notifications": "Notifications",
     "profile": "My account",
     "coins": "My coins",
-    "editUpload": "Edit block"
+    "editUpload": "Edit block",
+    "requests": "Sound requests"
   },
   "auth": {
     "email": "Email",
@@ -540,7 +541,8 @@
     "tip": "In Combos, listen to what others stacked and save the ones you like in one tap.",
     "glossary": "ASMR glossary",
     "feedback": "Feedback",
-    "gotIt": "Got it"
+    "gotIt": "Got it",
+    "requests": "Request a sound"
   },
   "rec": {
     "headline": "All you need is a phone",
@@ -976,5 +978,97 @@
     "max_one": "Up to {{count}}",
     "max_other": "Up to {{count}}",
     "all": "Any feel"
+  },
+  "requests": {
+    "title": "Sounds people want",
+    "lead": "Write one line about a sound you wish someone would record. Creators read these and make blocks. If you want the same sound, tap 'Me too'.",
+    "placeholder": "e.g. Early morning rain heard from inside a tent",
+    "inputLabel": "Sound you want",
+    "submit": "Request",
+    "trigger": "Trigger group (optional)",
+    "rules": "2 to 60 characters, no links. Up to 5 requests a day.",
+    "loginToPost": "Log in to post a request or tap 'Me too'.",
+    "login": "Log in",
+    "sort": {
+      "popular": "Most wanted",
+      "latest": "Newest",
+      "answered": "Answered"
+    },
+    "metoo": "Me too {{count}}",
+    "vote": "I want this too",
+    "unvote": "Remove 'Me too'",
+    "wants_one": "{{count}} person wants this",
+    "wants_other": "{{count}} people want this",
+    "answeredBy": "@{{nickname}} posted",
+    "moreAnswers_one": "{{count}} more",
+    "moreAnswers_other": "{{count}} more",
+    "record": "Record and post",
+    "recordShort": "Post",
+    "delete": "Delete",
+    "confirmDelete": "Delete this request?",
+    "empty": "No requests yet. Be the first to ask for a sound.",
+    "emptyAnswered": "No creator has answered a request yet.",
+    "shopAsk": "Can't find the sound?",
+    "shopLink": "Request a sound",
+    "sellTitle": "Most wanted sounds",
+    "sellHint": "Record one of these and post it. When it's approved, everyone who tapped 'Me too' gets a notification.",
+    "sellAll": "See all requests",
+    "sellEmpty": "No requests yet.",
+    "answering": "Answering: ‘{{text}}’",
+    "answeringHint_one": "{{count}} person is waiting. They'll be notified when it's approved.",
+    "answeringHint_other": "{{count}} people are waiting. They'll be notified when it's approved.",
+    "answerCancel": "Don't answer this request",
+    "failed": "That didn't work",
+    "posted": "Request posted",
+    "duplicated": "Someone already asked for this, so we added your 'Me too'"
+  },
+  "invite": {
+    "title": "Invite friends",
+    "lead": "When a friend joins with your link and makes their first combo, you both get {{bonus}} coins.",
+    "share": "Send invite link",
+    "shareTitle": "ASMR Block invite",
+    "shareText": "Make your own ASMR from the sounds you love on ASMR Block. Join with this link and make your first combo to get {{bonus}} coins.",
+    "status": "Invited {{invited}} · Coins earned from {{rewarded}} (up to {{max}})",
+    "welcomeTodo": "Make your first combo and get {{bonus}} welcome coins.",
+    "welcomeDone": "You got your welcome coins.",
+    "invitedBy": "You joined with @{{nickname}}'s invite.",
+    "invitedByTodo": "Make your first combo and you both get coins.",
+    "invitedByDone": "You got your invite coins.",
+    "enter": "Invite code from a friend",
+    "enterPh": "e.g. AB12CD34",
+    "enterBtn": "Add",
+    "enterHint": "You can add one code within {{days}} days of signing up.",
+    "redeemed": "Invite code added",
+    "redeemedNow": "You got {{bonus}} coins.",
+    "redeemedLater": "Make your first combo and you both get {{bonus}} coins.",
+    "redeemFailed": "Couldn't add the code"
+  },
+  "wish": {
+    "add": "Save {{title}} for later",
+    "remove": "Remove {{title}} from saved",
+    "title": "Saved blocks",
+    "count": "{{count}}",
+    "empty": "No saved blocks yet. Tap the heart on a block card to keep it here.",
+    "goShop": "Go to Block Shop",
+    "failed": "Couldn't save it"
+  },
+  "similar": {
+    "title": "Similar sounds"
+  },
+  "bedtime": {
+    "title": "Bedtime reminder",
+    "hint": "We'll remind you at this time every day. Tap it to play your latest combo.",
+    "onNote": "You'll get a reminder every day at {{time}}.",
+    "earlier": "{{min}} minutes earlier",
+    "later": "{{min}} minutes later",
+    "clock": "{{time}} {{period}}",
+    "am": "AM",
+    "pm": "PM",
+    "channel": "Bedtime reminder",
+    "noticeTitle": "It's bedtime",
+    "noticeBody": "Put on your combo and close your eyes. Tap to start listening.",
+    "deniedTitle": "Notifications are off",
+    "deniedBody": "Allow notifications for ASMR Block in your phone settings to get bedtime reminders.",
+    "openSettings": "Open settings"
   }
 }

@@ -13,6 +13,7 @@ import { useAuth } from '@/store/auth';
 import { colors, fonts } from '@/theme';
 import { useTranslation } from 'react-i18next';
 import i18n, { loadLang } from '@/locales';
+import { listenBedtimeTaps } from '@/lib/bedtimeNotice';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
@@ -55,7 +56,13 @@ export default function RootLayout() {
     useAuth.getState().bootstrap();
   }, []);
 
-  if (status === 'loading' || !introDone || !langReady || (!fontsLoaded && !fontError)) return <StartupScreen />;
+  const ready = status !== 'loading' && introDone && langReady && (fontsLoaded || !!fontError);
+  // 잘 시간 알림을 눌러 앱이 열렸으면 최근 조합으로 (알림을 켜 둔 사람만, 화면이 다 뜬 뒤)
+  useEffect(() => {
+    if (ready) void listenBedtimeTaps().catch(() => {});
+  }, [ready]);
+
+  if (!ready) return <StartupScreen />;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -77,6 +84,7 @@ export default function RootLayout() {
               <Stack.Screen name="profile" options={{ title: t('nav.profile') }} />
               <Stack.Screen name="coins" options={{ title: t('nav.coins') }} />
               <Stack.Screen name="edit-upload/[id]" options={{ title: t('nav.editUpload') }} />
+              <Stack.Screen name="requests" options={{ title: t('nav.requests') }} />
             </Stack>
           </PlayerProvider>
         </ThemeProvider>

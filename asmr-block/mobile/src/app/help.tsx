@@ -51,6 +51,9 @@ export default function HelpScreen() {
       <Text style={styles.section}>{t('help.glossary')}</Text>
       <Glossary />
 
+      <Button title={t('help.requests')} variant="secondary" icon="chatbubble-ellipses-outline"
+        onPress={() => router.push('/requests')} testID="help-requests" />
+
       <Text style={styles.section}>{t('help.feedback')}</Text>
       <FeedbackForm />
 

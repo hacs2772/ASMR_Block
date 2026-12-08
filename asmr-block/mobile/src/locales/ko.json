@@ -441,7 +441,8 @@
     "notifications": "알림",
     "profile": "내 정보",
     "coins": "내 코인",
-    "editUpload": "블록 고치기"
+    "editUpload": "블록 고치기",
+    "requests": "듣고 싶은 소리"
   },
   "auth": {
     "email": "이메일",
@@ -532,7 +533,8 @@
     "tip": "추천 조합에서는 다른 사람이 쌓은 조합을 들어 보고, 마음에 들면 한 번에 담을 수 있어요.",
     "glossary": "ASMR 단어장",
     "feedback": "의견",
-    "gotIt": "알겠어요"
+    "gotIt": "알겠어요",
+    "requests": "듣고 싶은 소리 요청하기"
   },
   "rec": {
     "headline": "휴대폰 하나면 돼요",
@@ -944,5 +946,94 @@
     "hint": "{{count}}개까지 고를 수 있어요 (선택)",
     "max": "{{count}}개까지",
     "all": "느낌 전체"
+  },
+  "requests": {
+    "title": "듣고 싶은 소리",
+    "lead": "녹음해 줬으면 하는 소리를 한 줄로 적어 주세요. 크리에이터가 보고 블록으로 만들어요. 같은 소리를 원하면 '나도'를 눌러 주세요.",
+    "placeholder": "예: 텐트 안에서 듣는 새벽 빗소리",
+    "inputLabel": "듣고 싶은 소리",
+    "submit": "요청하기",
+    "trigger": "트리거 묶음 (선택)",
+    "rules": "2~60자, 링크는 넣을 수 없어요. 하루에 5개까지 올릴 수 있어요.",
+    "loginToPost": "요청을 올리거나 '나도'를 누르려면 로그인해 주세요.",
+    "login": "로그인",
+    "sort": {
+      "popular": "많이 원하는",
+      "latest": "새로 올라온",
+      "answered": "답이 온"
+    },
+    "metoo": "나도 {{count}}",
+    "vote": "나도 듣고 싶어요",
+    "unvote": "'나도' 빼기",
+    "wants": "{{count}}명이 원해요",
+    "answeredBy": "@{{nickname}}님이 올렸어요",
+    "moreAnswers": "그 밖에 {{count}}개",
+    "record": "녹음해서 올리기",
+    "recordShort": "올리기",
+    "delete": "지우기",
+    "confirmDelete": "이 요청을 지울까요?",
+    "empty": "아직 요청이 없어요. 듣고 싶은 소리를 처음으로 남겨 보세요.",
+    "emptyAnswered": "아직 크리에이터가 답한 요청이 없어요.",
+    "shopAsk": "찾는 소리가 없나요?",
+    "shopLink": "듣고 싶은 소리 요청하기",
+    "sellTitle": "많이 원하는 소리",
+    "sellHint": "이 소리를 녹음해서 올리면, 승인될 때 '나도'를 누른 사람들에게 알림이 가요.",
+    "sellAll": "요청 모두 보기",
+    "sellEmpty": "아직 요청이 없어요.",
+    "answering": "이 요청에 답해요: ‘{{text}}’",
+    "answeringHint": "{{count}}명이 기다려요. 승인되면 알림이 가요.",
+    "answerCancel": "요청에 답하지 않기",
+    "failed": "잘 안 됐어요",
+    "posted": "요청을 올렸어요",
+    "duplicated": "이미 같은 요청이 있어서 '나도'를 눌렀어요"
+  },
+  "invite": {
+    "title": "친구 초대",
+    "lead": "친구가 내 링크로 들어와 첫 조합을 만들면 두 분 모두 코인 {{bonus}}개를 받아요.",
+    "share": "초대 링크 보내기",
+    "shareTitle": "ASMR Block 초대",
+    "shareText": "ASMR Block에서 좋아하는 소리로 나만의 ASMR을 만들어 봐요. 이 링크로 들어와서 첫 조합을 만들면 코인 {{bonus}}개를 받아요.",
+    "status": "초대한 친구 {{invited}}명 · 코인 받은 친구 {{rewarded}}명 (최대 {{max}}명)",
+    "welcomeTodo": "처음 조합을 만들면 환영 코인 {{bonus}}개를 드려요.",
+    "welcomeDone": "환영 코인을 받았어요.",
+    "invitedBy": "@{{nickname}}님의 초대로 왔어요.",
+    "invitedByTodo": "첫 조합을 만들면 두 분 모두 코인을 받아요.",
+    "invitedByDone": "초대 코인을 받았어요.",
+    "enter": "친구에게 받은 초대 코드",
+    "enterPh": "예: AB12CD34",
+    "enterBtn": "넣기",
+    "enterHint": "가입하고 {{days}}일 안에 한 번 넣을 수 있어요.",
+    "redeemed": "초대 코드를 넣었어요",
+    "redeemedNow": "코인 {{bonus}}개를 받았어요.",
+    "redeemedLater": "첫 조합을 만들면 두 분 모두 코인 {{bonus}}개를 받아요.",
+    "redeemFailed": "코드를 넣지 못했어요"
+  },
+  "wish": {
+    "add": "{{title}} 찜하기",
+    "remove": "{{title}} 찜 빼기",
+    "title": "찜한 블록",
+    "count": "{{count}}개",
+    "empty": "아직 찜한 블록이 없어요. 블록 카드의 하트를 누르면 여기 모여요.",
+    "goShop": "블록 상점 가기",
+    "failed": "찜하지 못했어요"
+  },
+  "similar": {
+    "title": "비슷한 소리"
+  },
+  "bedtime": {
+    "title": "잘 시간 알림",
+    "hint": "매일 이 시각에 알려 드려요. 누르면 최근 조합을 바로 틀어요.",
+    "onNote": "매일 {{time}}에 알림이 와요.",
+    "earlier": "{{min}}분 앞당기기",
+    "later": "{{min}}분 미루기",
+    "clock": "{{period}} {{time}}",
+    "am": "오전",
+    "pm": "오후",
+    "channel": "잘 시간 알림",
+    "noticeTitle": "잘 시간이에요",
+    "noticeBody": "내 조합을 틀어 두고 눈을 감아 봐요. 누르면 바로 들을 수 있어요.",
+    "deniedTitle": "알림이 꺼져 있어요",
+    "deniedBody": "휴대폰 설정에서 ASMR Block 알림을 허락하면 잘 시간에 알려 드릴 수 있어요.",
+    "openSettings": "설정 열기"
   }
 }

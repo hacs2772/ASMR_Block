@@ -20,6 +20,8 @@ export function BlockCollectButton({ block, inLibraryView = false }: { block: Bl
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['blocks'] });
     queryClient.invalidateQueries({ queryKey: ['library'] });
+    // 담거나 사면 서버가 찜에서 뺌
+    queryClient.invalidateQueries({ queryKey: ['wishlist'] });
   };
   const add = useMutation({
     mutationFn: () => libraryApi.add(block.id),

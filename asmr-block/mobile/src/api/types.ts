@@ -78,6 +78,8 @@ export type Block = {
   previewUrl: string | null;
   price: number;
   owned: boolean;
+  /** 찜했는지 (V25, 보는 사람 기준. 내 블록함에 들어오면 저절로 빠짐) */
+  wished: boolean;
   duration: number;
   talkType: TalkType;
   /** 녹음한 곳 (선택) */
@@ -93,7 +95,8 @@ export type Block = {
   recentPlays: number | null;
 };
 
-export type NotificationType = 'BLOCK_APPROVED' | 'BLOCK_REJECTED' | 'BLOCK_COLLECTED' | 'COMBO_COLLECTED';
+export type NotificationType = 'BLOCK_APPROVED' | 'BLOCK_REJECTED' | 'BLOCK_COLLECTED' | 'COMBO_COLLECTED'
+  | 'REQUEST_ANSWERED' | 'COIN_WELCOME' | 'COIN_INVITED' | 'COIN_INVITE_FRIEND';
 
 /** 알림 한 줄. target = 누르면 갈 곳 (BLOCK 내 크리에이터 페이지의 그 블록 / UPLOADS 내가 올린 블록 / COMBO 그 조합) */
 export type NotificationItem = {
@@ -108,13 +111,14 @@ export type NotificationItem = {
   /** 묶인 수 */
   count: number;
   note: string | null;
-  target: { kind: 'BLOCK' | 'UPLOADS' | 'COMBO'; id: number | null } | null;
+  /** CREATOR_BLOCK = 그 크리에이터 페이지의 그 블록(요청한 소리), COINS = 내 코인 내역 */
+  target: { kind: 'BLOCK' | 'UPLOADS' | 'COMBO' | 'CREATOR_BLOCK' | 'COINS'; id: number | null; creatorId?: number | null } | null;
   read: boolean;
   at: string;
 };
 
-/** review = 검수 결과(승인·돌려보냄), collect = 내 블록·조합을 담았을 때 */
-export type NotificationSettings = { review: boolean; collect: boolean };
+/** review = 검수 결과(승인·돌려보냄), collect = 내 블록·조합을 담았을 때, request = 요청한 소리가 올라왔을 때 */
+export type NotificationSettings = { review: boolean; collect: boolean; request: boolean };
 export type NotificationSummary = { unread: number; settings: NotificationSettings };
 
 /** 크리에이터 페이지 머리 (블록 목록은 catalogApi.blocks({ uploaderId })) */
@@ -366,3 +370,33 @@ export type SleepReport = {
   prevRated: number; prevGood: number; prevPlayedNights: number; best: GoodCombo | null;
 };
 export type SleepWeek = { nights: SleepNight[]; goodTriggers: TasteTrigger[]; report: SleepReport };
+
+/** 듣고 싶은 소리 요청 (V23). votes = "나도" 수(쓴 사람 포함), answers = 답한 블록 최근 3개 */
+export type SoundRequest = {
+  id: number;
+  text: string;
+  category: { id: number; code: string; name: string; color: string } | null;
+  votes: number;
+  voted: boolean;
+  mine: boolean;
+  authorId: number;
+  authorNickname: string;
+  answerCount: number;
+  answers: { blockId: number; title: string; uploaderId: number; uploaderNickname: string }[];
+  at: string;
+};
+export type SoundRequestSort = 'popular' | 'latest' | 'answered';
+
+/** 친구 초대 + 환영 코인 (V24) */
+export type InviteInfo = {
+  code: string;
+  bonus: number;
+  max: number;
+  invited: number;
+  rewarded: number;
+  welcomeBonus: number;
+  welcomeReceived: boolean;
+  invitedBy: { id: number; nickname: string; rewarded: boolean } | null;
+  canRedeem: boolean;
+  redeemDays: number;
+};

@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { groupLabel, talkLabel } from '@/lib/labels';
 import { useHidden } from '@/store/hidden';
 import { FeelTagLine } from '@/components/upload/FeelTags';
+import { WishButton } from '@/components/WishButton';
 
 type Props = {
   block: Block;
@@ -59,7 +60,10 @@ export function BlockCard({ block, previewing, onPreview, rank, showNote, right,
   const closeVideo = () => { setWatching(false); if (previewing) onPreview(); };
   const group = groupLabel(block.category) || t('common.other');
   const me = useAuth((s) => s.user);
+  const signedIn = useAuth((s) => s.status === 'signedIn');
   const canReport = reportable && block.uploader.id !== me?.id;
+  // 찜하기: 로그인했고, 아직 내 블록함에 없고, 내가 올린 블록이 아닐 때 (업로드 미리보기에서는 안 보임)
+  const canWish = reportable && signedIn && !block.owned && block.uploader.id !== me?.id;
   const hidden = useHidden((s) => s.ids.includes(block.uploader.id));
   if (hidden) return null;
   return (
@@ -117,6 +121,7 @@ export function BlockCard({ block, previewing, onPreview, rank, showNote, right,
               <Text style={styles.by} numberOfLines={1}>@{block.uploader.nickname}</Text>
             </Pressable>
           ) : <Text style={[styles.by, { marginRight: 'auto' }]} numberOfLines={1}>@{block.uploader.nickname}</Text>}
+          {canWish ? <WishButton block={block} size={13} /> : null}
           {reportable ? (
             <Pressable onPress={() => void shareLink(block.title, shareLinks.block(block.id), t('block.shareText', { title: block.title, nickname: block.uploader.nickname }))}
               hitSlop={10} accessibilityRole="button" accessibilityLabel={t('block.shareA11y', { title: block.title })} testID={`share-block-${block.id}`} style={{ padding: 2 }}>

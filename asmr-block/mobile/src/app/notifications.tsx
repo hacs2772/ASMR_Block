@@ -22,7 +22,12 @@ const ICON: Record<NotificationType, { name: keyof typeof Ionicons.glyphMap; col
   BLOCK_REJECTED: { name: 'return-down-back', color: colors.warn },
   BLOCK_COLLECTED: { name: 'cube', color: colors.primaryText },
   COMBO_COLLECTED: { name: 'layers', color: colors.primaryText },
+  REQUEST_ANSWERED: { name: 'chatbubble-ellipses', color: colors.primaryText },
+  COIN_WELCOME: { name: 'gift', color: colors.success },
+  COIN_INVITED: { name: 'gift', color: colors.success },
+  COIN_INVITE_FRIEND: { name: 'gift', color: colors.success },
 };
+const FALLBACK_ICON = { name: 'notifications' as const, color: colors.muted };
 
 /**
  * 알림 화면 (머리 오른쪽 종): 검수 결과(승인·돌려보냄) · 내 블록·조합을 담은 소식.
@@ -56,6 +61,9 @@ export default function NotificationsScreen() {
     const target = n.target;
     if (!target) return;
     if (target.kind === 'BLOCK' && me) router.push({ pathname: '/creator/[id]', params: { id: String(me.id), block: String(target.id) } });
+    else if (target.kind === 'CREATOR_BLOCK' && target.creatorId) {
+      router.push({ pathname: '/creator/[id]', params: { id: String(target.creatorId), block: String(target.id) } });
+    } else if (target.kind === 'COINS') router.push('/coins');
     else if (target.kind === 'UPLOADS') router.navigate('/upload');
     else if (target.kind === 'COMBO' && target.id) router.push({ pathname: '/player/[id]', params: { id: String(target.id) } });
   };
@@ -64,7 +72,7 @@ export default function NotificationsScreen() {
   if (guest) return <LoginNeeded />;
 
   const s = summary.data?.settings;
-  const allOff = s ? !s.review && !s.collect : false;
+  const allOff = s ? !s.review && !s.collect && !s.request : false;
   return (
     <FlatList
       style={styles.screen}
@@ -79,10 +87,12 @@ export default function NotificationsScreen() {
             onChange={(v) => settings.mutate({ ...s, review: v })} testID="notif-toggle-review" />
           <SettingRow title={t('notif.collect')} hint={t('notif.collectHint')} value={s.collect}
             onChange={(v) => settings.mutate({ ...s, collect: v })} testID="notif-toggle-collect" />
+          <SettingRow title={t('notif.request')} hint={t('notif.requestHint')} value={s.request}
+            onChange={(v) => settings.mutate({ ...s, request: v })} testID="notif-toggle-request" />
         </View>
       ) : undefined}
       renderItem={({ item: n }) => {
-        const icon = ICON[n.type];
+        const icon = ICON[n.type] ?? FALLBACK_ICON;
         return (
           <Pressable accessibilityRole="button" onPress={() => open(n)} disabled={!n.target}
             style={({ pressed }) => [styles.item, !n.read && styles.unread, pressed && { opacity: 0.8 }]} testID={`notif-${n.id}`}>

@@ -3,13 +3,13 @@ import { BetaLoginButton } from '@/components/BetaLoginButton';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Image, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { BlockLoader } from '@/components/BlockLoader';
-import { catalogApi, sellerApi } from '@/api/endpoints';
-import type { Block, BlockDesign, MyUpload, TalkType, UploadDraft } from '@/api/types';
+import { catalogApi, requestApi, sellerApi } from '@/api/endpoints';
+import type { Block, BlockDesign, MyUpload, SoundRequest, TalkType, UploadDraft } from '@/api/types';
 import { BlockCard } from '@/components/BlockCard';
 import { Button, Chip, EmptyState } from '@/components/ui';
 import { notify } from '@/lib/dialog';
@@ -30,6 +30,7 @@ import { EMPTY_ENGLISH, EnglishFields } from '@/components/upload/EnglishFields'
 import { categoryLabel, patternLabel, stickerName, talkLabel } from '@/lib/labels';
 import i18n from '@/locales';
 import { FeelTagPicker, MAX_FEEL_TAGS, useFeelTags } from '@/components/upload/FeelTags';
+import { WantedSounds } from '@/components/upload/WantedSounds';
 
 const PRICE_STEPS = [10, 20, 30, 50, 100];
 const TALKS: TalkType[] = ['NONE', 'WHISPER', 'TALK'];
@@ -91,6 +92,23 @@ export default function UploadScreen() {
   // 고를 수 있는 스티커 (관리자가 숨긴 것은 빼고, 서버 순서대로)
   const stickerChoices = useStickers().list.filter((st) => st.active);
   const [pattern, setPattern] = useState<BlockDesign['pattern']>('dots');
+  // 요청판의 "녹음해서 올리기"로 왔으면 그 요청에 답하기 (승인되면 '나도'를 누른 사람들에게 알림)
+  const [answering, setAnswering] = useState<SoundRequest | null>(null);
+  const params = useLocalSearchParams<{ request?: string }>();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const formY = useRef(0);
+  const answer = (r: SoundRequest) => {
+    setAnswering(r);
+    if (r.category && groupId === null) setGroupId(r.category.id);
+    scrollRef.current?.scrollTo({ y: formY.current, animated: true });
+  };
+  useEffect(() => {
+    const id = Number(params.request);
+    if (!id || status !== 'signedIn') return;
+    router.setParams({ request: undefined });
+    requestApi.get(id).then(answer).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.request, status]);
 
   const maxPrice = policy.data?.maxPrice ?? 100;
   const maxFileMb = policy.data?.maxFileMb ?? 50;
@@ -209,11 +227,14 @@ export default function UploadScreen() {
       if (place.trim()) form.append('recordedPlace', place.trim());
       if (note.trim()) form.append('description', note.trim());
       Object.entries(english).forEach(([k, v]) => { if (v.trim()) form.append(k, v.trim()); });
+      if (answering) form.append('requestId', String(answering.id));
       return sellerApi.upload(form);
     },
     onSuccess: () => {
       reset();
+      setAnswering(null);
       queryClient.invalidateQueries({ queryKey: ['my-uploads'] });
+      queryClient.invalidateQueries({ queryKey: ['sound-requests'] });
       notify(t('upload.uploaded'), t('upload.uploadedBody'));
     },
     onError: (e) => notify(t('upload.uploadFailed'), (e as Error).message),
@@ -238,11 +259,25 @@ export default function UploadScreen() {
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"
+    <ScrollView ref={scrollRef} style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={mine.isRefetching} onRefresh={() => void mine.refetch()} tintColor={colors.muted} />}>
       <RecordingGuideLink style={{ marginBottom: space.md }} />
-      <View style={styles.card}>
+      <WantedSounds onAnswer={answer} />
+      <View style={styles.card} onLayout={(e) => { formY.current = e.nativeEvent.layout.y; }}>
         <Text style={styles.cardTitle}>{t('upload.cardTitle')}</Text>
+        {answering ? (
+          <View style={styles.answering} testID="upload-answering">
+            <Ionicons name="chatbubble-ellipses" size={18} color={colors.primaryText} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.answeringText}>{t('requests.answering', { text: answering.text })}</Text>
+              <Text style={styles.hint}>{t('requests.answeringHint', { count: answering.votes })}</Text>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('requests.answerCancel')} hitSlop={10}
+              onPress={() => setAnswering(null)} testID="upload-answering-cancel">
+              <Ionicons name="close" size={18} color={colors.muted} />
+            </Pressable>
+          </View>
+        ) : null}
 
         <Text style={styles.label}>{t('upload.what')}</Text>
         <View style={styles.kinds} accessibilityRole="radiogroup">
@@ -414,7 +449,7 @@ function previewBlock(f: {
 }): Block {
   return {
     id: 7, title: f.title.trim() || i18n.t('upload.untitled'), description: f.note.trim() || null, fileUrl: null, previewUrl: null,
-    price: f.price, owned: false, duration: Math.round(f.duration), talkType: f.talkType, recordedPlace: f.place.trim() || null, design: f.design,
+    price: f.price, owned: false, wished: false, duration: Math.round(f.duration), talkType: f.talkType, recordedPlace: f.place.trim() || null, design: f.design,
     license: 'OWN', attribution: null, status: 'PENDING',
     category: f.category ? { ...f.category, parentName: f.groupName } : null,
     tags: f.tags, uploader: { id: 0, nickname: f.nickname }, playCount: 0, recentPlays: null,
@@ -462,6 +497,11 @@ function UploadRow({ upload }: { upload: MyUpload }) {
 }
 
 const styles = StyleSheet.create({
+  answering: {
+    flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, padding: space.md, marginTop: space.sm,
+    borderRadius: radius.md, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.primarySoft,
+  },
+  answeringText: { color: colors.text, fontSize: 14, fontWeight: '700', lineHeight: 20 },
   reviewNote: { marginTop: 4, fontSize: 12, color: colors.danger, lineHeight: 17 },
   rowNumbers: { marginTop: 3, fontSize: 12, fontWeight: '700', color: colors.text, opacity: 0.8 },
   editLink: { color: colors.primaryText, fontSize: 12, fontWeight: '700' },
