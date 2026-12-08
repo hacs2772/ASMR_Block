@@ -9,6 +9,8 @@ import useAuthStore from '../store/authStore';
 import WalletCard from '../components/coin/WalletCard';
 import SleepWeek from '../components/sleep/SleepWeek';
 import HiddenCreators from '../components/profile/HiddenCreators';
+import InviteCard from '../components/profile/InviteCard';
+import Wishlist from '../components/profile/Wishlist';
 
 /** 내 정보: 닉네임 바꾸기 · 바로 가기 · 로그아웃 · 회원 탈퇴 */
 function ProfilePage() {
@@ -58,6 +60,8 @@ function ProfilePage() {
       </div>
 
       <WalletCard />
+      <InviteCard className="mt-4" />
+      <Wishlist className="mt-4" />
       <SleepWeek className="mt-4" />
       <HiddenCreators className="mt-4" />
 

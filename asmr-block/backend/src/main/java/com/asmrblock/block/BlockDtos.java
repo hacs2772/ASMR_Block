@@ -37,6 +37,8 @@ public final class BlockDtos {
             Integer duration,
             Integer price,
             boolean owned,
+            /** 찜했는지 (V25, 비로그인이면 false) */
+            boolean wished,
             TalkType talkType,
             String recordedPlace,
             DesignResponse design,
@@ -54,13 +56,18 @@ public final class BlockDtos {
         /** canHear: 전체 음원 주소를 보여줘도 되는지 (무료 / 내 블록함 / 관리자 검수) */
         public static BlockResponse from(Block block, List<TagResponse> tags, StorageService storage,
                                          boolean owned, boolean canHear) {
+            return from(block, tags, storage, owned, canHear, false);
+        }
+
+        public static BlockResponse from(Block block, List<TagResponse> tags, StorageService storage,
+                                         boolean owned, boolean canHear, boolean wished) {
             String fullUrl = storage.publicUrl(block.getFileKey());
             return new BlockResponse(
                     // 영어 화면이면 영어 제목·소개·녹음한 곳 (있을 때, V15 — 지금은 샘플 블록만)
                     block.getId(), Lang.pick(block.getTitle(), block.getTitleEn()), Lang.pick(block.getDescription(), block.getDescriptionEn()),
                     canHear || !block.isPaid() ? fullUrl : null,
                     block.isPaid() ? storage.publicUrl(block.getPreviewKey()) : fullUrl,
-                    block.getDuration(), block.getPrice(), owned,
+                    block.getDuration(), block.getPrice(), owned, wished,
                     block.getTalkType() == null ? TalkType.NONE : block.getTalkType(),
                     Lang.pick(block.getRecordedPlace(), block.getRecordedPlaceEn()),
                     DesignResponse.of(block, storage, canHear || !block.isPaid()),
@@ -156,7 +163,10 @@ public final class BlockDtos {
 
             /** 구간 고르기 (선택, 초): 둘 다 주면 그 부분만 블록으로 (영상이면 화면도 같은 구간). 앞뒤 0.5초는 부드럽게 */
             Double trimStart,
-            Double trimEnd) {
+            Double trimEnd,
+
+            /** 이 블록으로 답할 "듣고 싶은 소리" 요청 (선택, V23): 승인되면 "나도"를 누른 사람들에게 알림 */
+            Long requestId) {
     }
 
     /** 구간 고르기용으로 먼저 올린 소리나 영상(kind = audio | video): 올리기 때 draftId로. peaks = 파형(칸마다 0~1, 400칸) */

@@ -14,6 +14,7 @@ import { ReportButton } from '../common/Report';
 import useHiddenStore from '../../store/hiddenStore';
 import { useBuy } from '../coin/BuyModal';
 import { FeelTagLine } from '../common/FeelTags';
+import WishButton from './WishButton';
 
 /** 상점 블록 폭: 소리 길이에 비례 (너무 짧거나 길어도 카드 안에 들어가게) */
 export const productBrickWidth = (seconds) => Math.round(Math.min(178, Math.max(76, (seconds / 60) * 30)));
@@ -23,7 +24,7 @@ export const productBrickWidth = (seconds) => Math.round(Math.min(178, Math.max(
  * 아래에 이름 · 트리거 · 말소리 · @크리에이터(누르면 크리에이터 페이지) · 녹음한 곳 · 공유·신고 · 블록 담기.
  * hideCreator: 크리에이터 페이지 안에서는 @닉네임을 빼고 녹음한 곳만
  */
-function BlockProductCard({ block, rank, onCollected, preview = false, hideCreator = false }) {
+function BlockProductCard({ block, rank, onCollected, onWishChange, preview = false, hideCreator = false }) {
   const { t } = useTranslation();
   const playingId = usePreviewStore((s) => s.playingId);
   const toggle = usePreviewStore((s) => s.toggle);
@@ -35,6 +36,8 @@ function BlockProductCard({ block, rank, onCollected, preview = false, hideCreat
   const openVideo = useVideoModal((s) => s.open);
   const me = useAuthStore((s) => s.user);
   const canReport = !preview && block.uploader?.id !== me?.id;
+  // 찜하기: 로그인했고, 아직 내 블록함에 없고, 내가 올린 블록이 아닐 때
+  const canWish = !preview && !!me && !block.owned && block.uploader?.id !== me.id;
   const hidden = useHiddenStore((s) => !preview && s.ids.includes(block.uploader?.id));
   if (hidden) return null;
 
@@ -88,6 +91,7 @@ function BlockProductCard({ block, rank, onCollected, preview = false, hideCreat
               <IoShareSocialOutline size={13} />
             </button>
           )}
+          {canWish && <WishButton block={block} onChange={onWishChange} />}
           {canReport && (
             <ReportButton target={{ type: 'BLOCK', id: block.id, title: block.title }} owner={block.uploader?.id ? block.uploader : null}
               label="" className="shrink-0 p-0.5" testId={`report-block-${block.id}`} />

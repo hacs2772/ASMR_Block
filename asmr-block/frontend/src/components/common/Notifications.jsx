@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { IoCheckmarkCircle, IoClose, IoCube, IoLayers, IoNotifications, IoNotificationsOffOutline, IoReturnDownBack } from 'react-icons/io5';
+import { IoChatbubbleEllipses, IoCheckmarkCircle, IoClose, IoCube, IoGift, IoLayers, IoNotifications, IoNotificationsOffOutline, IoReturnDownBack } from 'react-icons/io5';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../locales';
@@ -16,7 +16,14 @@ const ICON = {
   BLOCK_REJECTED: { icon: IoReturnDownBack, cls: 'text-warn' },
   BLOCK_COLLECTED: { icon: IoCube, cls: 'text-pink-text' },
   COMBO_COLLECTED: { icon: IoLayers, cls: 'text-pink-text' },
+  REQUEST_ANSWERED: { icon: IoChatbubbleEllipses, cls: 'text-pink-text' },
+  COIN_WELCOME: { icon: IoGift, cls: 'text-success' },
+  COIN_INVITED: { icon: IoGift, cls: 'text-success' },
+  COIN_INVITE_FRIEND: { icon: IoGift, cls: 'text-success' },
 };
+
+/** 알림 설정 칸 (끄면 아예 만들지 않음). 받은 코인 알림은 끌 수 없음 */
+export const NOTIFY_KEYS = ['review', 'collect', 'request'];
 
 /** 알림 문장 (지금 언어로). 서버 message는 한국어라, 제목·사람·수로 화면에서 만듦 */
 export function notificationText(n) {
@@ -33,15 +40,28 @@ export function notificationText(n) {
       if (!n.actor) return t(`notif.msg.${kind}Someone`, values);
       return n.count > 1 ? t(`notif.msg.${kind}Many`, { ...values, count: n.count - 1 }) : t(`notif.msg.${kind}One`, values);
     }
+    case 'REQUEST_ANSWERED':
+      return n.actor ? t('notif.msg.REQUEST_ANSWERED', values) : t('notif.msg.requestSomeone', values);
+    case 'COIN_WELCOME':
+      return t('notif.msg.COIN_WELCOME', { coins: n.title });
+    case 'COIN_INVITED':
+      return n.actor ? t('notif.msg.COIN_INVITED', { ...values, coins: n.title }) : t('notif.msg.invitedSomeone', { coins: n.title });
+    case 'COIN_INVITE_FRIEND':
+      return n.actor ? t('notif.msg.COIN_INVITE_FRIEND', { ...values, coins: n.title }) : t('notif.msg.friendSomeone', { coins: n.title });
     default:
       return n.message;
   }
 }
 
-/** 누르면 갈 곳: BLOCK = 내 크리에이터 페이지의 그 블록, UPLOADS = 내가 올린 블록, COMBO = 그 조합 듣기 */
+/**
+ * 누르면 갈 곳: BLOCK = 내 크리에이터 페이지의 그 블록, UPLOADS = 내가 올린 블록, COMBO = 그 조합 듣기,
+ * CREATOR_BLOCK = 그 크리에이터 페이지의 그 블록(요청한 소리), COINS = 내 코인 내역
+ */
 export function targetPath(target, myId) {
   if (!target) return null;
   if (target.kind === 'BLOCK') return `/creator/${myId}?block=${target.id}`;
+  if (target.kind === 'CREATOR_BLOCK') return `/creator/${target.creatorId}?block=${target.id}`;
+  if (target.kind === 'COINS') return '/profile#coins';
   if (target.kind === 'UPLOADS') return '/sell#mine';
   if (target.kind === 'COMBO') return `/listen/${target.id}`;
   return null;
@@ -118,7 +138,7 @@ export default function NotificationBell() {
           <div className="min-h-0 flex-1 overflow-y-auto">
             {items === null ? <BlockLoader small label={t('common.loading')} className="py-6" /> : items.length === 0 ? (
               <p className="px-4 py-8 text-center text-sm text-muted">
-                {summary && !summary.settings.review && !summary.settings.collect ? t('notif.offAll') : t('notif.empty')}
+                {summary && NOTIFY_KEYS.every((k) => !summary.settings[k]) ? t('notif.offAll') : t('notif.empty')}
               </p>
             ) : items.map((n) => {
               const { icon: Icon, cls } = ICON[n.type] || ICON.BLOCK_COLLECTED;
@@ -144,7 +164,7 @@ export default function NotificationBell() {
   );
 }
 
-/** 알림 끄기: 검수 결과 / 담김 소식 (끄면 아예 만들지 않음) */
+/** 알림 끄기: 검수 결과 / 담김 소식 / 요청한 소리 (끄면 아예 만들지 않음) */
 function NotifySettings({ settings, onChange }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
@@ -153,7 +173,7 @@ function NotifySettings({ settings, onChange }) {
     try {
       const res = await notificationApi.settings({ ...settings, [key]: !settings[key] });
       onChange(res.data);
-      toast.success(!res.data.settings.review && !res.data.settings.collect ? t('notif.savedOff') : t('notif.saved'));
+      toast.success(NOTIFY_KEYS.every((k) => !res.data.settings[k]) ? t('notif.savedOff') : t('notif.saved'));
     } catch (e) {
       toast.error(errorMessage(e));
     } finally {
@@ -163,8 +183,9 @@ function NotifySettings({ settings, onChange }) {
   const rows = [
     { key: 'review', label: t('notif.review'), hint: t('notif.reviewHint') },
     { key: 'collect', label: t('notif.collect'), hint: t('notif.collectHint') },
+    { key: 'request', label: t('notif.request'), hint: t('notif.requestHint') },
   ];
-  const allOff = !settings.review && !settings.collect;
+  const allOff = NOTIFY_KEYS.every((k) => !settings[k]);
   return (
     <div className="border-t border-line bg-card-active/60 px-4 py-3" data-testid="notif-settings">
       <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-muted">

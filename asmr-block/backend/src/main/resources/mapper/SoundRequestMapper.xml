@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- "이런 소리 들려주세요" 요청판 (V23) -->
+<mapper namespace="com.asmrblock.request.SoundRequestMapper">
+
+    <!-- 답한 블록으로 셀 수 있는 것: 상점에 보이는 블록 (보는 사람이 숨긴 크리에이터 것은 빼고) -->
+    <sql id="answerable">
+        b.is_active = true AND b.status = 'APPROVED' AND b.is_listed = true
+        <if test="viewerId != null">
+            AND NOT EXISTS (SELECT 1 FROM user_hidden_creator hc WHERE hc.user_id = #{viewerId} AND hc.creator_id = b.uploader_id)
+        </if>
+    </sql>
+
+    <sql id="selectRow">
+        SELECT r.id, r.user_id, r.text, r.category_id, r.is_hidden AS hidden, r.created_at,
+               u.nickname AS author_nickname,
+               c.code AS category_code, c.name AS category_name, c.name_en AS category_name_en, c.color AS category_color,
+               (SELECT COUNT(*) FROM sound_request_vote v WHERE v.request_id = r.id) AS votes,
+               <choose>
+                   <when test="viewerId != null">
+                       EXISTS (SELECT 1 FROM sound_request_vote v WHERE v.request_id = r.id AND v.user_id = #{viewerId})
+                   </when>
+                   <otherwise>false</otherwise>
+               </choose> AS voted,
+               (SELECT COUNT(*) FROM block b WHERE b.request_id = r.id AND <include refid="answerable"/>) AS answer_count
+        FROM sound_request r
+        JOIN users u ON u.id = r.user_id
+        LEFT JOIN sound_category c ON c.id = r.category_id
+    </sql>
+
+    <!-- 보이는 요청: 숨기지 않았고, 보는 사람이 숨긴 크리에이터가 쓴 것이 아님 -->
+    <sql id="visibleWhere">
+        r.is_hidden = false AND u.is_active = true
+        <if test="viewerId != null">
+            AND NOT EXISTS (SELECT 1 FROM user_hidden_creator hc WHERE hc.user_id = #{viewerId} AND hc.creator_id = r.user_id)
+        </if>
+        <if test="sort == 'answered'">
+            AND EXISTS (SELECT 1 FROM block b WHERE b.request_id = r.id AND <include refid="answerable"/>)
+        </if>
+    </sql>
+
+    <select id="findPage" resultType="com.asmrblock.request.SoundRequestRow">
+        <include refid="selectRow"/>
+        WHERE <include refid="visibleWhere"/>
+        <choose>
+            <when test="sort == 'latest'">ORDER BY r.created_at DESC, r.id DESC</when>
+            <otherwise>ORDER BY votes DESC, r.created_at DESC, r.id DESC</otherwise>
+        </choose>
+        OFFSET #{offset} LIMIT #{limit}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM sound_request r JOIN users u ON u.id = r.user_id
+        WHERE <include refid="visibleWhere"/>
+    </select>
+
+    <select id="findVisible" resultType="com.asmrblock.request.SoundRequestRow">
+        <bind name="sort" value="'popular'"/>
+        <include refid="selectRow"/>
+        WHERE r.id = #{id} AND <include refid="visibleWhere"/>
+    </select>
+
+    <select id="findAny" resultType="com.asmrblock.request.SoundRequestRow">
+        SELECT r.id, r.user_id, r.text, r.category_id, r.is_hidden AS hidden, r.created_at, u.nickname AS author_nickname
+        FROM sound_request r JOIN users u ON u.id = r.user_id
+        WHERE r.id = #{id}
+    </select>
+
+    <select id="existsVisible" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM sound_request WHERE id = #{id} AND is_hidden = false)
+    </select>
+
+    <select id="findAnswers" resultType="com.asmrblock.request.AnswerRow">
+        SELECT request_id, block_id, title, title_en, uploader_id, uploader_nickname
+        FROM (
+            SELECT b.request_id, b.id AS block_id, b.title, b.title_en, b.uploader_id, u.nickname AS uploader_nickname,
+                   ROW_NUMBER() OVER (PARTITION BY b.request_id ORDER BY b.created_at DESC, b.id DESC) AS rn
+            FROM block b
+            JOIN users u ON u.id = b.uploader_id
+            WHERE b.request_id IN <foreach collection="requestIds" item="rid" open="(" separator="," close=")">#{rid}</foreach>
+              AND <include refid="answerable"/>
+        ) x
+        WHERE rn &lt;= 3
+        ORDER BY request_id, rn
+    </select>
+
+    <select id="findSameText" resultType="long">
+        SELECT id FROM sound_request
+        WHERE is_hidden = false AND regexp_replace(lower(text), '\s', '', 'g') = #{normalized}
+        ORDER BY id LIMIT 1
+    </select>
+
+    <select id="countRecentByUser" resultType="int">
+        SELECT COUNT(*) FROM sound_request
+        WHERE user_id = #{userId} AND created_at &gt; NOW() - make_interval(hours => #{hours})
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sound_request (user_id, text, category_id)
+        VALUES (#{userId}, #{text}, #{categoryId})
+    </insert>
+
+    <insert id="insertVote">
+        INSERT INTO sound_request_vote (request_id, user_id) VALUES (#{requestId}, #{userId})
+        ON CONFLICT DO NOTHING
+    </insert>
+
+    <delete id="deleteVote">
+        DELETE FROM sound_request_vote WHERE request_id = #{requestId} AND user_id = #{userId}
+    </delete>
+
+    <select id="countVotes" resultType="int">
+        SELECT COUNT(*) FROM sound_request_vote WHERE request_id = #{requestId}
+    </select>
+
+    <delete id="delete">
+        DELETE FROM sound_request WHERE id = #{id}
+    </delete>
+
+    <delete id="deleteAllOfUser">
+        WITH votes AS (DELETE FROM sound_request_vote WHERE user_id = #{userId})
+        DELETE FROM sound_request WHERE user_id = #{userId}
+    </delete>
+
+    <update id="updateHidden">
+        UPDATE sound_request SET is_hidden = #{hidden} WHERE id = #{id}
+    </update>
+
+</mapper>

@@ -86,6 +86,12 @@ app:
     krw-per-coin: ${APP_COINS_KRW_PER_COIN:100}
     # 관리자가 한 번에 주거나 회수할 수 있는 최대 코인
     grant-max: 100000
+    # 첫 조합을 만들면 주는 환영 코인 (받은 코인, 0이면 끔)
+    welcome-bonus: ${APP_COINS_WELCOME_BONUS:30}
+    # 친구 초대: 초대받은 친구가 첫 조합을 만들면 두 사람이 각각 받는 코인 (0이면 끔)
+    invite-bonus: ${APP_COINS_INVITE_BONUS:30}
+    # 한 사람이 초대 코인을 받을 수 있는 친구 수
+    invite-max: ${APP_COINS_INVITE_MAX:10}
   beta:
     # 베타 기간에만: "베타로 바로 시작" 버튼 (가입 없이 손님 계정을 만들어 바로 로그인)
     # ⚠ 정식 출시 때 false로 끄세요 (APP_BETA_QUICK_LOGIN=false)

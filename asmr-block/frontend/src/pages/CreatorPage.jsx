@@ -7,6 +7,7 @@ import { catalogApi, errorMessage, hiddenApi } from '../api/api';
 import Brick from '../components/brand/Brick';
 import BlockLoader from '../components/brand/BlockLoader';
 import BlockProductCard from '../components/block/BlockProductCard';
+import SimilarBlocks from '../components/block/SimilarBlocks';
 import { useStopPreviewOnLeave } from '../hooks/usePreview';
 import { categoryName, colorOf, iconOf, TRIGGER_COLOR } from '../lib/blocks';
 import { shareLink, shareLinks } from '../lib/share';
@@ -146,6 +147,7 @@ function CreatorPage() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             <div className="rounded-2xl ring-2 ring-pink ring-offset-2 ring-offset-night"><BlockProductCard block={pinned} /></div>
           </div>
+          <SimilarBlocks blockId={pinned.id} className="mt-10" />
         </section>
       )}
 

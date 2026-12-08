@@ -290,3 +290,29 @@ javascript 주소는 넣을 수 없어요.	javascript addresses aren't allowed.
 움직이는 태그(animate·set)는 넣을 수 없어요.	Animation tags (animate, set) aren't allowed.
 숫자로 쓴 글자(&#...)는 넣을 수 없어요.	Numeric character references (&#...) aren't allowed.
 지원하지 않는 요청 형식입니다.	This request format isn't supported.
+답할 요청을 찾을 수 없어요.	We couldn't find the request to answer.
+요청은 2~60자로 적어 주세요.	Please write your request in 2 to 60 characters.
+요청에는 링크를 넣을 수 없어요.	Requests can't include links.
+트리거 묶음을 다시 골라 주세요.	Please choose the trigger group again.
+요청은 하루에 {0}개까지 올릴 수 있어요.	You can post up to {0} requests a day.
+내가 쓴 요청만 지울 수 있어요.	You can only delete your own requests.
+요청을 찾을 수 없어요.	We couldn't find that request.
+이미 같은 요청이 있어서 '나도'를 눌렀어요.	The same request is already here, so we added your "Me too".
+요청을 올렸어요.	Your request is posted.
+요청을 지웠어요.	Request deleted.
+듣고 싶은 소리를 적어 주세요.	Please write the sound you want to hear.
+요청은 60자까지 적을 수 있어요.	Requests can be up to 60 characters.
+신고할 요청을 찾을 수 없어요.	We couldn't find the request to report.
+지금은 친구 초대 이벤트를 하지 않아요.	Friend invites are not running right now.
+초대 코드는 한 번만 넣을 수 있어요.	You can enter an invite code only once.
+초대 코드를 찾을 수 없어요.	We couldn't find that invite code.
+내 초대 코드는 넣을 수 없어요. 친구에게 보내 주세요.	You can't use your own invite code. Send it to a friend.
+초대 코드는 가입하고 {0}일 안에만 넣을 수 있어요.	You can enter an invite code only within {0} days of signing up.
+나를 초대한 친구의 코드는 넣을 수 없어요.	You can't use the code of the friend who invited you.
+초대 코드를 넣었어요. 코인 {0}개를 받았어요.	Invite code added. You got {0} coins.
+초대 코드를 넣었어요. 첫 조합을 만들면 두 분 모두 코인 {0}개를 받아요.	Invite code added. Make your first combo and you both get {0} coins.
+초대 코드를 적어 주세요.	Enter an invite code.
+이미 내 블록함에 있는 블록이에요.	This block is already in My Blocks.
+찜은 {0}개까지 할 수 있어요. 안 쓰는 찜을 빼 주세요.	You can save up to {0} blocks. Remove some you don't need.
+찜했어요.	Saved for later.
+찜을 뺐어요.	Removed from saved.

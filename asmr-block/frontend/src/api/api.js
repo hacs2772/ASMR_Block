@@ -20,6 +20,8 @@ export const catalogApi = {
   /** params: categoryId, tagIds(태그 하나), free, talkType, keyword, uploaderId(크리에이터), sort(latest|popular), page, size */
   blocks: (params = {}) => data(axiosInstance.get('/blocks', { params: { size: 48, ...params } })),
   block: (id) => data(axiosInstance.get(`/blocks/${id}`)),
+  /** 비슷한 소리 (같은 소분류 > 같은 묶음 > 겹치는 태그) */
+  similar: (id, size = 8) => data(axiosInstance.get(`/blocks/${id}/similar`, { params: { size } })),
   /** 크리에이터 머리: 닉네임 · 블록 수 · 담은 사람 · 들은 횟수 · 많이 올린 트리거 */
   creator: (id) => data(axiosInstance.get(`/creators/${id}`)),
 };
@@ -29,6 +31,38 @@ export const libraryApi = {
   mine: () => data(axiosInstance.get('/me/blocks')),
   add: (blockId) => data(axiosInstance.post(`/me/blocks/${blockId}`)),
   remove: (blockId) => data(axiosInstance.delete(`/me/blocks/${blockId}`)),
+};
+
+/** 찜한 블록 (로그인 필요, 내 블록함에 들어오면 저절로 빠짐) */
+export const wishApi = {
+  list: () => data(axiosInstance.get('/me/wishlist')),
+  add: (blockId) => axiosInstance.put(`/me/wishlist/${blockId}`),
+  remove: (blockId) => axiosInstance.delete(`/me/wishlist/${blockId}`),
+};
+
+/**
+ * "이런 소리 들려주세요" 요청판 (보기는 누구나, 올리기·나도·지우기는 로그인).
+ * sort popular(많이 원하는) | latest(새로 올라온) | answered(답이 온)
+ * 요청 = { id, text, category{ id, code, name, color }, votes, voted, mine, authorNickname, answerCount, answers[{ blockId, title, uploaderId, uploaderNickname }], at }
+ */
+export const requestApi = {
+  list: (sort = 'popular', page = 0, size = 30) => data(axiosInstance.get('/sound-requests', { params: { sort, page, size } })),
+  get: (id) => data(axiosInstance.get(`/sound-requests/${id}`)),
+  /** → { message, data } (같은 글이 있으면 그 요청에 "나도") */
+  create: (text, categoryId) => axiosInstance.post('/sound-requests', { text, categoryId: categoryId || undefined }).then((r) => r.data),
+  vote: (id) => data(axiosInstance.put(`/sound-requests/${id}/vote`)),
+  unvote: (id) => data(axiosInstance.delete(`/sound-requests/${id}/vote`)),
+  remove: (id) => axiosInstance.delete(`/sound-requests/${id}`),
+};
+
+/**
+ * 친구 초대 (V24): mine → { code, bonus, max, invited, rewarded, welcomeBonus, welcomeReceived, invitedBy{ id, nickname, rewarded }, canRedeem, redeemDays },
+ * redeem(code) → { message, data }, lookup(code) → { code, nickname, bonus } (로그인 없이)
+ */
+export const inviteApi = {
+  mine: () => data(axiosInstance.get('/me/invite')),
+  redeem: (code) => axiosInstance.post('/me/invite/redeem', { code }).then((r) => r.data),
+  lookup: (code) => data(axiosInstance.get(`/invites/${encodeURIComponent(code)}`)),
 };
 
 /**
@@ -175,7 +209,7 @@ export const adminApi = {
   settle: (creatorId, note) => axiosInstance.post(`/admin/earnings/${creatorId}/settle`, { note }).then((r) => r.data),
 };
 
-/** 내 알림함: 검수 결과(승인·돌려보냄) · 담김 소식. settings = { review, collect } (끄면 아예 안 만듦) */
+/** 내 알림함: 검수 결과(승인·돌려보냄) · 담김 소식 · 요청한 소리 · 받은 코인. settings = { review, collect, request } (끄면 아예 안 만듦) */
 export const notificationApi = {
   summary: () => data(axiosInstance.get('/me/notifications/summary')),
   list: (page = 0, size = 30) => data(axiosInstance.get('/me/notifications', { params: { page, size } })),
@@ -184,7 +218,7 @@ export const notificationApi = {
   settings: (settings) => axiosInstance.put('/me/notifications/settings', settings).then((r) => r.data),
 };
 
-/** 신고하기 (로그인 없이도 됨). targetType BLOCK | PLAYLIST | USER, reason COPYRIGHT | OFFENSIVE | SPAM | OTHER */
+/** 신고하기 (로그인 없이도 됨). targetType BLOCK | PLAYLIST | USER | REQUEST, reason COPYRIGHT | OFFENSIVE | SPAM | OTHER */
 export const reportApi = {
   send: (body) => axiosInstance.post('/reports', body).then((res) => res.data),
 };

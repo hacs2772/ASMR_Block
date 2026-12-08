@@ -28,5 +28,9 @@ public interface NotificationMapper {
     /** 알림 설정 [review, collect] (없는 사람이면 null) */
     NotifySettings findSettings(Long userId);
 
-    void updateSettings(@Param("userId") Long userId, @Param("review") boolean review, @Param("collect") boolean collect);
+    void updateSettings(@Param("userId") Long userId, @Param("review") boolean review, @Param("collect") boolean collect,
+                        @Param("request") Boolean request);
+
+    int insertRequestAnswered(@Param("requestId") Long requestId, @Param("blockId") Long blockId,
+                              @Param("uploaderId") Long uploaderId, @Param("title") String title, @Param("actor") String actor);
 }

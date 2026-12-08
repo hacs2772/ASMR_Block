@@ -35,6 +35,7 @@ public class Block {
     private String recordedPlaceEn;
     private Long categoryId;
     private Long uploaderId;
+    private Long requestId;          // 이 블록이 답한 요청 (V23, 올릴 때 고름)
     private License license;
     private String sourceUrl;
     private String attribution;

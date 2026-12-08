@@ -10,6 +10,8 @@ export const shareLinks = {
   combo: (id) => withLang(`${window.location.origin}/s/${id}`),
   block: (id) => withLang(`${window.location.origin}/s/b/${id}`),
   creator: (id) => withLang(`${window.location.origin}/s/c/${id}`),
+  /** 친구 초대 (웹 화면 /i/{code}, 미리보기 카드는 사이트 기본) */
+  invite: (code) => withLang(`${window.location.origin}/i/${code}`),
 };
 
 /** 휴대폰이면 공유 창, 아니면 링크 복사 (복사도 안 되면 직접 복사하게 보여 줌) */

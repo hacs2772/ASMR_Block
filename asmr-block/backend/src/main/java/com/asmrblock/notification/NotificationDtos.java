@@ -22,16 +22,27 @@ public final class NotificationDtos {
                                        String title, String actor, int count) {
     }
 
-    public record Target(String kind, Long id) {
+    /**
+     * 누르면 갈 곳. kind = BLOCK(내 크리에이터 페이지의 그 블록) · UPLOADS · COMBO ·
+     * CREATOR_BLOCK(creatorId 크리에이터 페이지의 그 블록, 요청 답변) · COINS(내 코인 내역)
+     */
+    public record Target(String kind, Long id, Long creatorId) {
+        public Target(String kind, Long id) {
+            this(kind, id, null);
+        }
     }
 
     /** 종 아이콘용 (자주 부름): 안 읽은 수 + 알림 설정 */
     public record NotificationSummary(long unread, Settings settings) {
     }
 
-    /** review = 검수 결과(승인·돌려보냄), collect = 내 블록·조합을 담았을 때 */
+    /**
+     * review = 검수 결과(승인·돌려보냄), collect = 내 블록·조합을 담았을 때,
+     * request = 내가 요청하거나 "나도"를 누른 소리가 올라왔을 때 (V23, 보내지 않으면 그대로)
+     */
     public record Settings(@NotNull(message = "검수 결과 알림을 켤지 골라 주세요.") Boolean review,
-                           @NotNull(message = "담김 소식 알림을 켤지 골라 주세요.") Boolean collect) {
+                           @NotNull(message = "담김 소식 알림을 켤지 골라 주세요.") Boolean collect,
+                           Boolean request) {
     }
 
     /** 읽음 표시: ids가 비었으면 전부 */

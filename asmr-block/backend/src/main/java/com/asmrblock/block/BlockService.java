@@ -8,6 +8,7 @@ import com.asmrblock.common.ApiException;
 import com.asmrblock.common.PageQuery;
 import com.asmrblock.common.PageResponse;
 import com.asmrblock.library.LibraryMapper;
+import com.asmrblock.wish.WishMapper;
 import com.asmrblock.library.LibrarySource;
 import com.asmrblock.play.PlayCountService;
 import com.asmrblock.play.PlayResult;
@@ -37,6 +38,7 @@ public class BlockService {
     private final StorageService storageService;
     private final PlayCountService playCountService;
     private final LibraryMapper libraryMapper;
+    private final WishMapper wishMapper;
     private final BlockPreviewService previewService;
 
     /** 블록 상점 목록 (승인된 것만). viewerId: 로그인 사용자 (owned 표시용, 비로그인 null) */
@@ -73,6 +75,17 @@ public class BlockService {
                     .limit(limit - blocks.size()).forEach(blocks::add);
         }
         return toResponses(blocks, viewerId, false);
+    }
+
+    /**
+     * 비슷한 소리 (V25): 같은 소분류 > 같은 트리거 묶음 > 겹치는 소리 느낌 태그 순, 같으면 많이 들은 순.
+     * 상점에 보이는 것만, 보는 사람이 숨긴 크리에이터는 빼고
+     */
+    @Transactional(readOnly = true)
+    public List<BlockResponse> similar(Long id, int size, Long viewerId) {
+        findPlayable(id);
+        int limit = Math.min(Math.max(size, 1), 24);
+        return responses(blockMapper.findSimilar(id, viewerId, limit), viewerId);
     }
 
     /** 공개 상세: 승인 전 블록은 없는 것처럼 처리 */
@@ -114,6 +127,10 @@ public class BlockService {
         // 올린 사람에게 알림 (승인·돌려보냄이 바뀌었을 때만)
         if (before != status && (status == BlockStatus.APPROVED || status == BlockStatus.REJECTED)) {
             notificationService.blockReviewed(block, status == BlockStatus.APPROVED, reviewNote);
+        }
+        // 요청에 답한 블록이 처음 승인되면 "나도"를 누른 사람들에게 (같은 블록은 한 번만)
+        if (before != status && status == BlockStatus.APPROVED) {
+            notificationService.requestAnswered(block);
         }
         if (status == BlockStatus.APPROVED) {
             libraryMapper.insert(block.getUploaderId(), blockId, LibrarySource.CREATOR);
@@ -179,10 +196,12 @@ public class BlockService {
         List<Long> ids = blocks.stream().map(Block::getId).toList();
         Map<Long, List<TagResponse>> tags = categoryService.tagsByBlockIds(ids);
         Set<Long> owned = viewerId == null || ids.isEmpty() ? Set.of() : new HashSet<>(libraryMapper.findOwnedIds(viewerId, ids));
+        Set<Long> wished = viewerId == null || ids.isEmpty() ? Set.of() : new HashSet<>(wishMapper.findWishedIds(viewerId, ids));
         return blocks.stream()
                 .map(block -> {
                     boolean mine = owned.contains(block.getId());
-                    return BlockResponse.from(block, tags.get(block.getId()), storageService, mine, mine || revealAll);
+                    return BlockResponse.from(block, tags.get(block.getId()), storageService, mine, mine || revealAll,
+                            wished.contains(block.getId()));
                 })
                 .toList();
     }

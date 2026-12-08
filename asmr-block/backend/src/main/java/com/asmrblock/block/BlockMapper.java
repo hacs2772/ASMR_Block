@@ -55,4 +55,7 @@ public interface BlockMapper {
 
     /** 크리에이터 고치기 (글·말소리·가격·상점에 보이는지·검수 상태) */
     void updateDetails(Block block);
+
+    /** 비슷한 소리: 같은 소분류·묶음·겹치는 태그 (상점에 보이는 것만, 자기 자신 빼고) */
+    List<Block> findSimilar(@Param("blockId") Long blockId, @Param("viewerId") Long viewerId, @Param("limit") int limit);
 }

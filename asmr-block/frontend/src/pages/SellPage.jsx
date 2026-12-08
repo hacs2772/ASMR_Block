@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { IoCloudUpload, IoImage, IoMusicalNotes, IoVideocam } from 'react-icons/io5';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { IoClose, IoCloudUpload, IoHandLeftOutline, IoImage, IoMusicalNotes, IoVideocam } from 'react-icons/io5';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
-import { catalogApi, errorMessage, sellerApi } from '../api/api';
+import { catalogApi, errorMessage, requestApi, sellerApi } from '../api/api';
 import BlockLoader from '../components/brand/BlockLoader';
 import BetaLoginButton from '../components/common/BetaLoginButton';
 import BlockProductCard from '../components/block/BlockProductCard';
@@ -21,6 +21,7 @@ import useAuthStore from '../store/authStore';
 import { RecordingGuideLink } from './RecordingGuidePage';
 import TriggerChip from '../components/common/TriggerChip';
 import { FeelTagPicker, MAX_FEEL_TAGS, useFeelTags } from '../components/common/FeelTags';
+import WantedSounds from '../components/sell/WantedSounds';
 
 const PRICE_STEPS = [0, 10, 20, 30, 50, 100];
 const STATUS = {
@@ -49,6 +50,10 @@ function SellPage() {
   const { t } = useTranslation();
   const { isAuthenticated, user } = useAuthStore();
   const { hash } = useLocation();
+  const [params, setParams] = useSearchParams();
+  const requestParam = Number(params.get('request')) || null;
+  // 요청판의 요청에 답해서 올리기 (?request=12): 승인되면 "나도"를 누른 사람들에게 알림
+  const [answering, setAnswering] = useState(null);
   const [policy, setPolicy] = useState(null);
   const [groups, setGroups] = useState([]);
   const [mine, setMine] = useState(null);
@@ -105,6 +110,14 @@ function SellPage() {
   useEffect(() => {
     if (hash === '#mine' && mine) document.getElementById('mine')?.scrollIntoView({ behavior: 'smooth' });
   }, [hash, mine]);
+  useEffect(() => {
+    if (!requestParam) { setAnswering(null); return; }
+    requestApi.get(requestParam).then((r) => {
+      setAnswering(r);
+      setTimeout(() => document.getElementById('sell-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+    }).catch(() => setAnswering(null));
+  }, [requestParam]);
+  const stopAnswering = () => { setAnswering(null); setParams({}, { replace: true }); };
   useEffect(() => () => { if (fileUrl) URL.revokeObjectURL(fileUrl); }, [fileUrl]);
   useEffect(() => () => { if (coverUrl) URL.revokeObjectURL(coverUrl); }, [coverUrl]);
 
@@ -217,6 +230,7 @@ function SellPage() {
     if (place.trim()) form.append('recordedPlace', place.trim());
     if (note.trim()) form.append('description', note.trim());
     Object.entries(en).forEach(([k, v]) => { if (v.trim()) form.append(k, v.trim()); });
+    if (answering) form.append('requestId', String(answering.id));
     setProgress(0);
     try {
       await sellerApi.upload(form, setProgress);
@@ -224,6 +238,7 @@ function SellPage() {
       clearFile(); setTitle(''); setPlace(''); setNote(''); setAgree(false);
       setEn({ titleEn: '', recordedPlaceEn: '', descriptionEn: '' });
       setCover(null); setCoverUrl(null); setStickers([]);
+      if (answering) stopAnswering();
       loadMine();
     } catch (e) {
       toast.error(errorMessage(e, t('sell.uploadFailed')));
@@ -247,8 +262,21 @@ function SellPage() {
           <div className="flex gap-2"><Link to="/login" className="btn-pink">{t('sell.login')}</Link><Link to="/signup" className="btn-line">{t('sell.signup')}</Link></div>
         </div>
       ) : (
-        <div className="mt-10 grid gap-8 lg:grid-cols-[1.4fr_1fr]">
-          <div className="card space-y-7 p-6 sm:p-8">
+        <>
+        <WantedSounds className="mt-8" />
+        <div className="mt-8 grid gap-8 lg:grid-cols-[1.4fr_1fr]">
+          <div id="sell-form" className="card scroll-mt-24 space-y-7 p-6 sm:p-8">
+            {answering && (
+              <div className="flex items-start gap-3 rounded-xl border border-pink bg-pink-soft p-3" data-testid="sell-answering">
+                <IoHandLeftOutline size={18} className="mt-0.5 shrink-0 text-pink-text" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold">{t('requests.answering', { text: answering.text })}</p>
+                  <p className="mt-0.5 text-xs text-muted">{t('requests.answeringHint', { count: answering.votes })}</p>
+                </div>
+                <button type="button" className="btn-ghost shrink-0 p-1" onClick={stopAnswering} aria-label={t('requests.answerCancel')}
+                  data-testid="sell-answering-cancel"><IoClose size={18} /></button>
+              </div>
+            )}
             {/* 파일 */}
             <div>
               <p className="label">{t('sell.whatLabel')}</p>
@@ -423,6 +451,7 @@ function SellPage() {
             <p className="text-xs leading-relaxed text-faint">{t('sell.previewNote')}</p>
           </div>
         </div>
+        </>
       )}
 
       {isAuthenticated && (

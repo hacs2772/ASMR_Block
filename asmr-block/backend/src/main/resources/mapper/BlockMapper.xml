@@ -65,11 +65,11 @@
         INSERT INTO block (title, description, file_key, master_file_key, thumbnail_key, duration, price,
                            talk_type, recorded_place, stickers, sticker_pattern, video_key,
                            category_id, uploader_id, license, source_url, attribution, status,
-                           title_en, description_en, recorded_place_en)
+                           title_en, description_en, recorded_place_en, request_id)
         VALUES (#{title}, #{description}, #{fileKey}, #{masterFileKey}, #{thumbnailKey}, #{duration}, #{price},
                 #{talkType}, #{recordedPlace}, #{stickers}, COALESCE(#{stickerPattern}, 'dots'), #{videoKey},
                 #{categoryId}, #{uploaderId}, #{license}, #{sourceUrl}, #{attribution}, #{status},
-                #{titleEn}, #{descriptionEn}, #{recordedPlaceEn})
+                #{titleEn}, #{descriptionEn}, #{recordedPlaceEn}, #{requestId})
     </insert>
 
     <insert id="insertTags">
@@ -121,6 +121,28 @@
             GROUP BY target_id
         ) recent ON recent.target_id = x.id
         ORDER BY recent.recent_plays DESC, x.play_count DESC, x.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 비슷한 소리 (V25): 같은 소분류 3점 · 같은 묶음 2점 + 겹치는 태그 하나마다 1점 → 점수 · 많이 들은 순 -->
+    <select id="findSimilar" resultMap="BlockMap">
+        SELECT x.* FROM (
+            <include refid="selectBlock"/>
+            WHERE b.is_active = true AND b.status = 'APPROVED' AND b.is_listed = true AND b.id &lt;&gt; #{blockId}
+            <if test="viewerId != null">AND NOT EXISTS (SELECT 1 FROM user_hidden_creator hc WHERE hc.user_id = #{viewerId} AND hc.creator_id = b.uploader_id)</if>
+        ) x
+        CROSS JOIN (SELECT sb.category_id AS src_cat, sbc.parent_id AS src_group
+                    FROM block sb LEFT JOIN sound_category sbc ON sbc.id = sb.category_id
+                    WHERE sb.id = #{blockId}) s
+        CROSS JOIN LATERAL (
+            SELECT (CASE WHEN x.category_id = s.src_cat THEN 3
+                         WHEN x.cat_parent_id = s.src_group THEN 2
+                         ELSE 0 END)
+                   + (SELECT COUNT(*) FROM block_tag t1 JOIN block_tag t2 ON t2.tag_id = t1.tag_id AND t2.block_id = #{blockId}
+                      WHERE t1.block_id = x.id) AS score
+        ) sc
+        WHERE sc.score &gt; 0
+        ORDER BY sc.score DESC, x.play_count DESC, x.id DESC
         LIMIT #{limit}
     </select>
 

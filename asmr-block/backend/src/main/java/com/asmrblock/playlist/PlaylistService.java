@@ -7,6 +7,7 @@ import com.asmrblock.coin.CoinService;
 import com.asmrblock.common.ApiException;
 import com.asmrblock.common.PageQuery;
 import com.asmrblock.common.PageResponse;
+import com.asmrblock.invite.InviteService;
 import com.asmrblock.library.LibraryService;
 import com.asmrblock.play.PlayCountService;
 import com.asmrblock.play.PlayResult;
@@ -44,6 +45,7 @@ public class PlaylistService {
     private final NotificationService notificationService;
     private final ActivityService activityService;
     private final CoinService coinService;
+    private final InviteService inviteService;
 
     // ===================== 조회 =====================
 
@@ -95,6 +97,8 @@ public class PlaylistService {
         applyFields(userId, playlist, request);
         playlistMapper.insert(playlist);
         saveLayers(playlist.getId(), request);
+        // 처음 만든 조합이면 환영 코인, 초대받은 사람이면 초대 코인 (V24)
+        inviteService.onComboCreated(userId);
         return getViewable(playlist.getId(), userId);
     }
 

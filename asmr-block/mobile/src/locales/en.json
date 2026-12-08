@@ -261,12 +261,14 @@
     "typeCap": {
       "BLOCK": "Block",
       "PLAYLIST": "Combo",
-      "USER": "User"
+      "USER": "User",
+      "REQUEST": "Request"
     },
     "thisTarget": {
       "BLOCK": "This block",
       "PLAYLIST": "This combo",
-      "USER": "This user"
+      "USER": "This user",
+      "REQUEST": "This request"
     },
     "pickReason": "Please choose a reason",
     "received": "Thanks, we got your report and will review it.",
@@ -488,7 +490,14 @@
       "comboOne": "@{{actor}} saved your combo ‘{{title}}’",
       "comboMany_one": "@{{actor}} and {{count}} other saved your combo ‘{{title}}’",
       "comboMany_other": "@{{actor}} and {{count}} others saved your combo ‘{{title}}’",
-      "comboSomeone": "Someone saved your combo ‘{{title}}’"
+      "comboSomeone": "Someone saved your combo ‘{{title}}’",
+      "REQUEST_ANSWERED": "@{{actor}} posted a sound you asked for: ‘{{title}}’",
+      "requestSomeone": "A sound you asked for is here: ‘{{title}}’",
+      "COIN_WELCOME": "You got {{coins}} welcome coins for making a combo",
+      "COIN_INVITED": "You got {{coins}} coins from @{{actor}}'s invite",
+      "invitedSomeone": "You got {{coins}} coins from an invite",
+      "COIN_INVITE_FRIEND": "@{{actor}} joined with your invite. You got {{coins}} coins",
+      "friendSomeone": "A friend joined with your invite. You got {{coins}} coins"
     },
     "changeFailed": "Couldn't change it",
     "offAll": "Notifications are off",
@@ -501,7 +510,9 @@
     "new": "New",
     "emptyTitle": "No notifications yet",
     "emptyBody": "Upload a block and review results and saves will show up here.",
-    "switchA11y": "{{title}} notifications"
+    "switchA11y": "{{title}} notifications",
+    "request": "Sound requests",
+    "requestHint": "When a sound you asked for or backed is posted"
   },
   "help": {
     "steps": {
@@ -815,7 +826,9 @@
       "REVOKE": "Coins taken back",
       "PURCHASE": "Block purchase",
       "CHARGE": "Coins bought",
-      "REFUND": "Refund"
+      "REFUND": "Refund",
+      "WELCOME": "Welcome coins",
+      "INVITE": "Friend invite"
     },
     "txBlock": "Bought · {{title}}",
     "buy_one": "Buy · {{count}} coin",

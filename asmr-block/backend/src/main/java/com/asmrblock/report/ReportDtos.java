@@ -11,7 +11,7 @@ public final class ReportDtos {
     private ReportDtos() {
     }
 
-    public enum TargetType { BLOCK, PLAYLIST, USER }
+    public enum TargetType { BLOCK, PLAYLIST, USER, REQUEST }
 
     /** COPYRIGHT 저작권 / OFFENSIVE 불쾌하거나 이상한 내용 / SPAM 광고·도배 / OTHER 기타 */
     public enum Reason { COPYRIGHT, OFFENSIVE, SPAM, OTHER }

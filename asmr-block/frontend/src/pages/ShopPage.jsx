@@ -153,6 +153,9 @@ function ShopPage() {
           </div>
         )}
       </div>
+      <p className="mt-8 text-center text-sm text-muted">
+        {t('requests.shopAsk')} <Link to="/requests" className="font-bold text-pink-text hover:underline" data-testid="shop-request-link">{t('requests.shopLink')}</Link>
+      </p>
     </div>
   );
 }

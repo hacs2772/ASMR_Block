@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 환영 코인 + 친구 초대 (V24): users.invite_code · invited_by · welcome_coins_at · invite_rewarded_at -->
+<mapper namespace="com.asmrblock.invite.InviteMapper">
+
+    <sql id="infoColumns">
+        u.invite_code, u.invited_by, i.nickname AS invited_by_nickname, u.created_at, u.welcome_coins_at, u.invite_rewarded_at
+    </sql>
+
+    <select id="findInfo" resultType="com.asmrblock.invite.InviteInfo">
+        SELECT <include refid="infoColumns"/>
+        FROM users u LEFT JOIN users i ON i.id = u.invited_by AND i.is_active = true
+        WHERE u.id = #{userId} AND u.is_active = true
+    </select>
+
+    <select id="lockInfo" resultType="com.asmrblock.invite.InviteInfo">
+        SELECT <include refid="infoColumns"/>
+        FROM users u LEFT JOIN users i ON i.id = u.invited_by AND i.is_active = true
+        WHERE u.id = #{userId} AND u.is_active = true
+        FOR UPDATE OF u
+    </select>
+
+    <select id="existsCode" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM users WHERE invite_code = #{code})
+    </select>
+
+    <update id="setCode">
+        UPDATE users SET invite_code = #{code} WHERE id = #{userId} AND invite_code IS NULL
+    </update>
+
+    <select id="findUserIdByCode" resultType="long">
+        SELECT id FROM users WHERE invite_code = #{code} AND is_active = true
+    </select>
+
+    <select id="findNickname" resultType="string">
+        SELECT nickname FROM users WHERE id = #{userId} AND is_active = true
+    </select>
+
+    <update id="setInvitedBy">
+        UPDATE users SET invited_by = #{inviterId} WHERE id = #{userId} AND invited_by IS NULL
+    </update>
+
+    <select id="countInvited" resultType="long">
+        SELECT COUNT(*) FROM users WHERE invited_by = #{inviterId} AND is_active = true
+    </select>
+
+    <select id="countRewarded" resultType="long">
+        SELECT COUNT(*) FROM users WHERE invited_by = #{inviterId} AND invite_rewarded_at IS NOT NULL
+    </select>
+
+    <update id="markWelcome">
+        UPDATE users SET welcome_coins_at = NOW() WHERE id = #{userId} AND welcome_coins_at IS NULL AND is_active = true
+    </update>
+
+    <update id="markInviteRewarded">
+        UPDATE users SET invite_rewarded_at = NOW()
+        WHERE id = #{userId} AND invited_by IS NOT NULL AND invite_rewarded_at IS NULL AND is_active = true
+    </update>
+
+    <select id="hasCombo" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM playlist WHERE user_id = #{userId} AND source_playlist_id IS NULL)
+    </select>
+
+</mapper>

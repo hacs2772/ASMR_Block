@@ -1,19 +1,28 @@
 package com.asmrblock.notification;
 
-/** 알림 종류. REVIEW = 검수 결과 (끄기: notify_review), COLLECT = 담김 소식 (끄기: notify_collect) */
+/**
+ * 알림 종류와 묶음. REVIEW = 검수 결과 (끄기: notify_review), COLLECT = 담김 소식 (notify_collect),
+ * REQUEST = 요청한 소리가 올라옴 (notify_request, V23), COIN = 환영·초대 코인 (끌 수 없음, V24)
+ */
 public enum NotificationType {
-    BLOCK_APPROVED(true),
-    BLOCK_REJECTED(true),
-    BLOCK_COLLECTED(false),
-    COMBO_COLLECTED(false);
+    BLOCK_APPROVED(Group.REVIEW),
+    BLOCK_REJECTED(Group.REVIEW),
+    BLOCK_COLLECTED(Group.COLLECT),
+    COMBO_COLLECTED(Group.COLLECT),
+    REQUEST_ANSWERED(Group.REQUEST),
+    COIN_WELCOME(Group.COIN),
+    COIN_INVITED(Group.COIN),
+    COIN_INVITE_FRIEND(Group.COIN);
 
-    private final boolean review;
+    public enum Group { REVIEW, COLLECT, REQUEST, COIN }
 
-    NotificationType(boolean review) {
-        this.review = review;
+    private final Group group;
+
+    NotificationType(Group group) {
+        this.group = group;
     }
 
-    public boolean isReview() {
-        return review;
+    public Group group() {
+        return group;
     }
 }

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { IoArrowUndo, IoCheckmarkCircle, IoCube, IoEyeOff, IoLayers, IoPause, IoPerson, IoPlay } from 'react-icons/io5';
+import { IoArrowUndo, IoChatbubbleEllipses, IoCheckmarkCircle, IoCube, IoEyeOff, IoLayers, IoPause, IoPerson, IoPlay } from 'react-icons/io5';
 import { toast } from 'react-toastify';
 import { adminApi, errorMessage } from '../../api/api';
 import { REPORT_REASONS } from '../common/Report';
@@ -18,6 +18,7 @@ const TYPES = {
   BLOCK: { label: '블록', icon: IoCube },
   PLAYLIST: { label: '조합', icon: IoLayers },
   USER: { label: '사람', icon: IoPerson },
+  REQUEST: { label: '요청', icon: IoChatbubbleEllipses },
 };
 
 /** 지금 상태를 쉬운 말로 */

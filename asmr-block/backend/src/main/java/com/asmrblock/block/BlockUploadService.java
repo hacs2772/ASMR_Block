@@ -9,6 +9,7 @@ import com.asmrblock.block.BlockDtos.UploadPolicyResponse;
 import com.asmrblock.config.AppProperties;
 import com.asmrblock.category.CategoryService;
 import com.asmrblock.common.ApiException;
+import com.asmrblock.request.SoundRequestMapper;
 import com.asmrblock.sticker.StickerService;
 import com.asmrblock.user.Role;
 import com.asmrblock.user.UserMapper;
@@ -57,6 +58,7 @@ public class BlockUploadService {
     private final AppProperties properties;
     private final UploadDraftService draftService;
     private final UserMapper userMapper;
+    private final SoundRequestMapper soundRequestMapper;
 
     /** 업로드 규칙 (판매 최대 가격, 파일 크기·길이, 형식) */
     public UploadPolicyResponse policy() {
@@ -163,6 +165,7 @@ public class BlockUploadService {
                     .recordedPlaceEn(blankToNull(request.recordedPlaceEn()))
                     .categoryId(request.categoryId())
                     .uploaderId(uploaderId)
+                    .requestId(request.requestId())
                     .license(request.license())
                     .sourceUrl(request.sourceUrl())
                     .attribution(request.attribution())
@@ -232,6 +235,9 @@ public class BlockUploadService {
         }
         if (request.tagIds() != null && !categoryService.allTagsExist(request.tagIds())) {
             throw ApiException.badRequest("없는 태그가 포함되어 있습니다.");
+        }
+        if (request.requestId() != null && !soundRequestMapper.existsVisible(request.requestId())) {
+            throw ApiException.badRequest("답할 요청을 찾을 수 없어요.");
         }
     }
 

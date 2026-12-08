@@ -47,10 +47,10 @@ class SecurityApiTest extends IntegrationTest {
         mvc.perform(multipart("/api/v1/blocks/upload-drafts")
                 .file(new MockMultipartFile("file", "a.mp3", "audio/mpeg", TestAudio.sineMp3(12, 400)))).andExpect(status().isUnauthorized());
 
-        // 남의 알림은 읽음 표시도 못 함 (내 것만 바뀜)
-        getWithToken("/api/v1/me/notifications/summary", owner).andExpect(jsonPath("$.data.unread").value(1));
+        // 남의 알림은 읽음 표시도 못 함 (내 것만 바뀜). owner = 승인 알림 + 첫 조합 환영 코인 알림
+        getWithToken("/api/v1/me/notifications/summary", owner).andExpect(jsonPath("$.data.unread").value(2));
         postJson("/api/v1/me/notifications/read", "{}", other).andExpect(status().isOk());
-        getWithToken("/api/v1/me/notifications/summary", owner).andExpect(jsonPath("$.data.unread").value(1));
+        getWithToken("/api/v1/me/notifications/summary", owner).andExpect(jsonPath("$.data.unread").value(2));
     }
 
     @Test

@@ -22,10 +22,24 @@
     </update>
 
     <select id="findByUser" resultMap="NotificationMap">
-        SELECT * FROM notification WHERE user_id = #{userId}
-        ORDER BY updated_at DESC, id DESC
+        SELECT n.*, b.uploader_id AS block_owner_id
+        FROM notification n
+        LEFT JOIN block b ON b.id = n.block_id
+        WHERE n.user_id = #{userId}
+        ORDER BY n.updated_at DESC, n.id DESC
         OFFSET #{offset} LIMIT #{limit}
     </select>
+
+    <!-- 요청에 답한 블록이 승인됨 → "나도"를 누른 사람들에게 한 번에 (올린 사람·끈 사람 빼고, 같은 블록은 한 번만) -->
+    <insert id="insertRequestAnswered">
+        INSERT INTO notification (user_id, type, block_id, title, actor_nickname)
+        SELECT v.user_id, 'REQUEST_ANSWERED', #{blockId}, #{title}, #{actor}
+        FROM sound_request_vote v
+        JOIN users u ON u.id = v.user_id AND u.is_active = true AND u.notify_request = true
+        WHERE v.request_id = #{requestId} AND v.user_id &lt;&gt; #{uploaderId}
+          AND NOT EXISTS (SELECT 1 FROM notification n
+                          WHERE n.user_id = v.user_id AND n.type = 'REQUEST_ANSWERED' AND n.block_id = #{blockId})
+    </insert>
 
     <select id="countByUser" resultType="long">
         SELECT COUNT(*) FROM notification WHERE user_id = #{userId}
@@ -48,11 +62,13 @@
     </delete>
 
     <select id="findSettings" resultType="com.asmrblock.notification.NotifySettings">
-        SELECT notify_review, notify_collect FROM users WHERE id = #{userId} AND is_active = true
+        SELECT notify_review, notify_collect, notify_request FROM users WHERE id = #{userId} AND is_active = true
     </select>
 
     <update id="updateSettings">
-        UPDATE users SET notify_review = #{review}, notify_collect = #{collect} WHERE id = #{userId}
+        UPDATE users SET notify_review = #{review}, notify_collect = #{collect},
+                         notify_request = COALESCE(#{request}, notify_request)
+        WHERE id = #{userId}
     </update>
 
 </mapper>

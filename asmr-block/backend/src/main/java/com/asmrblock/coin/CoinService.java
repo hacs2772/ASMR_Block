@@ -140,6 +140,27 @@ public class CoinService {
         return WalletResponse.of(wallet);
     }
 
+    /**
+     * 받은 코인(bonus) 주기: 환영 코인·초대 코인처럼 서버가 저절로 주는 것 (V24). 관리자 지급(grant)과 같이 정산 안 됨.
+     * 사용자가 없으면(탈퇴) 아무것도 안 하고 false
+     */
+    @Transactional
+    public boolean giveBonus(Long userId, int coins, CoinTransactionType type, String note) {
+        if (coins <= 0) {
+            return false;
+        }
+        Wallet wallet = coinMapper.lockWallet(userId).orElse(null);
+        if (wallet == null) {
+            return false;
+        }
+        wallet.setCoinBonus(wallet.getCoinBonus() + coins);
+        coinMapper.updateWallet(userId, wallet.getCoinPaid(), wallet.getCoinBonus());
+        coinMapper.insertTransaction(CoinTransaction.builder()
+                .userId(userId).type(type).bonusAmount(coins).balanceAfter(wallet.balance()).note(note)
+                .build());
+        return true;
+    }
+
     /** 내 판매 수익 (크리에이터) */
     @Transactional(readOnly = true)
     public EarningsResponse earnings(Long creatorId) {

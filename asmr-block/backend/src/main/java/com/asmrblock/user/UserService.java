@@ -4,7 +4,9 @@ import com.asmrblock.auth.RefreshTokenService;
 import com.asmrblock.common.ApiException;
 import com.asmrblock.playlist.PlaylistService;
 import com.asmrblock.hide.HiddenCreatorService;
+import com.asmrblock.request.SoundRequestService;
 import com.asmrblock.sleep.SleepService;
+import com.asmrblock.wish.WishService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +20,8 @@ public class UserService {
     private final PlaylistService playlistService;
     private final SleepService sleepService;
     private final HiddenCreatorService hiddenCreatorService;
+    private final WishService wishService;
+    private final SoundRequestService soundRequestService;
 
     @Transactional(readOnly = true)
     public User getActiveUser(Long userId) {
@@ -43,7 +47,7 @@ public class UserService {
 
     /**
      * 회원 탈퇴 (앱스토어 심사 필수 기능).
-     * 내 플레이리스트·잠 기록 삭제 → 로그인 토큰 전부 폐기 → 개인정보 익명화.
+     * 내 플레이리스트·잠 기록·숨긴 크리에이터·찜·요청 삭제 → 로그인 토큰 전부 폐기 → 개인정보 익명화.
      */
     @Transactional
     public void delete(Long userId) {
@@ -51,6 +55,8 @@ public class UserService {
         playlistService.deleteAllOf(userId);
         sleepService.deleteAllOf(userId);
         hiddenCreatorService.deleteAllOf(userId);
+        wishService.deleteAllOf(userId);
+        soundRequestService.deleteAllOf(userId);
         refreshTokenService.revokeAll(userId);
         userMapper.anonymize(userId);
     }

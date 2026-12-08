@@ -27,6 +27,9 @@ import SellPage from './pages/SellPage';
 import CreatorPage from './pages/CreatorPage';
 import RecordingGuidePage from './pages/RecordingGuidePage';
 import ShopPage from './pages/ShopPage';
+import RequestsPage from './pages/RequestsPage';
+import InvitePage from './pages/InvitePage';
+import InviteRedeemer from './components/common/InviteRedeemer';
 import useAuthStore from './store/authStore';
 
 /** 화면을 옮기면 맨 위부터 (#내용으로 가는 링크는 그대로) */
@@ -62,6 +65,7 @@ function App() {
   return (
     <Router>
       <ScrollToTop />
+      <InviteRedeemer />
       <div className="flex min-h-screen flex-col bg-night">
         <Header />
         <main className="flex-1">
@@ -76,6 +80,8 @@ function App() {
             <Route path="/sell/guide" element={<RecordingGuidePage />} />
             <Route path="/creator/:id" element={<CreatorPage />} />
             <Route path="/guide" element={<GuidePage />} />
+            <Route path="/requests" element={<RequestsPage />} />
+            <Route path="/i/:code" element={<InvitePage />} />
             <Route path="/listen/:id" element={<ListenPage />} />
             <Route path="/me/combos" element={<MyCombosPage />} />
             <Route path="/login" element={<LoginPage />} />

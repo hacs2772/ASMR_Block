@@ -1,6 +1,9 @@
 package com.asmrblock.coin;
 
-/** 코인 내역 종류: GRANT 관리자가 줌·회수 / PURCHASE 블록 구매 / CHARGE 충전(스토어 결제) / REFUND 환불 */
+/**
+ * 코인 내역 종류: GRANT 관리자가 줌·회수 / PURCHASE 블록 구매 / CHARGE 충전(스토어 결제) / REFUND 환불 /
+ * WELCOME 첫 조합 환영 코인 / INVITE 친구 초대 코인 (V24, 둘 다 받은 코인)
+ */
 public enum CoinTransactionType {
-    GRANT, PURCHASE, CHARGE, REFUND
+    GRANT, PURCHASE, CHARGE, REFUND, WELCOME, INVITE
 }

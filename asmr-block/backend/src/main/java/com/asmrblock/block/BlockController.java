@@ -46,6 +46,13 @@ public class BlockController {
     }
 
     // 요즘 뜨는 소리 (최근 7일 재생이 많은 순)
+    /** 비슷한 소리 (로그인 없이도) */
+    @GetMapping("/{id}/similar")
+    public ApiResponse<List<BlockResponse>> similar(@AuthenticationPrincipal Long userId, @PathVariable Long id,
+                                                    @RequestParam(defaultValue = "8") int size) {
+        return ApiResponse.ok(blockService.similar(id, size, userId));
+    }
+
     @GetMapping("/trending")
     public ApiResponse<List<BlockResponse>> trending(@RequestParam(defaultValue = "7") int days,
                                                      @RequestParam(defaultValue = "10") int size,

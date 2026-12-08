@@ -98,9 +98,12 @@ public record AppProperties(
 
     /**
      * 코인: creatorSharePercent = 충전 코인으로 팔린 블록에서 크리에이터 몫(%), krwPerCoin = 1코인이 몇 원(정산 금액),
-     * grantMax = 관리자가 한 번에 주거나 회수할 수 있는 최대 코인
+     * grantMax = 관리자가 한 번에 주거나 회수할 수 있는 최대 코인,
+     * welcomeBonus = 첫 조합을 만들면 주는 환영 코인, inviteBonus = 초대한 사람·초대받은 사람이 각각 받는 코인,
+     * inviteMax = 한 사람이 초대 코인을 받을 수 있는 친구 수 (V24, 모두 받은 코인 = 정산 안 됨, 0이면 끔)
      */
-    public record Coins(@Min(0) @Max(100) int creatorSharePercent, @Min(1) int krwPerCoin, @Min(1) int grantMax) {
+    public record Coins(@Min(0) @Max(100) int creatorSharePercent, @Min(1) int krwPerCoin, @Min(1) int grantMax,
+                        @Min(0) int welcomeBonus, @Min(0) int inviteBonus, @Min(0) int inviteMax) {
     }
 
     /**

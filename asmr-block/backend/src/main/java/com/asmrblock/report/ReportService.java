@@ -5,6 +5,8 @@ import com.asmrblock.block.BlockMapper;
 import com.asmrblock.block.BlockService;
 import com.asmrblock.block.BlockStatus;
 import com.asmrblock.common.ApiException;
+import com.asmrblock.request.SoundRequestMapper;
+import com.asmrblock.request.SoundRequestRow;
 import com.asmrblock.common.RateLimiter;
 import com.asmrblock.playlist.Playlist;
 import com.asmrblock.playlist.PlaylistMapper;
@@ -45,6 +47,7 @@ public class ReportService {
     private final PlaylistMapper playlistMapper;
     private final UserMapper userMapper;
     private final StorageService storageService;
+    private final SoundRequestMapper requestMapper;
 
     /** 신고 (같은 사람이 같은 대상을 처리 전에 또 신고하면 한 번만 셈). 새로 받았으면 true */
     @Transactional
@@ -58,6 +61,8 @@ public class ReportService {
             case PLAYLIST -> playlistMapper.findById(id).filter(p -> p.isViewableBy(userId))
                     .orElseThrow(() -> ApiException.notFound("신고할 조합을 찾을 수 없어요."));
             case USER -> userMapper.findById(id).orElseThrow(() -> ApiException.notFound("신고할 사람을 찾을 수 없어요."));
+            case REQUEST -> requestMapper.findAny(id).filter(r -> !r.isHidden())
+                    .orElseThrow(() -> ApiException.notFound("신고할 요청을 찾을 수 없어요."));
         }
         if (userId != null && reportMapper.existsOpen(type.name(), id, userId)) {
             return false;
@@ -106,7 +111,7 @@ public class ReportService {
                 if (Boolean.TRUE.equals(request.banOwner()) && type != TargetType.USER && owner != null) {
                     userMapper.updateUploadBanned(owner, true);
                     reportMapper.insert(TargetType.USER.name(), owner, Reason.OTHER.name(),
-                            "신고된 " + (type == TargetType.BLOCK ? "블록" : "조합") + " #" + id + "로 업로드 막음", null, "HIDDEN"); // i18n-ok (관리자 기록)
+                            "신고된 " + (type == TargetType.BLOCK ? "블록" : type == TargetType.REQUEST ? "요청" : "조합") + " #" + id + "로 업로드 막음", null, "HIDDEN"); // i18n-ok (관리자 기록)
                 }
                 yield Boolean.TRUE.equals(request.banOwner()) && type != TargetType.USER ? "숨기고, 올린 사람의 업로드도 막았어요." : "숨겼어요.";
             }
@@ -130,6 +135,7 @@ public class ReportService {
             }
             case PLAYLIST -> playlistMapper.updateHidden(id, true);
             case USER -> userMapper.updateUploadBanned(id, true);
+            case REQUEST -> requestMapper.updateHidden(id, true);
         }
     }
 
@@ -138,6 +144,7 @@ public class ReportService {
             case BLOCK -> blockService.updateStatus(id, BlockStatus.APPROVED, null);
             case PLAYLIST -> playlistMapper.updateHidden(id, false);
             case USER -> userMapper.updateUploadBanned(id, false);
+            case REQUEST -> requestMapper.updateHidden(id, false);
         }
     }
 
@@ -150,6 +157,8 @@ public class ReportService {
                     .orElseThrow(() -> ApiException.notFound("조합을 찾을 수 없어요."));
             case USER -> userMapper.findById(id).map(u -> u.getId())
                     .orElseThrow(() -> ApiException.notFound("사람을 찾을 수 없어요."));
+            case REQUEST -> requestMapper.findAny(id).map(SoundRequestRow::getUserId)
+                    .orElseThrow(() -> ApiException.notFound("요청을 찾을 수 없어요."));
         };
     }
 }
