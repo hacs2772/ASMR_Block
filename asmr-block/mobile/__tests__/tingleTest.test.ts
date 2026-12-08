@@ -30,7 +30,7 @@ describe('팅글 찾기 (웹 lib/tingle.js와 같은 계산)', () => {
   it('걸리는 시간과 이름 잇기', () => {
     expect(testMinutes(10)).toBe(3);
     expect(testMinutes(1)).toBe(1);
-    expect(joinNames(['빗소리', '탭핑'], 'ko')).toBe('빗소리 · 탭핑');
+    expect(joinNames(['빗소리', '탭핑·타건'], 'ko')).toBe('빗소리, 탭핑·타건');
     expect(joinNames(['Rain', 'Tapping', 'Whisper'], 'en')).toBe('rain, tapping and whisper');
   });
 

@@ -73,10 +73,10 @@ export function blocksPlayingAt(combo, seconds) {
   return found.filter((b, i) => b.blockId != null && found.findIndex((x) => x.blockId === b.blockId) === i);
 }
 
-/** 트리거 이름 잇기: "빗소리 · 탭핑" / "rain, tapping and whispers" (영어는 문장 안이라 작은 글자로) */
+/** 트리거 이름 잇기: "빗소리, 탭핑·타건" / "rain, tapping and whispers" (이름 안에 ·가 있어서 쉼표로, 영어는 문장 안이라 작은 글자로. 서버 공유 글과 같음) */
 export function joinNames(names, lang = i18n.language) {
   const list = (names || []).filter(Boolean);
-  if (lang !== 'en') return list.join(' · ');
+  if (lang !== 'en') return list.join(', ');
   const lower = list.map((n) => n.toLowerCase());
   if (lower.length <= 1) return lower.join('');
   return `${lower.slice(0, -1).join(', ')} and ${lower[lower.length - 1]}`;

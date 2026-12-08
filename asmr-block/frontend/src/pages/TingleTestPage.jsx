@@ -262,7 +262,7 @@ function TingleTestPage() {
     <div className="page pb-20 pt-8">
       <div className="mx-auto max-w-lg">
         {friendItems.length > 0 && (
-          <div className="card mb-5 flex items-center gap-4 p-4" data-testid="tingle-friend">
+          <div className="card mb-5 flex flex-col items-center gap-3 p-4 text-center sm:flex-row sm:gap-4 sm:text-left" data-testid="tingle-friend">
             <BrickTower items={friendItems} small />
             <div className="min-w-0">
               <p className="font-bold">{t('tingleTest.friendTitle', { names: joinNames(friendItems.map((i) => nameOf(i.code))) })}</p>

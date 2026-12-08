@@ -9,6 +9,7 @@ const PAGES = [
   ['/sell', 'Sell ASMR blocks'],
   ['/sell/guide', 'Recording guide'],
   ['/guide', 'What are tingles?'],
+  ['/tingle-test', 'Find your tingles'],
   ['/privacy', 'Privacy Policy'],
   ['/terms', 'Terms of Service'],
   ['/delete-account', 'Delete your account'],

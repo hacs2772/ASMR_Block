@@ -8,6 +8,8 @@ const PAGES = [
   ['/sell', 'ASMR 블록 판매'],
   ['/sell/guide', '녹음 가이드'],
   ['/guide', '팅글이 뭐예요?'],
+  ['/tingle-test', '팅글 찾기'],
+  ['/requests', '듣고 싶은 소리'],
   ['/privacy', '개인정보'],
   ['/terms', '이용약관'],
   ['/delete-account', '계정 삭제'],

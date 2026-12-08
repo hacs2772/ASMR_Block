@@ -59,7 +59,7 @@ function Header() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-night/90 backdrop-blur">
-      <div className="page flex h-16 items-center gap-4">
+      <div className="page flex h-16 items-center gap-2 sm:gap-4">
         <Logo />
 
         <nav className="ml-4 hidden items-center lg:flex" aria-label={t('nav.main')}>
