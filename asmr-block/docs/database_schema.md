@@ -203,6 +203,37 @@ audio_render                           완성본 (구성 해시로 재사용, �
 - 목록 쿼리마다 `NOT EXISTS (SELECT 1 FROM user_hidden_creator hc WHERE hc.user_id = 보는 사람 AND hc.creator_id = b.uploader_id | p.user_id)`: 블록 검색(`BlockSearchCondition.hiddenFor`)·요즘 뜨는 소리·공개 조합·요즘 뜨는 조합·추천 블록/조합·오늘 밤 조합 무료 블록. **새로 상점·공개 조합 목록을 만들면 이 조건도 넣기**
 - 탈퇴하면 그 사람이 숨긴 목록을 지움 (users 줄은 익명으로 남아서 직접)
 
+## 듣고 싶은 소리 요청판 (V23)
+
+| 테이블·컬럼 | 설명 |
+|------|------|
+| `sound_request` | 요청 한 줄: `user_id`(users FK CASCADE), `text`(2~60자, 서버가 다듬음), `category_id`(트리거 묶음 = 대분류, 선택), `is_hidden`(관리자가 신고로 숨김), `created_at` |
+| `sound_request_vote` | "나도" (request_id, user_id PK, 둘 다 CASCADE). 쓴 사람도 한 줄 |
+| `block.request_id` | 이 블록이 답한 요청 (요청을 지우면 NULL) |
+| `users.notify_request` | 요청한 소리가 올라왔을 때 알림 (기본 켬) |
+
+- 같은 글 찾기 = `regexp_replace(lower(text), '\s', '', 'g')`(띄어쓰기·대소문자 무시). 답한 블록은 상점에 보이는 것(승인·사용 중·상점에 올림)만 셈
+- 알림 종류에 `REQUEST_ANSWERED`, 신고 대상에 `REQUEST`
+
+## 환영 코인 · 친구 초대 (V24)
+
+| 테이블·컬럼 | 설명 |
+|------|------|
+| `users.invite_code` | 내 초대 코드 8글자 (처음 볼 때 만듦, UNIQUE) |
+| `users.invited_by` | 나를 초대한 사람 (탈퇴하면 NULL) |
+| `users.welcome_coins_at` | 환영 코인을 받은 때 (한 번만, `UPDATE … WHERE welcome_coins_at IS NULL`로 두 번 안 줌) |
+| `users.invite_rewarded_at` | 초대 코인을 받은 때 (친구 쪽, 초대한 사람 몫도 이때 같이) |
+
+- 코인 내역 `coin_transaction.type`에 `WELCOME`·`INVITE`(받은 코인), 알림 종류에 `COIN_WELCOME`·`COIN_INVITED`·`COIN_INVITE_FRIEND`
+
+## 블록 찜 (V25)
+
+| 테이블·컬럼 | 설명 |
+|------|------|
+| `user_block_wish` | 찜한 블록 (user_id, block_id PK, 둘 다 CASCADE), `created_at` |
+
+- `user_block`에 줄이 생기면(담기·사기) 트리거 `trg_user_block_drop_wish`가 그 찜을 지움. 탈퇴하면 지움
+
 ## 찾아보기 색인 (V19)
 
 사람이 많아져도 느려지지 않게 추가한 색인 (표 내용은 그대로). 가짜 데이터(사람 3만 · 담기 45만 · 조합 블록 48만 · 재생 300만 줄)로 잰 시간:

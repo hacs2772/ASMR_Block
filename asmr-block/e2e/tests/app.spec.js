@@ -149,7 +149,8 @@ test.describe('앱 영어판', () => {
       if (await beta.waitFor({ state: 'visible', timeout: 10_000 }).then(() => true).catch(() => false)) break;
       await page.goBack();
     }
-    await beta.click();
+    // 화면이 넘어가는 중이면 잡아 둔 버튼이 가려질 수 있어서, 매번 새로 찾아 누름
+    await expect(async () => { await beta.click({ timeout: 5_000 }); }).toPass({ timeout: 40_000 });
     await page.waitForURL((u) => !u.pathname.startsWith('/login'));
     await page.getByTestId('open-profile').filter({ visible: true }).first().click();
     await expect(page.getByText(/^Guest\d+$/)).toBeVisible();

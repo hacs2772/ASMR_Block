@@ -20,6 +20,10 @@
 9. [관리자 (Admin)](#9-관리자-admin) — 블록 검수 · 트리거 종류 · 스티커 · 의견·통계 · 코인
 10. [코인 (Coin)](#10-코인-coin) — 내 코인 · 유료 블록 사기 · 크리에이터 판매 수익 (V16)
 11. [나에게 맞는 추천](#11-나에게-맞는-추천) — 취향 트리거로 고른 블록·조합
+12. [오늘 밤 조합](#12-오늘-밤-조합-한-줄--ai-또는-규칙으로-두-줄-쌓기--v17) · 13. [잠 기록](#13-잠-기록-어젯밤-잘-잤어요--v18-로그인-필요)
+14. [듣고 싶은 소리 요청판](#14-듣고-싶은-소리-요청판-v23) (V23)
+15. [환영 코인 · 친구 초대](#15-환영-코인--친구-초대-v24) (V24)
+16. [블록 찜하기 · 비슷한 소리](#16-블록-찜하기--비슷한-소리-v25) (V25)
 
 ---
 
@@ -216,6 +220,7 @@
 | GET | `/blocks/shop-counts` | - | **상점 거르기 버튼용 블록 수**: `{ "categories": { "3": 4, "1": 7 }, "tags": { "2": 5 } }` — 상점에 보이는 블록(승인·사용 중·상점에 올림)만 셈, 키 = 분류·태그 id(글자), 대분류는 하위 합, **0개는 빠짐**. 웹·앱 상점이 블록 없는 트리거·소분류·태그 버튼을 숨김(고른 버튼은 그대로, 못 받으면 다 보여 줌). 올리기 화면은 다 보여 줌 |
 | GET | `/blocks/upload-policy` | - | **업로드 규칙**: `{ "maxPrice": 100, "maxFileMb": 50, "minSeconds": 10, "maxSeconds": 1200, "extensions": [...], "maxVideoMb": 200, "videoExtensions": [...], "maxImageMb": 10, "imageExtensions": [...], "stickers": ["flagjp", ...], "patterns": ["dots", "lines", "none"] }` |
 | GET | `/blocks/{id}` | - | 상세 (승인 전이면 404) |
+| GET | `/blocks/{id}/similar?size=8` | - | **비슷한 소리** (16장): 같은 소분류·같은 트리거 묶음·같은 소리 느낌 태그가 많은 순, 상점에 보이는 블록만(숨긴 크리에이터 빼고), `size` 1~24 |
 | POST | `/blocks` | 필요 | **음원 업로드 (판매자)** (multipart) → 검수 대기 |
 | GET | `/me/uploads` | 필요 | **내가 올린 블록** (검수 상태 무관, 최신순, 페이지) |
 | PATCH | `/me/uploads/{id}` | 필요 | **내가 올린 블록 고치기** (아래 5.1) |
@@ -253,6 +258,7 @@
 | 필드 | 설명 |
 |------|------|
 | `owned` | 내 블록함에 있는지 (비로그인이면 false) |
+| `wished` | 내가 찜했는지 (V25, 비로그인이면 false) |
 | `fileUrl` | 전체 음원. 무료이거나 `owned`일 때만, 아니면 `null` |
 | `previewUrl` | 미리듣기. 무료는 전체와 같고, 유료는 앞 30초 (아직 못 만들었으면 `null`) |
 | `category.icon` | 앱 블록에 그리는 아이콘 (Ionicons 이름, 소분류마다 다름) |
@@ -296,6 +302,7 @@
 | `price` | | 판매 가격(코인). 생략/0 = 무료, **최대 `maxPrice`**(설정 `app.shop.seller-max-price`, 기본 100) 넘으면 400 |
 | `talkType` | | 말소리 `NONE`(기본, 노토킹) / `WHISPER` / `TALK` |
 | `recordedPlace` | | 녹음한 곳 (60자 이내, 앞뒤 공백 정리, 비우면 없음) |
+| `requestId` | | **요청에 답해 올리기**(V23, 14장): 요청판의 요청 id. 없거나 숨긴 요청이면 400. 승인되면 요청한 사람과 "나도"를 누른 사람에게 알림 |
 | `titleEn` · `descriptionEn` · `recordedPlaceEn` | | **영어로도 적기**(선택, 100·1000·60자): 영어 화면에 보이는 제목·소개·녹음한 곳, 비우면 한국어 그대로 |
 
 서버 처리: 원본 보관(구간을 골랐으면 그 부분만, 다시 인코딩하지 않고) → (구간 자르기 →) **44.1kHz 스테레오 MP3, 음량 -24 LUFS로 변환** → `status: PENDING` 으로 등록 (관리자 승인 후 공개).
@@ -594,12 +601,14 @@
 
 | Method | URL | 설명 |
 |------|------|------|
-| GET | `/me/notifications?page=0&size=30` | 내 알림 (최근에 바뀐 순). 한 줄: `{ "id", "type", "message", "title", "actor", "count", "note", "target": { "kind": "BLOCK|UPLOADS|COMBO", "id" }, "read", "at" }` — `message`는 한국어 문장, `title`(블록·조합 이름)·`actor`(담은 사람 닉네임, 여러 명이면 마지막 사람)·`count`(묶인 수)로 화면 언어에 맞게 문장을 새로 만들 수 있음 |
-| GET | `/me/notifications/summary` | 종 아이콘용 `{ "unread": 2, "settings": { "review": true, "collect": true } }` (앱·웹이 1분마다) |
+| GET | `/me/notifications?page=0&size=30` | 내 알림 (최근에 바뀐 순). 한 줄: `{ "id", "type", "message", "title", "actor", "count", "note", "target": { "kind": "BLOCK|UPLOADS|COMBO|CREATOR_BLOCK|COINS", "id", "creatorId" }, "read", "at" }` — `message`는 한국어 문장, `title`(블록·조합 이름)·`actor`(담은 사람 닉네임, 여러 명이면 마지막 사람)·`count`(묶인 수)로 화면 언어에 맞게 문장을 새로 만들 수 있음 |
+| GET | `/me/notifications/summary` | 종 아이콘용 `{ "unread": 2, "settings": { "review": true, "collect": true, "request": true } }` (앱·웹이 1분마다) |
 | POST | `/me/notifications/read` | 읽음 `{ "ids": [1, 2] }`, 비우면 전부 → summary |
-| PUT | `/me/notifications/settings` | 끄기·켜기 `{ "review": false, "collect": true }` (둘 다 필수) → summary, 둘 다 끄면 `"알림을 모두 껐어요."` |
+| PUT | `/me/notifications/settings` | 끄기·켜기 `{ "review": false, "collect": true, "request": true }` (`review`·`collect` 필수, `request`는 보내지 않으면 그대로) → summary, 모두 끄면 `"알림을 모두 껐어요."` |
 
 - `type`: `BLOCK_APPROVED` 승인(→ `BLOCK` 내 크리에이터 페이지의 그 블록) / `BLOCK_REJECTED` 돌려보냄 + `note` 이유(→ `UPLOADS` 내가 올린 블록) — 관리자가 상태를 **바꿀 때만** (신고로 숨겨도 돌려보냄 알림) / `BLOCK_COLLECTED` 상점 "블록 담기"로 새로 담음 / `COMBO_COLLECTED` 공개 조합을 한 번에 담아 감(→ `COMBO`). 본인은 빼고
+- `REQUEST_ANSWERED`(V23): 내가 요청했거나 "나도"를 누른 요청에 답한 블록이 **승인됐을 때**(→ `CREATOR_BLOCK` = 그 크리에이터 페이지의 그 블록, `creatorId` 같이). 설정 `request`로 끄기. 블록을 올린 본인은 빼고
+- `COIN_WELCOME` 첫 조합 환영 코인 · `COIN_INVITED` 초대받아서 · `COIN_INVITE_FRIEND` 내가 초대한 친구 덕분에 (V24, 끌 수 없음, → `COINS` 내 코인). `title` = 받은 코인 수, `actor` = 상대 닉네임
 - 담김 소식은 **읽기 전까지 한 줄로 묶음**: `"@닉네임님 외 2명이 ‘원목 탭핑’ 블록을 담았어요"`
 - `at` = 마지막으로 바뀐 때, UTC(`…Z`). 90일 지난 알림은 매일 새벽 지움
 
@@ -623,7 +632,7 @@
 
 | Method | URL | 인증 | 설명 |
 |------|------|------|------|
-| POST | `/reports` | 없어도 됨 | 신고 `{ "targetType": "BLOCK|PLAYLIST|USER", "targetId": 12, "reason": "COPYRIGHT|OFFENSIVE|SPAM|OTHER", "detail": "500자까지(선택)" }` → 201 `"신고를 받았어요. 관리자가 확인할게요."`. 같은 사람이 처리 전에 또 신고하면 한 번만 셈(`"이미 신고했어요…"`). 대상이 없거나 볼 수 없는 조합(비공개)이면 404. **1시간에 10번** (계정 또는 접속 주소, 넘으면 429) |
+| POST | `/reports` | 없어도 됨 | 신고 `{ "targetType": "BLOCK|PLAYLIST|USER|REQUEST", "targetId": 12, "reason": "COPYRIGHT|OFFENSIVE|SPAM|OTHER", "detail": "500자까지(선택)" }` → 201 `"신고를 받았어요. 관리자가 확인할게요."`. 같은 사람이 처리 전에 또 신고하면 한 번만 셈(`"이미 신고했어요…"`). 대상이 없거나 볼 수 없는 조합(비공개)이면 404. **1시간에 10번** (계정 또는 접속 주소, 넘으면 429) |
 | GET | `/admin/reports?status=OPEN` | 관리자 | 대상별로 묶은 목록 (최근 것부터 100개). `status` = `OPEN` 새 신고 / `HIDDEN` 숨긴 것 / `DISMISSED` 문제없음 |
 | POST | `/admin/reports/resolve` | 관리자 | 처리 `{ "targetType", "targetId", "action": "HIDE|DISMISS|RESTORE", "banOwner": false, "note": "150자(선택)" }` |
 
@@ -669,7 +678,7 @@ V16. 유료 블록(`price` > 0)은 **코인**으로 사요. 코인은 두 가지
 { "id": 9, "type": "PURCHASE", "amount": -30, "paidAmount": -10, "bonusAmount": -20, "balanceAfter": 40,
   "blockId": 31, "blockTitle": "빗소리", "note": null, "at": "2026-11-16T14:39:35Z" }
 ```
-- `type`: `GRANT` 관리자가 줌(`amount` < 0이면 회수) · `PURCHASE` 블록 구매 · `CHARGE` 충전 · `REFUND` 환불(아직 없음). `note` = 관리자가 적은 이유
+- `type`: `GRANT` 관리자가 줌(`amount` < 0이면 회수) · `PURCHASE` 블록 구매 · `CHARGE` 충전 · `REFUND` 환불(아직 없음) · `WELCOME` 첫 조합 환영 코인 · `INVITE` 친구 초대 코인 (V24, 둘 다 받은 코인). `note` = 관리자가 적은 이유 (초대면 `@상대 닉네임`)
 
 **내 판매 수익** `GET /me/earnings`
 ```json
@@ -758,10 +767,78 @@ V16. 유료 블록(`price` > 0)은 **코인**으로 사요. 코인은 두 가지
 
 ---
 
+## 14. 듣고 싶은 소리 요청판 (V23)
+
+듣는 사람이 "이런 소리 들려주세요"를 한 줄로 남기고, 크리에이터가 보고 녹음해서 올려요. 같은 소리를 원하면 **"나도"**.
+웹 `/requests`(바닥글 "듣고 싶은 소리", 판매 화면 "요즘 듣고 싶어 하는 소리") · 앱 블록 구매 탭 맨 아래 · ? 도움말 · 블록 판매 탭.
+
+| Method | URL | 인증 | 설명 |
+|------|------|------|------|
+| GET | `/sound-requests?sort=popular&page=0&size=20` | - (로그인하면 `voted`·`mine`) | 요청 목록 (페이지). `sort` = `popular` "나도" 많은 순 · `latest` 새로 올라온 순 · `answered` 답한 블록이 있는 요청만("나도" 많은 순). 숨긴 요청·내가 숨긴 크리에이터가 쓴 요청은 빠짐 |
+| GET | `/sound-requests/{id}` | - | 요청 하나 (답하러 들어올 때) |
+| POST | `/sound-requests` | 필요 | 올리기 `{ "text": "텐트 안 새벽 빗소리", "categoryId": 9 }` (`categoryId` = 트리거 묶음 = 대분류, 선택) → 201 `"요청을 올렸어요."`. 쓴 사람은 저절로 "나도" 1. **같은 글(띄어쓰기·대소문자 무시)이 이미 있으면** 새로 만들지 않고 그 요청에 "나도" → 200 `"이미 같은 요청이 있어서 '나도'를 눌렀어요."` (`mine` = false) |
+| PUT | `/sound-requests/{id}/vote` | 필요 | "나도" → `{ "id", "votes", "voted": true }` (여러 번 눌러도 한 번) |
+| DELETE | `/sound-requests/{id}/vote` | 필요 | "나도" 빼기 → `{ "id", "votes", "voted": false }` |
+| DELETE | `/sound-requests/{id}` | 필요 | 내가 쓴 요청 지우기 (남의 것 403). 이미 답한 블록은 그대로 |
+
+**SoundRequestResponse**
+```json
+{ "id": 7, "text": "텐트 안 새벽 빗소리", "category": { "id": 9, "code": "rain", "name": "빗소리·물", "color": "#6FB7FF" },
+  "votes": 3, "voted": true, "mine": false, "authorId": 12, "authorNickname": "잠꾸러기",
+  "answerCount": 1, "answers": [ { "blockId": 31, "title": "텐트 빗소리", "uploaderId": 5, "uploaderNickname": "빗소리장인" } ],
+  "at": "2026-12-01T12:00:00Z" }
+```
+- `answers` = 그 요청에 답해 올린 블록 중 **상점에 보이는 것**(승인·사용 중·상점에 올림) 최근 3개, `answerCount` = 그 수. 누르면 크리에이터 페이지의 그 블록으로
+- 규칙: 2~60자, **링크 안 됨**(400), 보이지 않는 글자는 지움, 한 사람 **하루 5개**(넘으면 429, 관리자는 제한 없음), 트리거 묶음은 숨기지 않은 대분류만
+- **답하기** = 블록 올리기(5.1)에 `requestId`. 승인(`APPROVED`)으로 바뀔 때 요청한 사람과 "나도"를 누른 사람에게 `REQUEST_ANSWERED` 알림 (9.0, 올린 본인은 빼고)
+- 신고 `targetType: "REQUEST"` → 관리자 신고 탭에서 숨기기·되돌리기 (숨기면 목록에서 빠짐). 탈퇴하면 내가 쓴 요청·"나도"를 지움
+
+---
+
+## 15. 환영 코인 · 친구 초대 (V24)
+
+모두 **받은 코인**(`coin_bonus`)이라 크리에이터 정산과는 상관없어요. 설정 `app.coins.welcome-bonus`(30) · `invite-bonus`(30) · `invite-max`(10), 0이면 그 이벤트를 끔.
+
+- **환영 코인**: 처음으로 **내 조합을 만들면** 한 번 (`POST /playlists`, 첫 조합 바로 만들기·오늘 밤 조합 포함, 남의 조합을 담아 온 복사본은 빼고) → 코인 내역 `WELCOME` + 알림 `COIN_WELCOME`
+- **친구 초대**: 친구가 내 초대 코드를 **가입하고 7일 안에** 넣고 → 그 친구가 첫 조합을 만들면 **두 사람 모두** `invite-bonus` (코인 내역 `INVITE`, 알림 `COIN_INVITED`·`COIN_INVITE_FRIEND`). 초대한 사람은 `invite-max`명까지 받음. 코드를 넣을 때 이미 조합이 있으면 바로 받음
+
+| Method | URL | 인증 | 설명 |
+|------|------|------|------|
+| GET | `/me/invite` | 필요 | 내 초대 정보 (아래) |
+| POST | `/me/invite/redeem` | 필요 | 초대 코드 넣기 `{ "code": "K7M2QX9A" }` (대소문자·띄어쓰기 무시) → `{ "invite": { 내 초대 정보 }, "rewardedNow": true }`. 한 번만 · 내 코드나 나를 초대한 친구의 코드 안 됨 · 가입 7일 지나면 400, 없는 코드 404 |
+| GET | `/invites/{code}` | - | 초대 링크를 연 사람에게 `{ "code", "nickname": "초대한 사람", "bonus": 30 }` (없는 코드 404) |
+
+**내 초대 정보**
+```json
+{ "code": "K7M2QX9A", "bonus": 30, "max": 10, "invited": 2, "rewarded": 1,
+  "welcomeBonus": 30, "welcomeReceived": false,
+  "invitedBy": { "id": 4, "nickname": "잠꾸러기", "rewarded": false },
+  "canRedeem": false, "redeemDays": 7 }
+```
+- `code` = 8글자(헷갈리는 0·O·1·I 없음), 처음 볼 때 만듦. 초대 링크 = `https://asmrblock.com/i/{code}` (웹 `/i/:code` 화면: 누가 초대했는지·받을 코인 → 로그인·가입·베타 손님으로 들어오면 이 브라우저에 맡겨 둔 코드를 저절로 넣음, 7일)
+- `invited` = 내 코드를 넣은 친구 수, `rewarded` = 그중 첫 조합까지 만들어 코인을 받은 수, `invitedBy` = 나를 초대한 사람(없으면 null)
+- 웹·앱 내 정보 "친구 초대" 카드(코드·공유·코드 넣기), 환영 코인을 아직 안 받았으면 "첫 조합을 만들면 30코인" 안내
+
+---
+
+## 16. 블록 찜하기 · 비슷한 소리 (V25)
+
+| Method | URL | 인증 | 설명 |
+|------|------|------|------|
+| GET | `/me/wishlist` | 필요 | 찜한 블록 (최근에 찜한 순, BlockResponse 목록). 상점에서 내렸거나 숨긴 크리에이터의 블록은 빠짐 |
+| PUT | `/me/wishlist/{blockId}` | 필요 | 찜하기 (여러 번 눌러도 한 번). 상점에 없는 블록 404, **이미 내 블록함에 있으면 400**, 200개까지 |
+| DELETE | `/me/wishlist/{blockId}` | 필요 | 찜 빼기 |
+| GET | `/blocks/{id}/similar?size=8` | - | 비슷한 소리 (아래) |
+
+- 블록 카드의 작은 하트(로그인 · 아직 안 가진 · 남의 블록일 때만) → 웹·앱 내 정보 "찜한 블록". **담거나 사면 찜에서 저절로 빠짐**(DB 트리거). 탈퇴하면 지움
+- **비슷한 소리** = 같은 소분류(+3) · 같은 트리거 묶음(+2) · 같은 소리 느낌 태그 하나마다(+1) 점수가 높은 순 → 많이 들은 순. 점수 0은 빼고, 상점에 보이는 블록만(숨긴 크리에이터 빼고), 원래 블록이 없으면 404. 웹·앱 크리에이터 페이지의 "공유받은 블록" 아래
+- **추천 조합 "담은 사람 수"**는 원래 있던 `collect.collectCount`(7.3)
+
+---
+
 ## 향후 추가 예정
 - **코인 충전(인앱결제)** → 영수증 확인 후 `CoinService.charge`, 구독, 환불
 - 유료 원본 보호 강화: S3/R2 서명된 URL
-- 좋아요 / 추천
 - 저장소 S3/R2 + CDN
 
 ---
@@ -798,5 +875,6 @@ API(`/api/v1`) 밖의 주소예요. 웹 nginx가 `/s/`를 백엔드로 넘겨요
 | `POST /blocks` | 하루(24시간)에 20개 | 한 사람 (DB로 셈) |
 | `POST /feedback` | 10분에 5번 | 한 사람 또는 접속 주소 |
 | `POST /reports` | 1시간에 10번 | 한 사람 또는 접속 주소 |
+| `POST /sound-requests` | 하루(24시간)에 5개 | 한 사람 (DB로 셈, 관리자는 제한 없음) |
 | `POST /auth/login` **틀렸을 때** | 15분에 같은 이메일 10번 / 같은 접속 주소 30번 | 넘으면 맞는 비밀번호도 429 `"비밀번호를 여러 번 틀려서 잠깐 막았어요. 15분 뒤에 다시 해 주세요."`. 맞히면 그 이메일 기록은 지움 (`app.limits.login-fails-per-email/ip`) |
 

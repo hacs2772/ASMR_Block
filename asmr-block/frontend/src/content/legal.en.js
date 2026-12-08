@@ -25,6 +25,9 @@ export const PRIVACY = {
           <li><b>Try the beta now</b>: a guest account the Service creates for you (a random email, password and nickname). These account details are saved in your browser (or on your device in the app)</li>
           <li><b>Information created as you use the Service</b>: combos you make, blocks you collect, listening history (when you played which block or combo), the sounds, videos and photos you upload with their titles, descriptions and recording locations, feedback and reports you send with any contact details you include, and the language you choose</li>
           <li><b>Sleep log</b>: your answer to &lsquo;Did you sleep well last night?&rsquo; the morning after a night with a combo on (answering is optional) and how long you listened that night. We use it only for picks for you and Tonight&rsquo;s mix, and delete it if you delete your account</li>
+          <li><b>Sound requests</b>: the line you post on the request board, the trigger you pick and the requests you tapped &lsquo;Me too&rsquo; on. The request text and your nickname are <b>visible to everyone</b> (who tapped &lsquo;Me too&rsquo; is not shown). You can delete your own requests at any time</li>
+          <li><b>Invites and wishlist</b>: your invite code, whose invite code you entered, the welcome and invite coins you received, and the blocks you saved to your wishlist. We use them only to give coins and show your wishlist</li>
+          <li><b>Bedtime reminder (app)</b>: if you turn it on, the time you pick is stored only on your phone and your phone shows the reminder. It is not sent to our server</li>
           <li><b>The line you write for Tonight&rsquo;s mix</b>: words such as &lsquo;reading in a café on a rainy day&rsquo;. We use them to stack the mix, and they are kept only as that mix&rsquo;s description (deleted when you delete the mix)</li>
           <li><b>Information created automatically when you connect</b>: access logs such as your IP address and browser type</li>
         </ul>
@@ -70,7 +73,7 @@ export const PRIVACY = {
     },
     {
       title: 'Browser storage and cookies',
-      body: <p>We save your login, your beta guest account details and the language you choose in <b>browser storage (localStorage)</b>. We don&rsquo;t use advertising or tracking cookies. Cloudflare may use cookies that are strictly necessary for security.</p>,
+      body: <p>We save your login, your beta guest account details, the language you choose and, if you came through an invite link, the invite code (removed as soon as you log in, kept 7 days at most) in <b>browser storage (localStorage)</b>. We don&rsquo;t use advertising or tracking cookies. Cloudflare may use cookies that are strictly necessary for security.</p>,
     },
     {
       title: 'Your rights',
@@ -155,7 +158,12 @@ export const TERMS = {
     },
     {
       title: 'Coins and paid blocks',
-      body: <p>There is no payment feature yet. When coin top-ups and purchases open, we&rsquo;ll update these terms and let you know in advance.</p>,
+      body: (
+        <>
+          <p>There is no payment feature yet. When coin top-ups and purchases open, we&rsquo;ll update these terms and let you know in advance.</p>
+          <p>Welcome coins for your first combo and invite coins are <b>bonus coins</b> given by the Service. They can&rsquo;t be exchanged for money or refunded. Coins obtained by gaming an event, such as making several accounts to collect invite coins, may be taken back.</p>
+        </>
+      ),
     },
     {
       title: 'What you must not do',
@@ -166,6 +174,7 @@ export const TERMS = {
             <li>Infringe anyone&rsquo;s copyright, image rights or personal information</li>
             <li>Create accounts in bulk with automated programs, or put excessive load on the servers</li>
             <li>Deceive the Service or get in the way of other people using it</li>
+            <li>Post ads, spam or posts that harass others on the request board</li>
           </ul>
           <p>If this happens, we may remove the content or restrict your use of the Service.</p>
         </>

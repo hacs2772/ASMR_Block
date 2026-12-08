@@ -49,7 +49,8 @@ export function InviteCard() {
         <Text style={styles.title}>{t('invite.title')}</Text>
       </View>
       <Text style={styles.lead}>{t('invite.lead', { bonus: invite.bonus })}</Text>
-      <View style={styles.codeRow}>
+      {/* 좁은 휴대폰에서는 코드가 잘리지 않게 버튼이 아래 줄로 */}
+      <View style={styles.shareRow}>
         <Text style={styles.code} selectable numberOfLines={1} testID="invite-code">{invite.code}</Text>
         <Button title={t('invite.share')} icon="share-social" compact onPress={send} testID="invite-share" />
       </View>
@@ -90,8 +91,9 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: 15, fontWeight: '800' },
   lead: { color: colors.muted, fontSize: 13, lineHeight: 19 },
   codeRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  shareRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
   code: {
-    flex: 1, minWidth: 0, color: colors.text, fontSize: 15, fontWeight: '800', letterSpacing: 2,
+    flexGrow: 1, flexBasis: 150, color: colors.text, fontSize: 15, fontWeight: '800', letterSpacing: 2,
     backgroundColor: colors.bg, borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: 10, overflow: 'hidden',
   },
   small: { color: colors.faint, fontSize: 12, lineHeight: 17 },

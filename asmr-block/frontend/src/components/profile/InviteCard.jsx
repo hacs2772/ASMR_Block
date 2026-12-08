@@ -45,8 +45,8 @@ function InviteCard({ className = '' }) {
         <p className="font-extrabold">{t('invite.title')}</p>
       </div>
       <p className="mt-2 text-sm leading-relaxed text-muted">{t('invite.lead', { bonus: invite.bonus })}</p>
-      <div className="mt-3 flex items-center gap-2">
-        <code className="min-w-0 flex-1 truncate rounded-lg bg-night px-3 py-2 text-sm font-bold tracking-widest" data-testid="invite-code">{invite.code}</code>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <code className="min-w-[9.5rem] flex-1 truncate rounded-lg bg-night px-3 py-2 text-sm font-bold tracking-widest" data-testid="invite-code">{invite.code}</code>
         <button type="button" className="btn-pink btn-sm shrink-0" onClick={send} data-testid="invite-share">
           <IoShareSocial size={14} /> {t('invite.share')}
         </button>
