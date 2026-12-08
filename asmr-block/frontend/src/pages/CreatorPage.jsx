@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { IoCloudUpload, IoEyeOffOutline, IoEyeOutline, IoShareSocial } from 'react-icons/io5';
+import { IoCheckmark, IoCloudUpload, IoEyeOffOutline, IoEyeOutline, IoPersonAdd, IoShareSocial } from 'react-icons/io5';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
-import { catalogApi, errorMessage, hiddenApi } from '../api/api';
+import { catalogApi, errorMessage, followApi, hiddenApi } from '../api/api';
 import Brick from '../components/brand/Brick';
 import BlockLoader from '../components/brand/BlockLoader';
 import BlockProductCard from '../components/block/BlockProductCard';
@@ -35,6 +35,7 @@ function CreatorPage() {
   const [pinned, setPinned] = useState(null);
   const [sort, setSort] = useState('latest');
   const [list, setList] = useState(null);
+  const [followBusy, setFollowBusy] = useState(false);
   useStopPreviewOnLeave();
 
   useEffect(() => {
@@ -84,13 +85,30 @@ function CreatorPage() {
       } else {
         await hiddenApi.hide(creator.id);
         addHidden(creator.id);
-        setCreator({ ...creator, hidden: true });
+        setCreator({ ...creator, hidden: true, following: false });
         setList({ items: [], page: 0, hasNext: false });
         setPinned(null);
         toast.success(t('hide.done'));
       }
     } catch (e) {
       toast.error(errorMessage(e, t('hide.failed')));
+    }
+  };
+  // 팔로우 (V26): 새 블록이 승인되면 알림. 로그인 안 했으면 안내만
+  const toggleFollow = async () => {
+    if (!me) {
+      toast.info(t('follow.loginFirst'));
+      return;
+    }
+    setFollowBusy(true);
+    try {
+      const res = creator.following ? await followApi.unfollow(creator.id) : await followApi.follow(creator.id);
+      setCreator({ ...creator, following: res.following, followerCount: res.followerCount });
+      toast.success(res.following ? t('follow.followed') : t('follow.unfollowed'));
+    } catch (e) {
+      toast.error(errorMessage(e, t('follow.failed')));
+    } finally {
+      setFollowBusy(false);
     }
   };
   const items = (list?.items || []).filter((b) => b.id !== pinned?.id);
@@ -110,6 +128,9 @@ function CreatorPage() {
           <p className="mt-2 text-sm text-muted" data-testid="creator-stats">
             {t('creator.stats', { blocks: creator.blockCount, collectors: creator.collectorCount, plays: creator.playCount })}
           </p>
+          <p className="mt-0.5 text-sm text-muted" data-testid="creator-follow-stats">
+            {t('creator.more', { followers: creator.followerCount ?? 0, tingles: creator.tingleCount ?? 0 })}
+          </p>
           {creator.triggers?.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-1.5">
               {creator.triggers.map((name, i) => (
@@ -118,7 +139,13 @@ function CreatorPage() {
             </div>
           )}
         </div>
-        <div className="flex shrink-0 gap-2">
+        <div className="flex shrink-0 flex-wrap gap-2">
+          {!mine && !hidden && (
+            <button type="button" className={creator.following ? 'btn-line' : 'btn-pink'} onClick={toggleFollow} disabled={followBusy}
+              aria-pressed={!!creator.following} data-testid="follow-creator">
+              {creator.following ? <><IoCheckmark /> {t('follow.following')}</> : <><IoPersonAdd /> {t('follow.follow')}</>}
+            </button>
+          )}
           <button type="button" className="btn-line" data-testid="share-creator"
             onClick={() => shareLink(t('creator.shareTitle', { nickname: creator.nickname }), shareLinks.creator(creator.id), t('creator.shareText', { nickname: creator.nickname }))}>
             <IoShareSocial /> {t('share.button')}

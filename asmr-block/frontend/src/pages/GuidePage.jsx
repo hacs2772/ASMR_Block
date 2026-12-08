@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
-import { IoPlayCircle } from 'react-icons/io5';
-import { useLocation } from 'react-router-dom';
+import { IoHeadset, IoPlayCircle } from 'react-icons/io5';
+import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import Brick from '../components/brand/Brick';
 import { useGuide } from '../components/guide/GuideModal';
@@ -33,6 +33,10 @@ function GuidePage() {
       <p className="mt-6 text-lg leading-relaxed text-muted">
         {t('guide.lead')}
       </p>
+      <Link to="/tingle-test" className="btn-line mt-5" data-testid="guide-tingle-test">
+        <IoHeadset className="text-pink-text" /> {t('tingleTest.entry')}
+        <span className="text-xs font-normal text-faint">{t('tingleTest.entryHint')}</span>
+      </Link>
 
       <div className="mt-14 flex flex-wrap items-center gap-3">
         <h2 className="mr-auto text-2xl font-extrabold">{t('guide.howTitle')}</h2>

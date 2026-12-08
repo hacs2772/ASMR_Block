@@ -44,11 +44,12 @@ export function tipOf(iso, metric, value) {
   return i18n.t(metric === 'plays' ? 'cstats.tipPlays' : 'cstats.tipCollects', { date: dayLabel(iso), count: value });
 }
 
-/** 올린 블록 한 줄: "담은 사람 3명 · 조합 1개 · 이번 주 +2" (0인 것은 빼고, 다 0이면 빈 글자) */
+/** 올린 블록 한 줄: "담은 사람 3명 · 조합 1개 · 이번 주 +2 · 팅글 4번" (0인 것은 빼고, 다 0이면 빈 글자) */
 export function uploadLine(u) {
   const parts = [];
   if (u?.collectedCount > 0) parts.push(i18n.t('cstats.rowCollected', { count: u.collectedCount }));
   if (u?.usedInCombos > 0) parts.push(i18n.t('cstats.rowCombos', { count: u.usedInCombos }));
   if (u?.newCollects > 0) parts.push(i18n.t('cstats.rowWeek', { count: u.newCollects }));
+  if (u?.tingles > 0) parts.push(i18n.t('cstats.rowTingles', { count: u.tingles }));
   return parts.join(' · ');
 }

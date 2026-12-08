@@ -20,6 +20,8 @@ export function notificationText(n: Pick<NotificationItem, 'type' | 'message' | 
     }
     case 'REQUEST_ANSWERED':
       return n.actor ? i18n.t('notif.msg.REQUEST_ANSWERED', values) : i18n.t('notif.msg.requestSomeone', values);
+    case 'NEW_BLOCK':
+      return n.actor ? i18n.t('notif.msg.NEW_BLOCK', values) : i18n.t('notif.msg.newBlockSomeone', values);
     // 받은 코인 알림: title = 받은 코인 수, actor = 초대한/초대받은 사람
     case 'COIN_WELCOME':
       return i18n.t('notif.msg.COIN_WELCOME', { coins: n.title });

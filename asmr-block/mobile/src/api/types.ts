@@ -96,7 +96,7 @@ export type Block = {
 };
 
 export type NotificationType = 'BLOCK_APPROVED' | 'BLOCK_REJECTED' | 'BLOCK_COLLECTED' | 'COMBO_COLLECTED'
-  | 'REQUEST_ANSWERED' | 'COIN_WELCOME' | 'COIN_INVITED' | 'COIN_INVITE_FRIEND';
+  | 'REQUEST_ANSWERED' | 'COIN_WELCOME' | 'COIN_INVITED' | 'COIN_INVITE_FRIEND' | 'NEW_BLOCK';
 
 /** 알림 한 줄. target = 누르면 갈 곳 (BLOCK 내 크리에이터 페이지의 그 블록 / UPLOADS 내가 올린 블록 / COMBO 그 조합) */
 export type NotificationItem = {
@@ -117,8 +117,9 @@ export type NotificationItem = {
   at: string;
 };
 
-/** review = 검수 결과(승인·돌려보냄), collect = 내 블록·조합을 담았을 때, request = 요청한 소리가 올라왔을 때 */
-export type NotificationSettings = { review: boolean; collect: boolean; request: boolean };
+/** review = 검수 결과(승인·돌려보냄), collect = 내 블록·조합을 담았을 때, request = 요청한 소리가 올라왔을 때,
+ *  follow = 팔로우한 크리에이터가 새 블록을 올렸을 때 (V26) */
+export type NotificationSettings = { review: boolean; collect: boolean; request: boolean; follow: boolean };
 export type NotificationSummary = { unread: number; settings: NotificationSettings };
 
 /** 크리에이터 페이지 머리 (블록 목록은 catalogApi.blocks({ uploaderId })) */
@@ -134,7 +135,18 @@ export type Creator = {
   since: string;
   /** 보는 사람이 이 크리에이터를 숨겼는지 (그러면 블록 목록은 비어 있음, V20) */
   hidden?: boolean;
+  /** 팔로워 수 · 내가 팔로우하는지 · 이 사람 블록에 남은 "팅글 왔어요" 수 (V26) */
+  followerCount?: number;
+  following?: boolean;
+  tingleCount?: number;
 };
+
+/** 팔로우한 크리에이터 (내 정보) · 팔로우 결과 (V26) */
+export type FollowingCreator = { id: number; nickname: string; blockCount: number; followedAt: string };
+export type FollowResult = { following: boolean; followerCount: number };
+
+/** 팅글 찾기 테스트: 트리거 묶음마다 10초 들어 볼 블록 (V26) */
+export type TingleTestItem = { code: string; name: string; color: string; icon: string | null; block: Block };
 
 /** 내가 숨긴 크리에이터 (내 정보에서 다시 보기) */
 export type HiddenCreator = { id: number; nickname: string; hiddenAt: string };
@@ -312,6 +324,8 @@ export type MyUpload = {
   /** 최근 7일에 새로 담은 사람 · 이 블록이 들어간 남의 조합 (나 제외) */
   newCollects: number;
   usedInCombos: number;
+  /** "팅글 왔어요" 표시 수 (V26) */
+  tingles?: number;
   /** 소리 느낌 태그 (고치기 화면) */
   tags: Tag[];
 };
@@ -326,6 +340,9 @@ export type CreatorMyStats = {
   plays14d: number;
   /** 최근 14일 (오래된 날부터, 마지막 = 오늘) */
   days: { date: string; collects: number; plays: number }[];
+  /** "팅글 왔어요" 표시 수 · 팔로워 수 (V26) */
+  tingles?: number;
+  followers?: number;
 };
 
 /** 내가 올린 블록 고치기: 보낸 것만 바뀜, 빈 글자면 지움. 돌려보낸 블록이면 다시 검수 대기 */

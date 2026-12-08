@@ -51,6 +51,8 @@ export default function HelpScreen() {
       <Text style={styles.section}>{t('help.glossary')}</Text>
       <Glossary />
 
+      <Button title={t('tingleTest.entry')} variant="secondary" icon="headset-outline"
+        onPress={() => router.push('/tingle-test')} testID="help-tingle-test" />
       <Button title={t('help.requests')} variant="secondary" icon="chatbubble-ellipses-outline"
         onPress={() => router.push('/requests')} testID="help-requests" />
 

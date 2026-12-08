@@ -23,6 +23,7 @@ const ICON: Record<NotificationType, { name: keyof typeof Ionicons.glyphMap; col
   BLOCK_COLLECTED: { name: 'cube', color: colors.primaryText },
   COMBO_COLLECTED: { name: 'layers', color: colors.primaryText },
   REQUEST_ANSWERED: { name: 'chatbubble-ellipses', color: colors.primaryText },
+  NEW_BLOCK: { name: 'person-add', color: colors.primaryText },
   COIN_WELCOME: { name: 'gift', color: colors.success },
   COIN_INVITED: { name: 'gift', color: colors.success },
   COIN_INVITE_FRIEND: { name: 'gift', color: colors.success },
@@ -72,7 +73,7 @@ export default function NotificationsScreen() {
   if (guest) return <LoginNeeded />;
 
   const s = summary.data?.settings;
-  const allOff = s ? !s.review && !s.collect && !s.request : false;
+  const allOff = s ? !s.review && !s.collect && !s.request && !s.follow : false;
   return (
     <FlatList
       style={styles.screen}
@@ -89,6 +90,8 @@ export default function NotificationsScreen() {
             onChange={(v) => settings.mutate({ ...s, collect: v })} testID="notif-toggle-collect" />
           <SettingRow title={t('notif.request')} hint={t('notif.requestHint')} value={s.request}
             onChange={(v) => settings.mutate({ ...s, request: v })} testID="notif-toggle-request" />
+          <SettingRow title={t('notif.follow')} hint={t('notif.followHint')} value={s.follow}
+            onChange={(v) => settings.mutate({ ...s, follow: v })} testID="notif-toggle-follow" />
         </View>
       ) : undefined}
       renderItem={({ item: n }) => {

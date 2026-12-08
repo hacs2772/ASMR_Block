@@ -28,6 +28,7 @@ import CreatorPage from './pages/CreatorPage';
 import RecordingGuidePage from './pages/RecordingGuidePage';
 import ShopPage from './pages/ShopPage';
 import RequestsPage from './pages/RequestsPage';
+import TingleTestPage from './pages/TingleTestPage';
 import InvitePage from './pages/InvitePage';
 import InviteRedeemer from './components/common/InviteRedeemer';
 import useAuthStore from './store/authStore';
@@ -47,9 +48,9 @@ function EditorRedirect() {
 
 /**
  * 언어를 바꾸면 화면을 새로 그려서 서버 글(블록·조합 이름, 트리거 이름, 오류 문장)을 새 언어로 다시 받음.
- * 하던 것이 있는 화면(편집기·듣기·블록 판매·관리자)은 그대로 두고 그 화면이 useLangChange로 필요한 것만 다시 받음
+ * 하던 것이 있는 화면(편집기·듣기·블록 판매·관리자·팅글 찾기)은 그대로 두고 그 화면이 useLangChange로 필요한 것만 다시 받음
  */
-const KEEP_ON_LANG_CHANGE = /^\/(create|listen|sell|admin)(\/|$)/;
+const KEEP_ON_LANG_CHANGE = /^\/(create|listen|sell|admin|tingle-test)(\/|$)/;
 function LangKeyed({ children }) {
   const { i18n } = useTranslation();
   const { pathname } = useLocation();
@@ -81,6 +82,7 @@ function App() {
             <Route path="/creator/:id" element={<CreatorPage />} />
             <Route path="/guide" element={<GuidePage />} />
             <Route path="/requests" element={<RequestsPage />} />
+            <Route path="/tingle-test" element={<TingleTestPage />} />
             <Route path="/i/:code" element={<InvitePage />} />
             <Route path="/listen/:id" element={<ListenPage />} />
             <Route path="/me/combos" element={<MyCombosPage />} />

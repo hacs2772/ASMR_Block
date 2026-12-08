@@ -85,6 +85,24 @@ export const hiddenApi = {
   unhide: (creatorId) => axiosInstance.delete(`/me/hidden-creators/${creatorId}`),
 };
 
+/** 크리에이터 팔로우 (V26): 새 블록이 승인되면 알림. follow/unfollow → { following, followerCount } */
+export const followApi = {
+  list: () => data(axiosInstance.get('/me/following')),
+  follow: (creatorId) => data(axiosInstance.put(`/me/following/${creatorId}`)),
+  unfollow: (creatorId) => data(axiosInstance.delete(`/me/following/${creatorId}`)),
+};
+
+/**
+ * 팅글 (V26). test = 트리거 묶음마다 10초 들어 볼 블록 [{ code, name, color, icon, block }] (로그인 없이도),
+ * saveTest = 답 [{ code, score 0~2 }] → { liked }, mark = 지금 듣는 블록에 "팅글 왔어요" → { marked }
+ */
+export const tingleApi = {
+  test: () => data(axiosInstance.get('/tingle-test')),
+  saveTest: (answers) => data(axiosInstance.put('/me/tingle-test', { answers })),
+  mark: (blockIds, playlistId) => data(axiosInstance.post('/me/tingles', { blockIds, playlistId })),
+  unmark: (blockIds) => axiosInstance.delete('/me/tingles', { params: { blockIds: blockIds.join(',') } }),
+};
+
 export const sleepApi = {
   pending: () => data(axiosInstance.get('/me/sleep/pending')),
   rate: (night, rating) => data(axiosInstance.put(`/me/sleep/nights/${night}`, { rating })),
@@ -209,7 +227,7 @@ export const adminApi = {
   settle: (creatorId, note) => axiosInstance.post(`/admin/earnings/${creatorId}/settle`, { note }).then((r) => r.data),
 };
 
-/** 내 알림함: 검수 결과(승인·돌려보냄) · 담김 소식 · 요청한 소리 · 받은 코인. settings = { review, collect, request } (끄면 아예 안 만듦) */
+/** 내 알림함: 검수 결과(승인·돌려보냄) · 담김 소식 · 요청한 소리 · 받은 코인. settings = { review, collect, request, follow } (끄면 아예 안 만듦) */
 export const notificationApi = {
   summary: () => data(axiosInstance.get('/me/notifications/summary')),
   list: (page = 0, size = 30) => data(axiosInstance.get('/me/notifications', { params: { page, size } })),

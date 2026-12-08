@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { IoChatbubbleEllipses, IoCheckmarkCircle, IoClose, IoCube, IoGift, IoLayers, IoNotifications, IoNotificationsOffOutline, IoReturnDownBack } from 'react-icons/io5';
+import { IoChatbubbleEllipses, IoCheckmarkCircle, IoClose, IoCube, IoGift, IoLayers, IoNotifications, IoNotificationsOffOutline, IoPersonAdd, IoReturnDownBack } from 'react-icons/io5';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../locales';
@@ -17,13 +17,14 @@ const ICON = {
   BLOCK_COLLECTED: { icon: IoCube, cls: 'text-pink-text' },
   COMBO_COLLECTED: { icon: IoLayers, cls: 'text-pink-text' },
   REQUEST_ANSWERED: { icon: IoChatbubbleEllipses, cls: 'text-pink-text' },
+  NEW_BLOCK: { icon: IoPersonAdd, cls: 'text-pink-text' },
   COIN_WELCOME: { icon: IoGift, cls: 'text-success' },
   COIN_INVITED: { icon: IoGift, cls: 'text-success' },
   COIN_INVITE_FRIEND: { icon: IoGift, cls: 'text-success' },
 };
 
 /** 알림 설정 칸 (끄면 아예 만들지 않음). 받은 코인 알림은 끌 수 없음 */
-export const NOTIFY_KEYS = ['review', 'collect', 'request'];
+export const NOTIFY_KEYS = ['review', 'collect', 'request', 'follow'];
 
 /** 알림 문장 (지금 언어로). 서버 message는 한국어라, 제목·사람·수로 화면에서 만듦 */
 export function notificationText(n) {
@@ -42,6 +43,8 @@ export function notificationText(n) {
     }
     case 'REQUEST_ANSWERED':
       return n.actor ? t('notif.msg.REQUEST_ANSWERED', values) : t('notif.msg.requestSomeone', values);
+    case 'NEW_BLOCK':
+      return n.actor ? t('notif.msg.NEW_BLOCK', values) : t('notif.msg.newBlockSomeone', values);
     case 'COIN_WELCOME':
       return t('notif.msg.COIN_WELCOME', { coins: n.title });
     case 'COIN_INVITED':
@@ -164,7 +167,7 @@ export default function NotificationBell() {
   );
 }
 
-/** 알림 끄기: 검수 결과 / 담김 소식 / 요청한 소리 (끄면 아예 만들지 않음) */
+/** 알림 끄기: 검수 결과 / 담김 소식 / 요청한 소리 / 팔로우한 크리에이터 새 블록 (끄면 아예 만들지 않음) */
 function NotifySettings({ settings, onChange }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
@@ -184,6 +187,7 @@ function NotifySettings({ settings, onChange }) {
     { key: 'review', label: t('notif.review'), hint: t('notif.reviewHint') },
     { key: 'collect', label: t('notif.collect'), hint: t('notif.collectHint') },
     { key: 'request', label: t('notif.request'), hint: t('notif.requestHint') },
+    { key: 'follow', label: t('notif.follow'), hint: t('notif.followHint') },
   ];
   const allOff = NOTIFY_KEYS.every((k) => !settings[k]);
   return (

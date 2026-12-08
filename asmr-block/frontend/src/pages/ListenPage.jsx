@@ -9,6 +9,7 @@ import BetaLoginButton from '../components/common/BetaLoginButton';
 import BlockVideoPanel from '../components/playlist/BlockVideoPanel';
 import { CollectComboButton } from '../components/playlist/ComboCard';
 import ShareButton from '../components/playlist/ShareButton';
+import TingleMarkButton from '../components/playlist/TingleMarkButton';
 import { ReportButton } from '../components/common/Report';
 import { colorOf, formatDuration, formatLength, listenLabel } from '../lib/blocks';
 import { createListenMeter } from '../lib/listen';
@@ -310,6 +311,12 @@ function ListenPage() {
               </p>
             ) : (
               <button type="button" className="btn-pink" onClick={request}>{render?.status === 'FAILED' ? t('listen.retry') : t('listen.build')}</button>
+            )}
+            {ready && (
+              <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <TingleMarkButton combo={combo} seconds={time.current} />
+                <span className="text-xs text-faint">{t('tingleMark.hint')}</span>
+              </div>
             )}
           </div>
 

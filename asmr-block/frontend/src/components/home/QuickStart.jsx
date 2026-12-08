@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { IoFlash, IoPlay } from 'react-icons/io5';
+import { IoFlash, IoHeadset, IoPlay } from 'react-icons/io5';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { catalogApi, errorMessage, playlistApi } from '../../api/api';
@@ -79,6 +79,9 @@ function QuickStart({ groups: given, title, className = '' }) {
           );
         })}
       </div>
+      <Link to="/tingle-test" className="mt-3 inline-flex items-center gap-1.5 text-xs text-muted underline hover:text-ink" data-testid="quick-tingle-test">
+        <IoHeadset className="text-pink-text" /> {t('tingleTest.entry')} · {t('tingleTest.entryHint')}
+      </Link>
       <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">
         <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label={t('quick.howLong')}>
           <span className="w-full text-xs font-bold text-muted sm:mr-1 sm:w-auto">{t('quick.howLong')}</span>

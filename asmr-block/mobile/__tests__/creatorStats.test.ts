@@ -37,12 +37,15 @@ describe('내 블록 통계 (웹 lib/creatorStats.js와 같은 규칙)', () => {
     expect(dayLabel('2026-11-07')).toBe('11월 7일');
     expect(tipOf('2026-11-07', 'collects', 2)).toBe('11월 7일 · 2명이 담음');
     expect(uploadLine({ collectedCount: 3, usedInCombos: 1, newCollects: 2 })).toBe('담은 사람 3명 · 조합 1개 · 이번 주 +2');
+    expect(uploadLine({ collectedCount: 3, tingles: 4 })).toBe('담은 사람 3명 · 팅글 4번');
     expect(uploadLine({ collectedCount: 0 })).toBe('');
     await i18n.changeLanguage('en');
     expect(dayLabel('2026-11-07')).toBe('Nov 7');
     expect(tipOf('2026-11-07', 'collects', 1)).toBe('Nov 7 · 1 new collector');
     expect(tipOf('2026-11-07', 'plays', 5)).toBe('Nov 7 · 5 plays');
     expect(uploadLine({ collectedCount: 1, usedInCombos: 2, newCollects: 1 })).toBe('1 collector · in 2 combos · +1 this week');
+    expect(uploadLine({ tingles: 1 })).toBe('1 tingle');
+    expect(uploadLine({ tingles: 5 })).toBe('5 tingles');
   });
 
   it('사전의 cstats 글은 웹과 글자까지 같음', () => {

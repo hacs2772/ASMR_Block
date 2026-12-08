@@ -37,6 +37,9 @@ function CreatorStats({ refreshKey }) {
         <Tile label={t('cstats.plays')} value={t('cstats.times', { n: num(s.plays14d) })} chart
           active={metric === 'plays'} onClick={() => setMetric('plays')} testId="cstats-plays" />
       </div>
+      <p className="mt-2 text-xs text-muted" data-testid="cstats-more">
+        {t('cstats.more', { followers: num(s.followers ?? 0), tingles: num(s.tingles ?? 0) })}
+      </p>
 
       <p className="mt-5 text-sm font-bold" data-testid="cstats-chart-title">{t(metric === 'plays' ? 'cstats.chartPlays' : 'cstats.chartCollects')}</p>
       {total === 0 ? (

@@ -8,6 +8,7 @@ import { errorMessage } from '../api/api';
 import useAuthStore from '../store/authStore';
 import WalletCard from '../components/coin/WalletCard';
 import SleepWeek from '../components/sleep/SleepWeek';
+import Following from '../components/profile/Following';
 import HiddenCreators from '../components/profile/HiddenCreators';
 import InviteCard from '../components/profile/InviteCard';
 import Wishlist from '../components/profile/Wishlist';
@@ -62,6 +63,7 @@ function ProfilePage() {
       <WalletCard />
       <InviteCard className="mt-4" />
       <Wishlist className="mt-4" />
+      <Following className="mt-4" />
       <SleepWeek className="mt-4" />
       <HiddenCreators className="mt-4" />
 

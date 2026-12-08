@@ -9,6 +9,9 @@ import type {
   Earnings,
   GoodCombo,
   HiddenCreator,
+  FollowingCreator,
+  FollowResult,
+  TingleTestItem,
   Purchase,
   Wallet,
   NotificationItem,
@@ -154,6 +157,23 @@ export const hiddenApi = {
   list: () => api<HiddenCreator[]>('/me/hidden-creators'),
   hide: (creatorId: number) => api<void>(`/me/hidden-creators/${creatorId}`, { method: 'PUT' }),
   unhide: (creatorId: number) => api<void>(`/me/hidden-creators/${creatorId}`, { method: 'DELETE' }),
+};
+
+/** 크리에이터 팔로우 (V26, 웹 followApi와 같음): 새 블록이 승인되면 알림 */
+export const followApi = {
+  list: () => api<FollowingCreator[]>('/me/following'),
+  follow: (creatorId: number) => api<FollowResult>(`/me/following/${creatorId}`, { method: 'PUT' }),
+  unfollow: (creatorId: number) => api<FollowResult>(`/me/following/${creatorId}`, { method: 'DELETE' }),
+};
+
+/** 팅글 (V26, 웹 tingleApi와 같음): 팅글 찾기 테스트(보기는 로그인 없이도) · 답 저장 · 듣다가 "팅글 왔어요" */
+export const tingleApi = {
+  test: () => api<TingleTestItem[]>('/tingle-test'),
+  saveTest: (answers: { code: string; score: number }[]) =>
+    api<{ liked: string[] }>('/me/tingle-test', { method: 'PUT', body: { answers } }),
+  mark: (blockIds: number[], playlistId?: number) =>
+    api<{ marked: number[] }>('/me/tingles', { method: 'POST', body: { blockIds, playlistId } }),
+  unmark: (blockIds: number[]) => api<void>(`/me/tingles?blockIds=${blockIds.join(',')}`, { method: 'DELETE' }),
 };
 
 /** 잠 기록 (로그인 필요, 웹 sleepApi와 같음): 어젯밤 물어보기 · 답 남기기(0 = 건너뛰기) · 최근 7일 */

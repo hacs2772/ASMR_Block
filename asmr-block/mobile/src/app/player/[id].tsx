@@ -11,6 +11,7 @@ import { BlockLoader } from '@/components/BlockLoader';
 import { BlockVideoPanel } from '@/components/BlockVideoPanel';
 import { CollectButton } from '@/components/CollectButton';
 import { ReportSheet } from '@/components/ReportSheet';
+import { TingleMarkButton } from '@/components/TingleMarkButton';
 import { playlistApi } from '@/api/endpoints';
 import type { PlaylistDetail, Render, Track } from '@/api/types';
 import { canDownload, listSaved, localUriOf, localUriOfSaved, removeTrack, saveTrack, type SavedTrack } from '@/audio/downloads';
@@ -314,6 +315,8 @@ export default function PlayerScreen() {
             />
             <IconButton icon="play-forward" label={t('player.fwd15')} size={30} onPress={() => isCurrent && player.seekBy(15)} />
           </View>
+
+          {p && isCurrent ? <TingleMarkButton playlist={p} seconds={position} /> : null}
 
           <View style={styles.row}>
             <Chip label={player.loop ? t('player.loopOn') : t('player.loop')} active={player.loop} onPress={() => player.setLoop(!player.loop)} />

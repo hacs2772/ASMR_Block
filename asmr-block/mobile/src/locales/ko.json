@@ -490,7 +490,9 @@
       "COIN_INVITED": "@{{actor}}님의 초대로 코인 {{coins}}개를 받았어요",
       "invitedSomeone": "초대로 코인 {{coins}}개를 받았어요",
       "COIN_INVITE_FRIEND": "@{{actor}}님이 초대로 들어와서 코인 {{coins}}개를 받았어요",
-      "friendSomeone": "친구가 초대로 들어와서 코인 {{coins}}개를 받았어요"
+      "friendSomeone": "친구가 초대로 들어와서 코인 {{coins}}개를 받았어요",
+      "NEW_BLOCK": "@{{actor}}님이 새 블록을 올렸어요: ‘{{title}}’",
+      "newBlockSomeone": "팔로우한 크리에이터가 새 블록을 올렸어요: ‘{{title}}’"
     },
     "changeFailed": "바꾸지 못했어요",
     "offAll": "알림을 꺼 두었어요",
@@ -505,7 +507,9 @@
     "emptyBody": "블록을 올리면 검수 결과와 담은 소식이 여기에 와요.",
     "switchA11y": "{{title}} 알림",
     "request": "요청한 소리",
-    "requestHint": "내가 요청하거나 '나도'를 누른 소리가 올라왔을 때"
+    "requestHint": "내가 요청하거나 '나도'를 누른 소리가 올라왔을 때",
+    "follow": "팔로우한 크리에이터",
+    "followHint": "팔로우한 크리에이터가 새 블록을 올렸을 때"
   },
   "help": {
     "steps": {
@@ -609,7 +613,8 @@
     "others": "다른 블록",
     "uploaded": "올린 블록",
     "emptyOthers": "다른 블록은 아직 없어요",
-    "empty": "아직 상점에 올라간 블록이 없어요"
+    "empty": "아직 상점에 올라간 블록이 없어요",
+    "more": "팔로워 {{followers}}명 · 팅글 왔어요 {{tingles}}번"
   },
   "shop": {
     "tabs": {
@@ -872,7 +877,11 @@
     "dateCol": "날짜",
     "rowCollected": "담은 사람 {{count}}명",
     "rowCombos": "조합 {{count}}개",
-    "rowWeek": "이번 주 +{{count}}"
+    "rowWeek": "이번 주 +{{count}}",
+    "tingles": "팅글 왔어요",
+    "followers": "팔로워",
+    "more": "팔로워 {{followers}}명 · 팅글 왔어요 {{tingles}}번",
+    "rowTingles": "팅글 {{count}}번"
   },
   "forYou": {
     "because": "{{triggers}} 취향으로 골랐어요. 아직 없는 블록 중에서 골랐어요.",
@@ -1035,5 +1044,75 @@
     "deniedTitle": "알림이 꺼져 있어요",
     "deniedBody": "휴대폰 설정에서 ASMR Block 알림을 허락하면 잘 시간에 알려 드릴 수 있어요.",
     "openSettings": "설정 열기"
+  },
+  "tingleTest": {
+    "title": "팅글 찾기",
+    "lead": "트리거마다 10초씩 들어 보고 골라 주세요. 나에게 팅글이 오는 소리를 찾아 드려요.",
+    "meta": "{{n}}가지 소리 · {{min}}분쯤",
+    "headphones": "이어폰을 끼면 더 잘 느껴져요",
+    "start": "시작하기",
+    "loading": "소리를 불러오고 있어요",
+    "empty": "아직 들어 볼 소리가 없어요.",
+    "failed": "팅글 찾기를 불러오지 못했어요.",
+    "friendTitle": "친구는 {{names}}에 팅글이 와요",
+    "friendLead": "나는 어떤 소리에 팅글이 올까요?",
+    "step": "{{n}} / {{total}}",
+    "replay": "다시 듣기",
+    "yes": "팅글 와요",
+    "okay": "괜찮아요",
+    "no": "별로예요",
+    "stop": "그만하기",
+    "likes": "{{names}}에 팅글이 와요",
+    "alsoOkay": "괜찮았던 소리: {{names}}",
+    "listen": "이걸로 바로 듣기",
+    "building": "조합을 쌓고 있어요",
+    "share": "결과 공유하기",
+    "shareTitle": "나의 팅글 유형: {{type}}",
+    "shareText": "나는 {{names}}에 팅글이 와요. 나에게 맞는 소리도 찾아보세요.",
+    "retry": "다시 해 보기",
+    "noneTitle": "아직 팅글 오는 소리를 못 찾았어요",
+    "noneLead": "괜찮아요. 블록 상점에서 다른 소리를 들어 보세요.",
+    "toShop": "블록 상점 가기",
+    "saved": "결과를 내 취향에 담았어요. 추천에 쓸게요.",
+    "guestNote": "로그인하면 결과가 내 취향에 담겨 추천에 쓰여요.",
+    "entry": "팅글 찾기 테스트",
+    "entryHint": "트리거마다 10초씩 들어 보고 고르기",
+    "typeOf": "{{name}}형",
+    "types": {
+      "tap": "톡톡 탭핑형",
+      "scratch": "사각사각 긁기형",
+      "crinkle": "바스락형",
+      "whisper": "속삭임형",
+      "slime": "말랑 촉촉형",
+      "cut": "싹둑 자르기형",
+      "rain": "빗소리형",
+      "nature": "자연 소리형",
+      "place": "그곳 소리형",
+      "noise": "백색소음형"
+    }
+  },
+  "tingleMark": {
+    "button": "팅글 왔어요",
+    "hint": "지금 나오는 블록에 표시돼요",
+    "done": "‘{{title}}’에 팅글 표시를 했어요",
+    "undo": "되돌리기",
+    "undone": "팅글 표시를 지웠어요",
+    "own": "내가 올린 블록에는 표시할 수 없어요",
+    "nothing": "지금 나오는 블록이 없어요",
+    "loginFirst": "로그인하면 팅글 표시를 남길 수 있어요",
+    "failed": "표시하지 못했어요"
+  },
+  "follow": {
+    "follow": "팔로우",
+    "following": "팔로우 중",
+    "followed": "팔로우했어요. 새 블록이 올라오면 알려 드릴게요.",
+    "unfollowed": "팔로우를 그만뒀어요.",
+    "loginFirst": "로그인하면 팔로우할 수 있어요",
+    "failed": "팔로우를 바꾸지 못했어요",
+    "listTitle": "팔로우한 크리에이터",
+    "listEmpty": "아직 없어요. 크리에이터 페이지에서 팔로우하면 새 블록 소식이 와요.",
+    "blocks": "블록 {{count}}개",
+    "unfollow": "그만두기",
+    "unfollowA11y": "@{{name}} 팔로우 그만두기"
   }
 }

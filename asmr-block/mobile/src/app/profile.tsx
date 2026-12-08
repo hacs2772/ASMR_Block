@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { LanguageSwitch } from '@/locales/LanguageSwitch';
 import { WalletCard } from '@/components/coin/WalletCard';
 import { SleepWeek } from '@/components/sleep/SleepWeek';
+import { Following } from '@/components/profile/Following';
 import { HiddenCreators } from '@/components/profile/HiddenCreators';
 import { InviteCard } from '@/components/profile/InviteCard';
 import { Wishlist } from '@/components/profile/Wishlist';
@@ -64,6 +65,7 @@ export default function ProfileScreen() {
       {status === 'signedIn' && <WalletCard />}
       {status === 'signedIn' && <InviteCard />}
       {status === 'signedIn' && <Wishlist />}
+      {status === 'signedIn' && <Following />}
       <BedtimeReminder />
       {status === 'signedIn' && <SleepWeek />}
       {status === 'signedIn' && <HiddenCreators />}

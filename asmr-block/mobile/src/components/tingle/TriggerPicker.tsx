@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -120,6 +121,10 @@ export function TriggerPicker() {
         <Pressable onPress={pickPopular} hitSlop={6} accessibilityRole="button"><Text style={styles.link}>{t('trigger.popular')}</Text></Pressable>
         <Pressable onPress={() => setPicked([])} hitSlop={6} accessibilityRole="button"><Text style={styles.link}>{t('trigger.reset')}</Text></Pressable>
       </View>
+      <Pressable onPress={() => router.push('/tingle-test')} accessibilityRole="link" style={styles.testLink} testID="pick-tingle-test">
+        <Ionicons name="headset-outline" size={15} color={colors.primaryText} />
+        <Text style={styles.testText}>{t('tingleTest.entry')} <Text style={styles.testHint}>· {t('tingleTest.entryHint')}</Text></Text>
+      </Pressable>
 
       <View style={styles.result} testID="pick-result">
         <Text style={styles.resultTitle}>{t('trigger.resultTitle')}</Text>
@@ -157,6 +162,9 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   links: { flexDirection: 'row', gap: space.lg },
   link: { color: colors.muted, fontSize: 12, textDecorationLine: 'underline' },
+  testLink: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  testText: { color: colors.text, fontSize: 13, fontWeight: '700', flexShrink: 1 },
+  testHint: { color: colors.faint, fontSize: 12, fontWeight: '400' },
   result: { ...plate, padding: space.lg, gap: 6 },
   resultTitle: { color: colors.text, fontSize: 18, fontFamily: fonts.display },
   meta: { color: colors.faint, fontSize: 12 },

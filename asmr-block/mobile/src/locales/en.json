@@ -498,7 +498,9 @@
       "COIN_INVITED": "You got {{coins}} coins from @{{actor}}'s invite",
       "invitedSomeone": "You got {{coins}} coins from an invite",
       "COIN_INVITE_FRIEND": "@{{actor}} joined with your invite. You got {{coins}} coins",
-      "friendSomeone": "A friend joined with your invite. You got {{coins}} coins"
+      "friendSomeone": "A friend joined with your invite. You got {{coins}} coins",
+      "NEW_BLOCK": "@{{actor}} posted a new block: ‘{{title}}’",
+      "newBlockSomeone": "A creator you follow posted a new block: ‘{{title}}’"
     },
     "changeFailed": "Couldn't change it",
     "offAll": "Notifications are off",
@@ -513,7 +515,9 @@
     "emptyBody": "Upload a block and review results and saves will show up here.",
     "switchA11y": "{{title}} notifications",
     "request": "Sound requests",
-    "requestHint": "When a sound you asked for or backed is posted"
+    "requestHint": "When a sound you asked for or backed is posted",
+    "follow": "Creators I follow",
+    "followHint": "When a creator I follow posts a new block"
   },
   "help": {
     "steps": {
@@ -619,7 +623,8 @@
     "others": "More blocks",
     "uploaded": "Blocks",
     "emptyOthers": "No other blocks yet",
-    "empty": "No blocks in the shop yet"
+    "empty": "No blocks in the shop yet",
+    "more": "Followers {{followers}} · Tingles {{tingles}}"
   },
   "shop": {
     "tabs": {
@@ -898,7 +903,12 @@
     "rowCollected_other": "{{count}} collectors",
     "rowCombos_one": "in {{count}} combo",
     "rowCombos_other": "in {{count}} combos",
-    "rowWeek": "+{{count}} this week"
+    "rowWeek": "+{{count}} this week",
+    "tingles": "Tingles",
+    "followers": "Followers",
+    "more": "Followers {{followers}} · Tingles {{tingles}}",
+    "rowTingles_one": "{{count}} tingle",
+    "rowTingles_other": "{{count}} tingles"
   },
   "forYou": {
     "because": "Picked for your taste: {{triggers}}. Only blocks you don't have yet.",
@@ -1070,5 +1080,76 @@
     "deniedTitle": "Notifications are off",
     "deniedBody": "Allow notifications for ASMR Block in your phone settings to get bedtime reminders.",
     "openSettings": "Open settings"
+  },
+  "tingleTest": {
+    "title": "Find your tingles",
+    "lead": "Listen to each trigger for 10 seconds and pick. We'll find the sounds that give you tingles.",
+    "meta": "{{n}} sounds · about {{min}} min",
+    "headphones": "Earphones make it easier to feel",
+    "start": "Start",
+    "loading": "Loading sounds",
+    "empty": "No sounds to try yet.",
+    "failed": "Couldn't load the tingle test.",
+    "friendTitle": "Your friend gets tingles from {{names}}",
+    "friendLead": "What gives you tingles?",
+    "step": "{{n}} / {{total}}",
+    "replay": "Play again",
+    "yes": "Tingles",
+    "okay": "It's okay",
+    "no": "Not for me",
+    "stop": "Stop",
+    "likes": "You get tingles from {{names}}",
+    "alsoOkay": "Also okay: {{names}}",
+    "listen": "Listen to these now",
+    "building": "Building your combo",
+    "share": "Share result",
+    "shareTitle": "My tingle type: {{type}}",
+    "shareText": "I get tingles from {{names}}. Find yours too.",
+    "retry": "Try again",
+    "noneTitle": "No tingles found yet",
+    "noneLead": "That's fine. Try other sounds in the shop.",
+    "toShop": "Go to the shop",
+    "saved": "Saved to your taste. We'll use it for picks.",
+    "guestNote": "Log in to save this to your taste for picks.",
+    "entry": "Tingle test",
+    "entryHint": "Listen 10 sec each and pick",
+    "typeOf": "{{name}} type",
+    "types": {
+      "tap": "Tapping type",
+      "scratch": "Scratching type",
+      "crinkle": "Crinkle type",
+      "whisper": "Whisper type",
+      "slime": "Squishy type",
+      "cut": "Cutting type",
+      "rain": "Rain type",
+      "nature": "Nature type",
+      "place": "Ambience type",
+      "noise": "White noise type"
+    }
+  },
+  "tingleMark": {
+    "button": "Got tingles",
+    "hint": "Marks the block playing now",
+    "done": "Marked ‘{{title}}’ as a tingle",
+    "undo": "Undo",
+    "undone": "Tingle mark removed",
+    "own": "You can't mark your own block",
+    "nothing": "Nothing is playing right now",
+    "loginFirst": "Log in to mark tingles",
+    "failed": "Couldn't mark it"
+  },
+  "follow": {
+    "follow": "Follow",
+    "following": "Following",
+    "followed": "Following. We'll tell you when a new block is up.",
+    "unfollowed": "Unfollowed.",
+    "loginFirst": "Log in to follow",
+    "failed": "Couldn't change follow",
+    "listTitle": "Creators you follow",
+    "listEmpty": "None yet. Follow a creator on their page to hear about new blocks.",
+    "blocks_one": "{{count}} block",
+    "blocks_other": "{{count}} blocks",
+    "unfollow": "Unfollow",
+    "unfollowA11y": "Unfollow @{{name}}"
   }
 }

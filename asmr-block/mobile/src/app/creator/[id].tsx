@@ -4,8 +4,8 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
-import { catalogApi, hiddenApi } from '@/api/endpoints';
-import type { Block } from '@/api/types';
+import { catalogApi, followApi, hiddenApi } from '@/api/endpoints';
+import type { Block, Creator } from '@/api/types';
 import { usePreview } from '@/audio/usePreview';
 import { BlockCard } from '@/components/BlockCard';
 import { BlockCollectButton } from '@/components/BlockCollectButton';
@@ -90,6 +90,25 @@ export default function CreatorScreen() {
       setBusy(false);
     }
   };
+  // 팔로우 (V26): 새 블록이 승인되면 알림. 로그인 안 했으면 안내만
+  const toggleFollow = async () => {
+    if (busy) return;
+    if (!me) {
+      notify(t('follow.loginFirst'));
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = c.following ? await followApi.unfollow(c.id) : await followApi.follow(c.id);
+      queryClient.setQueryData<Creator>(['creator', id], (prev) => (prev ? { ...prev, following: res.following, followerCount: res.followerCount } : prev));
+      notify(res.following ? t('follow.followed') : t('follow.unfollowed'));
+      void queryClient.invalidateQueries({ queryKey: ['following'] });
+    } catch (e) {
+      notify(t('follow.failed'), (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
   const share = () => void shareLink(t('creator.shareTitle', { nickname: c.nickname }), shareLinks.creator(c.id), t('creator.shareText', { nickname: c.nickname }));
   const card = (b: Block) => (
     <BlockCard block={b} hideCreator showNote previewing={preview.previewId === b.id} onPreview={() => preview.toggle(b)}
@@ -120,15 +139,22 @@ export default function CreatorScreen() {
             </View>
             <Text style={styles.name} numberOfLines={1} testID="creator-name">@{c.nickname}</Text>
             <Text style={styles.stats} testID="creator-stats">{t('creator.stats', { blocks: c.blockCount, collectors: c.collectorCount, plays: c.playCount })}</Text>
+            <Text style={styles.stats} testID="creator-follow-stats">{t('creator.more', { followers: c.followerCount ?? 0, tingles: c.tingleCount ?? 0 })}</Text>
             {c.triggers.length > 0 ? (
               <View style={styles.triggers}>
                 {c.triggers.map((name, i) => <View key={name} style={styles.trigger}><Text style={styles.triggerText}>{categoryName(c.triggerCodes?.[i], name)}</Text></View>)}
               </View>
             ) : null}
             {mine ? <Button title={t('creator.upload')} icon="cloud-upload-outline" variant="secondary" onPress={() => router.navigate('/upload')} style={{ marginTop: space.xs }} /> : null}
-            {me && !mine && !c.hidden ? (
-              <Button title={t('hide.button')} icon="eye-off-outline" variant="secondary" onPress={() => void toggleHidden()} disabled={busy}
-                style={{ marginTop: space.xs, alignSelf: 'flex-start' }} testID="hide-creator" />
+            {!mine && !c.hidden ? (
+              <View style={styles.actions}>
+                <Button title={c.following ? t('follow.following') : t('follow.follow')} icon={c.following ? 'checkmark' : 'person-add-outline'}
+                  variant={c.following ? 'secondary' : 'primary'} onPress={() => void toggleFollow()} disabled={busy} testID="follow-creator" />
+                {me ? (
+                  <Button title={t('hide.button')} icon="eye-off-outline" variant="secondary" onPress={() => void toggleHidden()} disabled={busy}
+                    testID="hide-creator" />
+                ) : null}
+              </View>
             ) : null}
             {c.hidden ? (
               <View style={styles.hiddenBox} testID="creator-hidden">
@@ -172,6 +198,7 @@ export default function CreatorScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { padding: space.lg, paddingBottom: 40 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: space.xs },
   deco: { flexDirection: 'row', marginBottom: space.sm },
   eyebrow: { color: colors.primaryText, fontSize: 12, fontWeight: '700' },
   name: { color: colors.text, fontSize: 26, fontFamily: fonts.display },

@@ -38,6 +38,7 @@ export function CreatorStats() {
         <Tile label={t('cstats.plays')} value={t('cstats.times', { n: num(s.plays14d) })}
           active={metric === 'plays'} onPress={() => setMetric('plays')} testID="cstats-plays" />
       </View>
+      <Text style={styles.listed} testID="cstats-more">{t('cstats.more', { followers: num(s.followers ?? 0), tingles: num(s.tingles ?? 0) })}</Text>
       <Text style={styles.chartTitle} testID="cstats-chart-title">{t(metric === 'plays' ? 'cstats.chartPlays' : 'cstats.chartCollects')}</Text>
       {total === 0 ? <Text style={styles.empty} testID="cstats-empty">{t('cstats.empty')}</Text>
         : <Chart key={metric} days={s.days} metric={metric} />}

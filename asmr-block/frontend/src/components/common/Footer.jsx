@@ -31,6 +31,7 @@ function Footer() {
           <ul className="space-y-2 text-sm text-muted">
             <li><button type="button" onClick={() => useGuide.getState().show('full')} className="hover:text-ink" data-testid="footer-guide">{t('footer.howTo')}</button></li>
             <li><Link to="/guide#glossary" className="hover:text-ink">{t('footer.glossary')}</Link></li>
+            <li><Link to="/tingle-test" className="hover:text-ink" data-testid="footer-tingle-test">{t('footer.tingleTest')}</Link></li>
             <li><Link to="/requests" className="hover:text-ink" data-testid="footer-requests">{t('footer.requests')}</Link></li>
             <li><Link to="/sell" className="hover:text-ink">{t('footer.creators')}</Link></li>
             <li><Link to="/sell/guide" className="hover:text-ink">{t('footer.recording')}</Link></li>
