@@ -41,6 +41,18 @@
                           WHERE n.user_id = v.user_id AND n.type = 'REQUEST_ANSWERED' AND n.block_id = #{blockId})
     </insert>
 
+    <!-- 팔로우한 크리에이터의 새 블록 (V26): 끈 사람·숨긴 사람·같은 블록으로 이미 받은 사람(요청 답변 포함)은 빼고 -->
+    <insert id="insertNewBlock">
+        INSERT INTO notification (user_id, type, block_id, title, actor_nickname)
+        SELECT f.user_id, 'NEW_BLOCK', #{blockId}, #{title}, #{actor}
+        FROM user_follow_creator f
+        JOIN users u ON u.id = f.user_id AND u.is_active = true AND u.notify_follow = true
+        WHERE f.creator_id = #{creatorId}
+          AND NOT EXISTS (SELECT 1 FROM user_hidden_creator hc WHERE hc.user_id = f.user_id AND hc.creator_id = f.creator_id)
+          AND NOT EXISTS (SELECT 1 FROM notification n
+                          WHERE n.user_id = f.user_id AND n.block_id = #{blockId} AND n.type IN ('NEW_BLOCK', 'REQUEST_ANSWERED'))
+    </insert>
+
     <select id="countByUser" resultType="long">
         SELECT COUNT(*) FROM notification WHERE user_id = #{userId}
     </select>
@@ -62,12 +74,13 @@
     </delete>
 
     <select id="findSettings" resultType="com.asmrblock.notification.NotifySettings">
-        SELECT notify_review, notify_collect, notify_request FROM users WHERE id = #{userId} AND is_active = true
+        SELECT notify_review, notify_collect, notify_request, notify_follow FROM users WHERE id = #{userId} AND is_active = true
     </select>
 
     <update id="updateSettings">
         UPDATE users SET notify_review = #{review}, notify_collect = #{collect},
-                         notify_request = COALESCE(#{request}, notify_request)
+                         notify_request = COALESCE(#{request}, notify_request),
+                         notify_follow = COALESCE(#{follow}, notify_follow)
         WHERE id = #{userId}
     </update>
 

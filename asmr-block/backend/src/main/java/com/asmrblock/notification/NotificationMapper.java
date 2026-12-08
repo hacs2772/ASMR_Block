@@ -25,12 +25,16 @@ public interface NotificationMapper {
 
     int deleteOlderThanDays(int days);
 
-    /** 알림 설정 [review, collect] (없는 사람이면 null) */
+    /** 알림 설정 (없는 사람이면 null) */
     NotifySettings findSettings(Long userId);
 
     void updateSettings(@Param("userId") Long userId, @Param("review") boolean review, @Param("collect") boolean collect,
-                        @Param("request") Boolean request);
+                        @Param("request") Boolean request, @Param("follow") Boolean follow);
 
     int insertRequestAnswered(@Param("requestId") Long requestId, @Param("blockId") Long blockId,
                               @Param("uploaderId") Long uploaderId, @Param("title") String title, @Param("actor") String actor);
+
+    /** 팔로우한 크리에이터의 새 블록 (V26): 팔로워에게 한 번에 → 만든 알림 수 */
+    int insertNewBlock(@Param("creatorId") Long creatorId, @Param("blockId") Long blockId,
+                       @Param("title") String title, @Param("actor") String actor);
 }

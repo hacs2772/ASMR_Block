@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 크리에이터 팔로우 (V26). 새 블록 알림은 NotificationMapper.insertNewBlock -->
+<mapper namespace="com.asmrblock.follow.FollowMapper">
+
+    <select id="list" resultType="com.asmrblock.follow.FollowDtos$FollowingResponse">
+        SELECT u.id, u.nickname,
+               (SELECT COUNT(*) FROM block b
+                 WHERE b.uploader_id = u.id AND b.status = 'APPROVED' AND b.is_active = true AND b.is_listed = true) AS block_count,
+               f.created_at AS followed_at
+        FROM user_follow_creator f
+        JOIN users u ON u.id = f.creator_id AND u.is_active = true
+        WHERE f.user_id = #{userId}
+        ORDER BY f.created_at DESC, u.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="countFollowing" resultType="long">
+        SELECT COUNT(*) FROM user_follow_creator WHERE user_id = #{userId}
+    </select>
+
+    <!-- 팔로워 수 (탈퇴한 사람은 빼고) -->
+    <select id="countFollowers" resultType="long">
+        SELECT COUNT(*) FROM user_follow_creator f
+        JOIN users u ON u.id = f.user_id AND u.is_active = true
+        WHERE f.creator_id = #{creatorId}
+    </select>
+
+    <select id="exists" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM user_follow_creator WHERE user_id = #{userId} AND creator_id = #{creatorId})
+    </select>
+
+    <insert id="insert">
+        INSERT INTO user_follow_creator (user_id, creator_id) VALUES (#{userId}, #{creatorId})
+        ON CONFLICT DO NOTHING
+    </insert>
+
+    <delete id="delete">
+        DELETE FROM user_follow_creator WHERE user_id = #{userId} AND creator_id = #{creatorId}
+    </delete>
+
+    <delete id="deleteAllOf">
+        DELETE FROM user_follow_creator WHERE user_id = #{userId} OR creator_id = #{userId}
+    </delete>
+
+</mapper>

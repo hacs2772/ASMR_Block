@@ -19,7 +19,7 @@ import java.io.UncheckedIOException;
 import java.util.List;
 
 /**
- * 공유 링크 미리보기 그림 (1200×630 PNG): 밤 바탕 + 레고 바닥판 위에 조합의 블록 두 줄 / 블록 하나 / 크리에이터의 블록들 (색 = 트리거, 길이 = 소리 길이).
+ * 공유 링크 미리보기 그림 (1200×630 PNG): 밤 바탕 + 레고 바닥판 위에 조합의 블록 두 줄 / 블록 하나 / 크리에이터의 블록들 / 팅글 찾기 결과 (색 = 트리거, 길이 = 소리 길이).
  * 앱·웹 블록(C안)과 같은 모양: 진한 테두리 · 위 밝은 띠 · 아래 두께 · 오른쪽 돌기 두 개. 글자는 쓰지 않음 (제목은 카드 아래 글로 나옴)
  */
 final class ShareCardRenderer {
@@ -141,6 +141,35 @@ final class ShareCardRenderer {
                 y += h + rowGap;
             }
         });
+    }
+
+    /**
+     * 팅글 찾기 결과 (V26): 좋아한 트리거 색 블록을 위에서부터 넓은 순으로 쌓은 탑 (1~3개, 없으면 로고 블록 셋).
+     * colors = 트리거 묶음 색 (#RRGGBB)
+     */
+    static byte[] renderTingle(List<String> colors) {
+        return draw(g -> {
+            Plate p = frame(g);
+            List<Color> bricks = colors.isEmpty() ? LOGO : colors.stream().limit(3).map(ShareCardRenderer::decode).toList();
+            int h = 92;
+            int gap = 18;
+            int total = bricks.size() * h + (bricks.size() - 1) * gap;
+            int y = p.y() + (p.h() - total) / 2;
+            int w = 640;
+            for (Color c : bricks) {
+                brick(g, c, p.x() + (p.w() - w) / 2 - 7, y, w, h);
+                y += h + gap;
+                w -= 130;
+            }
+        });
+    }
+
+    private static Color decode(String hex) {
+        try {
+            return hex == null ? FALLBACK : Color.decode(hex);
+        } catch (RuntimeException e) {
+            return FALLBACK;
+        }
     }
 
     private static final List<Color> LOGO = List.of(new Color(0xFF8A3D), new Color(0x8CCB4E), new Color(0xFF6FA3));

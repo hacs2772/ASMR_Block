@@ -4,6 +4,7 @@ import com.asmrblock.block.Block;
 import com.asmrblock.block.BlockMapper;
 import com.asmrblock.block.BlockSearchCondition;
 import com.asmrblock.block.BlockStatus;
+import com.asmrblock.category.SoundCategory;
 import com.asmrblock.common.ApiException;
 import com.asmrblock.config.AppProperties;
 import com.asmrblock.creator.CreatorDtos.CreatorResponse;
@@ -13,12 +14,17 @@ import com.asmrblock.playlist.Playlist;
 import com.asmrblock.playlist.PlaylistBlock;
 import com.asmrblock.playlist.PlaylistLayer;
 import com.asmrblock.playlist.PlaylistService;
+import com.asmrblock.tingle.TingleMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.util.HtmlUtils;
 
 import java.time.ZoneOffset;
+import java.util.Arrays;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -27,7 +33,8 @@ import java.util.Set;
 /**
  * 조합 공유 링크 (https://asmrblock.com/s/{id}): 카톡·문자에 붙이면 미리보기 카드(조합 이름 · 블록 그림 · 한 줄 설명)가 나오고,
  * 사람이 누르면 바로 듣기 화면(/listen/{id})으로 넘어감. 공개 조합만 카드를 만들고, 아니면 사이트 기본 카드.
- * 블록(/s/b/{id}) → 크리에이터 페이지에서 그 블록을 맨 위에, 크리에이터(/s/c/{id}) → 크리에이터 페이지
+ * 블록(/s/b/{id}) → 크리에이터 페이지에서 그 블록을 맨 위에, 크리에이터(/s/c/{id}) → 크리에이터 페이지,
+ * 팅글 찾기 결과(/s/t?r=tap,rain) → 팅글 찾기 테스트 (결과를 보여 주고 "나도 해 보기")
  */
 @Service
 @RequiredArgsConstructor
@@ -37,6 +44,7 @@ public class ShareService {
     private final AppProperties properties;
     private final BlockMapper blockMapper;
     private final CreatorService creatorService;
+    private final TingleMapper tingleMapper;
 
     private static final String DEFAULT_TITLE = "ASMR Block — 나만의 팅글을 블록으로";
     private static final String DEFAULT_DESCRIPTION = "좋아하는 트리거 블록만 골라 딸깍 이어 붙이는, 나만의 ASMR 만들기";
@@ -140,6 +148,53 @@ public class ShareService {
         List<Block> blocks = blockMapper.search(BlockSearchCondition.builder()
                 .uploaderId(userId).status(BlockStatus.APPROVED).listedOnly(true).sort("popular").offset(0).limit(24).build());
         return ShareCardRenderer.renderCreator(blocks);
+    }
+
+    /** 팅글 찾기 결과의 트리거 묶음 (보이는 것만, 보낸 순서대로 앞에서 3개) */
+    List<SoundCategory> tingleGroups(String result) {
+        if (result == null || result.isBlank()) {
+            return List.of();
+        }
+        List<String> codes = Arrays.stream(result.split(","))
+                .map(String::trim)
+                .filter(c -> c.matches("[a-z0-9_.-]{1,40}"))
+                .distinct().limit(3).toList();
+        if (codes.isEmpty()) {
+            return List.of();
+        }
+        Map<String, SoundCategory> byCode = tingleMapper.groupInfos(codes).stream()
+                .collect(Collectors.toMap(SoundCategory::getCode, Function.identity(), (a, b) -> a));
+        return codes.stream().filter(byCode::containsKey).map(byCode::get).toList();
+    }
+
+    /** 팅글 찾기 결과: "나는 탭핑·타건, 빗소리에 팅글이 와요", 누르면 팅글 찾기 테스트 (결과와 함께) */
+    public String tinglePage(String result) {
+        String site = siteUrl();
+        List<SoundCategory> groups = tingleGroups(result);
+        String description = t("트리거마다 10초씩 들어 보고 나의 팅글을 찾아보세요", "Listen to each trigger for 10 seconds and find your tingles");
+        if (groups.isEmpty()) {
+            return html(t("팅글 찾기 테스트 · ASMR Block", "Find your tingles · ASMR Block"), description, site + "/og-image.png",
+                    site + "/tingle-test", site + "/s/t", t("팅글 찾기 해 보기", "Find your tingles"));
+        }
+        List<String> names = groups.stream().map(g -> Lang.pick(g.getName(), g.getNameEn())).toList();
+        String codes = groups.stream().map(SoundCategory::getCode).collect(Collectors.joining(","));
+        String title = Lang.english()
+                ? englishList(names) + (names.size() == 1 ? " gives" : " give") + " me tingles · ASMR Block"
+                : "나는 " + String.join(", ", names) + "에 팅글이 와요 · ASMR Block";
+        return html(title, description, site + "/s/t/card.png?r=" + codes, site + "/tingle-test?r=" + codes,
+                site + "/s/t?r=" + codes, t("나도 팅글 찾기", "Find my tingles too"));
+    }
+
+    public byte[] tingleCard(String result) {
+        return ShareCardRenderer.renderTingle(tingleGroups(result).stream().map(SoundCategory::getColor).toList());
+    }
+
+    /** "a", "a and b", "a, b and c" */
+    private static String englishList(List<String> names) {
+        if (names.size() <= 1) {
+            return String.join("", names);
+        }
+        return String.join(", ", names.subList(0, names.size() - 1)) + " and " + names.getLast();
     }
 
     /** og·twitter 태그 + 사람은 바로 target으로 넘김 */

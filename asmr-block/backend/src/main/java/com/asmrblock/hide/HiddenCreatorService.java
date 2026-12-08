@@ -1,6 +1,7 @@
 package com.asmrblock.hide;
 
 import com.asmrblock.common.ApiException;
+import com.asmrblock.follow.FollowMapper;
 import com.asmrblock.hide.HideDtos.HiddenCreatorResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,6 +18,7 @@ import java.util.List;
 public class HiddenCreatorService {
 
     private final HiddenCreatorMapper mapper;
+    private final FollowMapper followMapper;
 
     @Transactional(readOnly = true)
     public List<HiddenCreatorResponse> list(Long userId) {
@@ -28,7 +30,7 @@ public class HiddenCreatorService {
         return userId != null && mapper.exists(userId, creatorId);
     }
 
-    /** 숨기기 (이미 숨겼으면 그대로). 나 자신은 400, 없는 사람은 404 */
+    /** 숨기기 (이미 숨겼으면 그대로). 팔로우하고 있었으면 그만둠. 나 자신은 400, 없는 사람은 404 */
     @Transactional
     public void hide(Long userId, Long creatorId) {
         if (userId.equals(creatorId)) {
@@ -38,6 +40,7 @@ public class HiddenCreatorService {
             throw ApiException.notFound("크리에이터를 찾을 수 없어요.");
         }
         mapper.insert(userId, creatorId);
+        followMapper.delete(userId, creatorId);
     }
 
     /** 다시 보기 (숨기지 않았어도 그대로) */

@@ -6,6 +6,8 @@
   취향 점수 = 내 블록함(가입 직후 받은 시작 블록은 0.3, 나머지 1) + 내 조합에 쌓은 블록(조합마다 2)
             + 최근 60일 틀어 본 조합(최대 5번 × 0.5) · 10분 넘게 들은 조합(최대 3일 × 1.5) + 상점에서 들어 본 블록(최대 3번 × 0.3)
             + 잠 기록: 잘 잔 밤에 틀었던 조합의 블록 2 · 못 잔 밤 -1 (V18)
+            + "팅글 왔어요" 표시한 블록 (최근 60일, 블록마다 최대 3일 × 1.5, V26)
+  + 팅글 찾기 테스트 답 (묶음 점수에만: 팅글 와요 3 · 괜찮아요 1 · 별로 -1.5, V26)
   소분류(category) 점수 × 1.5 + 묶음(group) 점수 + 인기 조금
 -->
 <mapper namespace="com.asmrblock.recommend.RecommendMapper">
@@ -55,6 +57,11 @@
             JOIN playlist_block pb ON pb.layer_id = l.id
             WHERE sn.user_id = #{userId} AND sn.rating IN (1, 3) AND sn.night &gt;= CURRENT_DATE - 60
             GROUP BY sn.night, sp.playlist_id, pb.block_id, sn.rating
+            UNION ALL
+            <!-- "팅글 왔어요" 표시 (V26): 블록마다 최대 3일 × 1.5 -->
+            SELECT block_id, LEAST(COUNT(*), 3) * 1.5 FROM block_tingle
+            WHERE user_id = #{userId} AND created_at &gt;= NOW() - INTERVAL '60 days'
+            GROUP BY block_id
         ),
         taste AS (
             SELECT b.category_id, COALESCE(c.parent_id, c.id) AS group_id, SUM(s.w) AS w
@@ -62,6 +69,11 @@
             JOIN block b ON b.id = s.block_id
             JOIN sound_category c ON c.id = b.category_id
             GROUP BY b.category_id, COALESCE(c.parent_id, c.id)
+            UNION ALL
+            <!-- 팅글 찾기 테스트 (V26): 묶음 점수에만 (소분류는 없음) -->
+            SELECT NULL::bigint, t.category_id, CASE t.score WHEN 2 THEN 3.0 WHEN 1 THEN 1.0 ELSE -1.5 END
+            FROM user_tingle_test t
+            WHERE t.user_id = #{userId}
         ),
         cat_w AS (SELECT category_id, SUM(w) AS w FROM taste GROUP BY category_id),
         grp_w AS (SELECT group_id, SUM(w) AS w FROM taste GROUP BY group_id)
@@ -73,6 +85,7 @@
         SELECT g.code, g.name, g.name_en, gw.w AS weight
         FROM grp_w gw
         JOIN sound_category g ON g.id = gw.group_id
+        WHERE gw.w &gt; 0
         ORDER BY gw.w DESC, g.sort_order
         LIMIT #{limit}
     </select>
@@ -97,6 +110,8 @@
           AND NOT EXISTS (SELECT 1 FROM user_block ub WHERE ub.user_id = #{userId} AND ub.block_id = b.id)
           AND NOT EXISTS (SELECT 1 FROM user_hidden_creator hc WHERE hc.user_id = #{userId} AND hc.creator_id = b.uploader_id)
           AND (cw.w IS NOT NULL OR gw.w IS NOT NULL)
+          <!-- 별로라고 한 트리거(테스트·못 잔 밤)만 있는 블록은 빼기 -->
+          AND COALESCE(cw.w, 0) + COALESCE(gw.w, 0) &gt; 0
         ORDER BY score DESC, b.created_at DESC, b.id DESC
         LIMIT #{limit}
     </select>

@@ -15,4 +15,6 @@ public class CreatorStats {
     private long blockCount;
     private long collectorCount;
     private long playCount;
+    /** "팅글 왔어요" 표시 수 (V26) */
+    private long tingleCount;
 }

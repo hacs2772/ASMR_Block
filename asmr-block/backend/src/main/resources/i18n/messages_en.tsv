@@ -316,3 +316,20 @@ javascript 주소는 넣을 수 없어요.	javascript addresses aren't allowed.
 찜은 {0}개까지 할 수 있어요. 안 쓰는 찜을 빼 주세요.	You can save up to {0} blocks. Remove some you don't need.
 찜했어요.	Saved for later.
 찜을 뺐어요.	Removed from saved.
+
+# ---------- 팔로우 · 팅글 표시 · 팅글 찾기 (V26) ----------
+팔로우했어요. 새 블록이 올라오면 알려 드릴게요.	Following. We'll let you know when a new block is up.
+팔로우를 그만뒀어요.	Unfollowed.
+나 자신은 팔로우할 수 없어요.	You can't follow yourself.
+팔로우는 {0}명까지 할 수 있어요.	You can follow up to {0} creators.
+팅글 찾기 결과를 내 취향에 담았어요.	Your tingle results were added to your taste.
+팅글 표시를 지웠어요.	Tingle mark removed.
+없는 트리거가 있어요.	Some triggers don't exist.
+팅글이 온 블록을 알려 주세요.	Tell us which block gave you tingles.
+한 번에 블록 3개까지 표시할 수 있어요.	You can mark up to 3 blocks at a time.
+블록이 비어 있어요.	A block is empty.
+답을 골라 주세요.	Choose an answer.
+답은 0~2 중에서 골라 주세요.	Choose an answer from 0 to 2.
+답을 하나 이상 골라 주세요.	Choose at least one answer.
+답이 너무 많아요.	Too many answers.
+답이 비어 있어요.	An answer is empty.

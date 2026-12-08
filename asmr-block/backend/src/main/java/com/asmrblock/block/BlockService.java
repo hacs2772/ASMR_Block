@@ -131,6 +131,8 @@ public class BlockService {
         // 요청에 답한 블록이 처음 승인되면 "나도"를 누른 사람들에게 (같은 블록은 한 번만)
         if (before != status && status == BlockStatus.APPROVED) {
             notificationService.requestAnswered(block);
+            // 팔로워에게 새 블록 소식 (요청 답변으로 이미 받은 사람은 빼고)
+            notificationService.newBlockFromFollowed(block);
         }
         if (status == BlockStatus.APPROVED) {
             libraryMapper.insert(block.getUploaderId(), blockId, LibrarySource.CREATOR);

@@ -24,6 +24,7 @@
 14. [듣고 싶은 소리 요청판](#14-듣고-싶은-소리-요청판-v23) (V23)
 15. [환영 코인 · 친구 초대](#15-환영-코인--친구-초대-v24) (V24)
 16. [블록 찜하기 · 비슷한 소리](#16-블록-찜하기--비슷한-소리-v25) (V25)
+17. [크리에이터 팔로우 · 팅글 표시 · 팅글 찾기](#17-크리에이터-팔로우--팅글-표시--팅글-찾기-v26) (V26)
 
 ---
 
@@ -215,8 +216,8 @@
 | Method | URL | 인증 | 설명 |
 |------|------|------|------|
 | GET | `/blocks` | - (로그인하면 `owned` 표시) | 목록 (승인된 블록만) |
-| GET | `/creators/{userId}` | - | **크리에이터 페이지 머리**: `{ "id", "nickname", "blockCount", "collectorCount", "playCount", "triggers": ["탭핑·타건", …], "triggerCodes": ["tap", …], "since", "hidden": false }` — `hidden` = 보는 사람이 이 크리에이터를 숨겼는지(V20, 비로그인 false, 숨겼으면 블록 목록도 비어 있음), 블록 수는 상점에 보이는 승인 블록, `collectorCount` = 내 블록함에 담은 다른 사람 수(본인 빼고), `triggers` = 많이 올린 트리거 묶음 최대 3개(이름), `triggerCodes` = 같은 순서의 코드(화면 언어로 이름을 바꿀 때). 없거나 탈퇴한 사람은 404. 블록 목록은 `GET /blocks?uploaderId={id}` |
-| GET | `/blocks/trending` | - | **요즘 뜨는 소리**: 최근 `days`(기본 7)일 재생 수 순, `size` 기본 10 → `recentPlays` 포함. 재생 기록이 모자라면 많이 들은 순 → 새로 올라온 순으로 채움(`recentPlays` 없음) |
+| GET | `/creators/{userId}` | - | **크리에이터 페이지 머리**: `{ "id", "nickname", "blockCount", "collectorCount", "playCount", "triggers": ["탭핑·타건", …], "triggerCodes": ["tap", …], "since", "hidden": false }` — `hidden` = 보는 사람이 이 크리에이터를 숨겼는지(V20, 비로그인 false, 숨겼으면 블록 목록도 비어 있음), 블록 수는 상점에 보이는 승인 블록, `collectorCount` = 내 블록함에 담은 다른 사람 수(본인 빼고), `triggers` = 많이 올린 트리거 묶음 최대 3개(이름), `triggerCodes` = 같은 순서의 코드(화면 언어로 이름을 바꿀 때). V26: `followerCount` = 팔로워 수, `following` = 보는 사람이 팔로우 중인지(비로그인 false), `tingleCount` = 이 사람 블록에 "팅글 왔어요" 표시 수. 없거나 탈퇴한 사람은 404. 블록 목록은 `GET /blocks?uploaderId={id}` |
+| GET | `/blocks/trending` | - | **요즘 팅글 많이 오는 소리**: 최근 `days`(기본 7)일 재생 1점 + "팅글 왔어요" 표시 3점(V26)이 많은 순, `size` 기본 10 → `recentPlays` 포함. 재생 기록이 모자라면 많이 들은 순 → 새로 올라온 순으로 채움(`recentPlays` 없음) |
 | GET | `/blocks/shop-counts` | - | **상점 거르기 버튼용 블록 수**: `{ "categories": { "3": 4, "1": 7 }, "tags": { "2": 5 } }` — 상점에 보이는 블록(승인·사용 중·상점에 올림)만 셈, 키 = 분류·태그 id(글자), 대분류는 하위 합, **0개는 빠짐**. 웹·앱 상점이 블록 없는 트리거·소분류·태그 버튼을 숨김(고른 버튼은 그대로, 못 받으면 다 보여 줌). 올리기 화면은 다 보여 줌 |
 | GET | `/blocks/upload-policy` | - | **업로드 규칙**: `{ "maxPrice": 100, "maxFileMb": 50, "minSeconds": 10, "maxSeconds": 1200, "extensions": [...], "maxVideoMb": 200, "videoExtensions": [...], "maxImageMb": 10, "imageExtensions": [...], "stickers": ["flagjp", ...], "patterns": ["dots", "lines", "none"] }` |
 | GET | `/blocks/{id}` | - | 상세 (승인 전이면 404) |
@@ -315,11 +316,11 @@
   "recordedPlaceEn": null, "listed": true, "fileUrl": "http://.../blocks/....mp3", "duration": 15, "price": 30,
   "talkType": "NONE", "recordedPlace": "교토 공방",
   "status": "REJECTED", "reviewNote": "소리가 너무 작아요", "category": { "id": 23, "name": "왁스·슬라임", ... }, "collectedCount": 0, "playCount": 0, "createdAt": "...",
-  "newCollects": 0, "usedInCombos": 0 }
+  "newCollects": 0, "usedInCombos": 0, "tingles": 0 }
 ```
 - `status`: `PENDING`(검수 중) / `APPROVED`(판매 중) / `REJECTED`(거절)
 - `reviewNote`: 관리자가 돌려보낸 이유 (`REJECTED`일 때만, V8)
-- `collectedCount`: 이 블록을 담은 사람 수 (올린 사람 본인 제외) · `newCollects`: 그중 최근 7일에 담은 사람 · `usedInCombos`: 이 블록이 들어간 **남의** 조합 수
+- `collectedCount`: 이 블록을 담은 사람 수 (올린 사람 본인 제외) · `newCollects`: 그중 최근 7일에 담은 사람 · `usedInCombos`: 이 블록이 들어간 **남의** 조합 수 · `tingles`: "팅글 왔어요" 표시 수 (V26, 본인은 표시할 수 없음)
 - `title`·`description`은 적은 그대로(화면 언어로 바꾸지 않음), `titleEn` 등 = 영어 칸, `listed` = 상점에 보이는지
 
 **고치기** `PATCH /me/uploads/{id}` (올린 사람만, 남의 블록 403, 업로드가 막힌 사람 403)
@@ -337,10 +338,12 @@
 **내 블록 통계** `GET /me/uploads/stats` (판매 화면 "내 블록 통계", 올린 블록이 없어도 0으로)
 ```json
 { "listedBlocks": 2, "pendingBlocks": 1, "collectors": 6, "usedInCombos": 3, "collects14d": 9, "plays14d": 33,
-  "days": [ { "date": "2026-11-04", "collects": 0, "plays": 0 }, …, { "date": "2026-11-17", "collects": 2, "plays": 9 } ] }
+  "days": [ { "date": "2026-11-04", "collects": 0, "plays": 0 }, …, { "date": "2026-11-17", "collects": 2, "plays": 9 } ],
+  "tingles": 12, "followers": 4 }
 ```
 - **올린 사람 본인이 담거나 들은 것은 세지 않음**. `listedBlocks` = 상점에 보이는 블록(승인·활성·`listed`), `pendingBlocks` = 검수 중
 - `collectors` = 내 블록을 하나라도 담은 사람 수, `usedInCombos` = 내 블록이 들어간 남의 조합 수 (전체 기간)
+- `tingles` = 내 블록에 "팅글 왔어요" 표시 수, `followers` = 나를 팔로우한 사람 수 (V26, 전체 기간)
 - `days` = 최근 14일(한국 날짜, 오래된 날부터, 마지막 = 오늘): `collects` = 그날 새로 담은 횟수, `plays` = 그날 내 블록을 들은 것(`POST /blocks/{id}/play`) + 내 블록이 든 조합을 튼 것(`POST /playlists/{id}/play`). `collects14d`·`plays14d` = 14일 합계
 
 ### 5.2 재생 기록 `POST /blocks/{id}/play`
@@ -602,12 +605,13 @@
 | Method | URL | 설명 |
 |------|------|------|
 | GET | `/me/notifications?page=0&size=30` | 내 알림 (최근에 바뀐 순). 한 줄: `{ "id", "type", "message", "title", "actor", "count", "note", "target": { "kind": "BLOCK|UPLOADS|COMBO|CREATOR_BLOCK|COINS", "id", "creatorId" }, "read", "at" }` — `message`는 한국어 문장, `title`(블록·조합 이름)·`actor`(담은 사람 닉네임, 여러 명이면 마지막 사람)·`count`(묶인 수)로 화면 언어에 맞게 문장을 새로 만들 수 있음 |
-| GET | `/me/notifications/summary` | 종 아이콘용 `{ "unread": 2, "settings": { "review": true, "collect": true, "request": true } }` (앱·웹이 1분마다) |
+| GET | `/me/notifications/summary` | 종 아이콘용 `{ "unread": 2, "settings": { "review": true, "collect": true, "request": true, "follow": true } }` (앱·웹이 1분마다) |
 | POST | `/me/notifications/read` | 읽음 `{ "ids": [1, 2] }`, 비우면 전부 → summary |
-| PUT | `/me/notifications/settings` | 끄기·켜기 `{ "review": false, "collect": true, "request": true }` (`review`·`collect` 필수, `request`는 보내지 않으면 그대로) → summary, 모두 끄면 `"알림을 모두 껐어요."` |
+| PUT | `/me/notifications/settings` | 끄기·켜기 `{ "review": false, "collect": true, "request": true, "follow": true }` (`review`·`collect` 필수, `request`·`follow`는 보내지 않으면 그대로) → summary, 모두 끄면 `"알림을 모두 껐어요."` |
 
 - `type`: `BLOCK_APPROVED` 승인(→ `BLOCK` 내 크리에이터 페이지의 그 블록) / `BLOCK_REJECTED` 돌려보냄 + `note` 이유(→ `UPLOADS` 내가 올린 블록) — 관리자가 상태를 **바꿀 때만** (신고로 숨겨도 돌려보냄 알림) / `BLOCK_COLLECTED` 상점 "블록 담기"로 새로 담음 / `COMBO_COLLECTED` 공개 조합을 한 번에 담아 감(→ `COMBO`). 본인은 빼고
 - `REQUEST_ANSWERED`(V23): 내가 요청했거나 "나도"를 누른 요청에 답한 블록이 **승인됐을 때**(→ `CREATOR_BLOCK` = 그 크리에이터 페이지의 그 블록, `creatorId` 같이). 설정 `request`로 끄기. 블록을 올린 본인은 빼고
+- `NEW_BLOCK`(V26): 내가 팔로우한 크리에이터의 블록이 **처음 승인됐을 때**(→ `CREATOR_BLOCK`, `creatorId` 같이, 상점에서 내린 블록은 안 보냄). 설정 `follow`로 끄기, 그 크리에이터를 숨겼거나 같은 블록으로 요청 답변 알림을 이미 받았으면 빼고, 돌려보냈다가 다시 승인해도 한 번만
 - `COIN_WELCOME` 첫 조합 환영 코인 · `COIN_INVITED` 초대받아서 · `COIN_INVITE_FRIEND` 내가 초대한 친구 덕분에 (V24, 끌 수 없음, → `COINS` 내 코인). `title` = 받은 코인 수, `actor` = 상대 닉네임
 - 담김 소식은 **읽기 전까지 한 줄로 묶음**: `"@닉네임님 외 2명이 ‘원목 탭핑’ 블록을 담았어요"`
 - `at` = 마지막으로 바뀐 때, UTC(`…Z`). 90일 지난 알림은 매일 새벽 지움
@@ -836,6 +840,25 @@ V16. 유료 블록(`price` > 0)은 **코인**으로 사요. 코인은 두 가지
 
 ---
 
+## 17. 크리에이터 팔로우 · 팅글 표시 · 팅글 찾기 (V26)
+
+| Method | URL | 인증 | 설명 |
+|------|------|------|------|
+| GET | `/me/following` | 필요 | 내가 팔로우한 크리에이터 `[{ "id", "nickname", "blockCount", "followedAt" }]` (최근에 팔로우한 순, `blockCount` = 상점에 보이는 블록) |
+| PUT | `/me/following/{creatorId}` | 필요 | 팔로우 → `{ "following": true, "followerCount": 3 }`. 나 자신 400, 없는 사람 404, 500명까지. **숨긴 크리에이터를 팔로우하면 다시 보이게** |
+| DELETE | `/me/following/{creatorId}` | 필요 | 팔로우 그만두기 → `{ "following": false, "followerCount": 2 }` |
+| POST | `/me/tingles` | 필요 | **"팅글 왔어요" 표시** `{ "blockIds": [12, 30], "playlistId": 5 }` (지금 나오는 블록 1~3개, 듣던 조합은 없어도 됨) → `{ "marked": [12, 30] }` |
+| DELETE | `/me/tingles?blockIds=12,30` | 필요 | 잘못 눌렀을 때: 오늘 표시 지우기 |
+| GET | `/tingle-test` | - | **팅글 찾기 테스트**: 트리거 묶음마다 들어 볼 블록 `[{ "code": "tap", "name": "탭핑·타건", "color": "#FF8A3D", "icon": "hand-left", "block": BlockResponse }]` (묶음 순서대로) |
+| PUT | `/me/tingle-test` | 필요 | 테스트 답 저장 `{ "answers": [{ "code": "rain", "score": 2 }, …] }` (2 = 팅글 와요 · 1 = 괜찮아요 · 0 = 별로, 30개까지) → `{ "liked": ["rain", "tap"] }` |
+
+- **팔로우**: 팔로우한 크리에이터의 블록이 처음 승인되면 알림 `NEW_BLOCK`(9.0, 설정 `follow`로 끄기). 크리에이터를 **숨기면 팔로우도 그만둠**. 크리에이터 머리 `GET /creators/{id}`에 `followerCount`·`following`, 판매 화면 통계에 `followers`. 탈퇴하면 내가 한 팔로우와 나를 한 팔로우 모두 지움
+- **팅글 표시**: 한 사람·한 블록·하루(한국 날짜) 한 번만 셈(같은 날 또 눌러도 그대로 `marked`에 들어감). 내가 올린 블록·승인 안 된 블록은 조용히 빠짐(`marked`에 없음). 듣던 조합이 남의 비공개 조합이면 403. 쓰이는 곳 = 요즘 팅글 많이 오는 소리(`/blocks/trending`, 표시 3점) · 크리에이터 머리 `tingleCount` · 판매 화면 통계 `tingles`·블록마다 `tingles` · 내 취향(블록마다 최대 3일 × 1.5). 누가 눌렀는지는 보여 주지 않음(탈퇴해도 숫자로 남음)
+- **팅글 찾기 테스트**: 묶음마다 상점에 보이는 블록 하나(무료 먼저 → 많이 들은 순, 숨긴 크리에이터 빼고, 들어 볼 수 있는 것만). 웹·앱은 `block.previewUrl`을 10초쯤 들려주고 답을 받음. 저장하면 지난 답은 지우고 새로, 없는 트리거 400. 내 취향 점수(11장)에서 묶음 점수에 더함: 팅글 와요 +3 · 괜찮아요 +1 · 별로 -1.5 (별로만 있는 묶음의 블록은 추천에서 빠짐). 결과 `liked` = 팅글 와요 → 괜찮아요 순(같으면 묶음 순서). 탈퇴하면 지움
+- 결과 공유는 `/s/t?r=rain,tap` (아래 공유 링크)
+
+---
+
 ## 향후 추가 예정
 - **코인 충전(인앱결제)** → 영수증 확인 후 `CoinService.charge`, 구독, 환불
 - 유료 원본 보호 강화: S3/R2 서명된 URL
@@ -843,7 +866,7 @@ V16. 유료 블록(`price` > 0)은 **코인**으로 사요. 코인은 두 가지
 
 ---
 
-## 공유 링크 (카톡 미리보기) — 조합 · 블록 · 크리에이터
+## 공유 링크 (카톡 미리보기) — 조합 · 블록 · 크리에이터 · 팅글 찾기 결과
 
 API(`/api/v1`) 밖의 주소예요. 웹 nginx가 `/s/`를 백엔드로 넘겨요. 로그인 없이 열림.
 
@@ -855,6 +878,8 @@ API(`/api/v1`) 밖의 주소예요. 웹 nginx가 `/s/`를 백엔드로 넘겨요
 | GET | `/s/b/{blockId}/card.png` | 블록 하나를 크게 (길이 = 소리 길이, 겉면 홈 한 칸 = 1분). 승인 블록만(아니면 404) |
 | GET | `/s/c/{userId}` | **크리에이터**: 제목 `@닉네임의 ASMR 블록 · ASMR Block`, 설명 `블록 3개 · 탭핑·바스락 \| 좋아하는 트리거만 골라 쌓는 나만의 ASMR` → `/creator/{id}`. 없는 사람이면 기본 카드 |
 | GET | `/s/c/{userId}/card.png` | 그 사람이 올린 블록들을 바닥판 가운데 줄지어 (최대 3줄, 블록이 없으면 로고 블록 셋). 없는 사람 404 |
+| GET | `/s/t?r=rain,tap` | **팅글 찾기 결과**(V26): `r` = 좋아한 트리거 묶음 코드(앞에서 3개, 없는·숨긴 코드는 빠짐). 제목 `나는 빗소리, 탭핑·타건에 팅글이 와요 · ASMR Block`, 설명 `트리거마다 10초씩 들어 보고 나의 팅글을 찾아보세요` → 사람은 `/tingle-test?r=rain,tap`(친구 결과 + 나도 해 보기). 코드가 없으면 기본 카드(`팅글 찾기 테스트`) |
+| GET | `/s/t/card.png?r=rain,tap` | 좋아한 트리거 색 블록을 넓은 것부터 쌓은 탑 (없으면 로고 블록 셋) |
 
 - 사이트 주소 = 설정 `app.site.url`(공개용 `APP_SITE_URL` = `PUBLIC_URL`), 비우면 요청 주소 기준
 - 웹 듣기 화면·앱 플레이어의 **공유하기**: 휴대폰은 공유 창, 아니면 링크 복사. 담아 온 복사본이면 원래 조합 링크, 내 비공개 조합이면 "공개로 바꾸고 공유할까요?"를 먼저 물어봄

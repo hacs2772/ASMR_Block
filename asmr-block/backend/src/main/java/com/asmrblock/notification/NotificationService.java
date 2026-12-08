@@ -25,7 +25,7 @@ import java.util.Objects;
 
 /**
  * 알림함: 크리에이터에게 검수 결과(승인·돌려보냄)와 담김 소식(내 블록·조합을 담음),
- * 듣는 사람에게 요청한 소리가 올라온 소식(V23)과 환영·초대 코인(V24).
+ * 듣는 사람에게 요청한 소리가 올라온 소식(V23), 환영·초대 코인(V24), 팔로우한 크리에이터의 새 블록(V26).
  * 받는 사람이 그 종류를 꺼 두었으면 아예 만들지 않음. 담김 소식은 읽기 전까지 한 줄로 묶음. 90일 지난 알림은 매일 지움
  */
 @Slf4j
@@ -110,6 +110,20 @@ public class NotificationService {
     }
 
     /**
+     * 팔로우한 크리에이터의 블록이 처음 승인됨 (V26): 팔로워에게 한 번에.
+     * 새 블록 소식을 끈 사람·그 크리에이터를 숨긴 사람·같은 블록으로 이미 알림(요청 답변 포함)을 받은 사람은 빼고
+     */
+    @Transactional
+    public void newBlockFromFollowed(Block block) {
+        if (block.getUploaderId() == null || Boolean.FALSE.equals(block.getIsListed())) {
+            return;
+        }
+        String actor = block.getUploaderNickname() != null ? block.getUploaderNickname()
+                : userMapper.findById(block.getUploaderId()).map(User::getNickname).orElse(null);
+        notificationMapper.insertNewBlock(block.getUploaderId(), block.getId(), cut(block.getTitle(), 200), actor);
+    }
+
+    /**
      * 코인을 받음 (V24, 끌 수 없음): COIN_WELCOME 처음 조합을 만들어서 환영 · COIN_INVITED 초대받아서 · COIN_INVITE_FRIEND 내가 초대한 친구 덕분에.
      * title = 받은 코인 수(글자), actor = 초대한 사람 / 초대받은 친구
      */
@@ -132,6 +146,7 @@ public class NotificationService {
             case REVIEW -> s.isNotifyReview();
             case COLLECT -> s.isNotifyCollect();
             case REQUEST -> s.isNotifyRequest();
+            case FOLLOW -> s.isNotifyFollow();
             case COIN -> true;
         };
     }
@@ -160,7 +175,7 @@ public class NotificationService {
     @Transactional
     public NotificationSummary updateSettings(Long userId, Settings settings) {
         settings(userId); // 없는 사람이면 404
-        notificationMapper.updateSettings(userId, settings.review(), settings.collect(), settings.request());
+        notificationMapper.updateSettings(userId, settings.review(), settings.collect(), settings.request(), settings.follow());
         return summary(userId);
     }
 
@@ -169,7 +184,7 @@ public class NotificationService {
         if (s == null) {
             throw ApiException.notFound("사용자를 찾을 수 없어요.");
         }
-        return new Settings(s.isNotifyReview(), s.isNotifyCollect(), s.isNotifyRequest());
+        return new Settings(s.isNotifyReview(), s.isNotifyCollect(), s.isNotifyRequest(), s.isNotifyFollow());
     }
 
     /** 오래된 알림 정리 (매일 새벽 4시 50분, 한국 시간) */
@@ -197,12 +212,13 @@ public class NotificationService {
             case COIN_WELCOME -> "조합을 만들어서 환영 코인 " + n.getTitle() + "개를 받았어요";
             case COIN_INVITED -> (actor == null ? "초대" : actor + "의 초대") + "로 코인 " + n.getTitle() + "개를 받았어요";
             case COIN_INVITE_FRIEND -> (actor == null ? "친구" : actor) + "이 초대로 들어와서 코인 " + n.getTitle() + "개를 받았어요";
+            case NEW_BLOCK -> (actor == null ? "팔로우한 크리에이터가 새 블록을 올렸어요: " : actor + "이 새 블록을 올렸어요: ") + title;
         };
         Target target = switch (n.getType()) {
             case BLOCK_APPROVED, BLOCK_COLLECTED -> n.getBlockId() == null ? new Target("UPLOADS", null) : new Target("BLOCK", n.getBlockId());
             case BLOCK_REJECTED -> new Target("UPLOADS", n.getBlockId());
             case COMBO_COLLECTED -> n.getPlaylistId() == null ? null : new Target("COMBO", n.getPlaylistId());
-            case REQUEST_ANSWERED -> n.getBlockId() == null || n.getBlockOwnerId() == null ? null
+            case REQUEST_ANSWERED, NEW_BLOCK -> n.getBlockId() == null || n.getBlockOwnerId() == null ? null
                     : new Target("CREATOR_BLOCK", n.getBlockId(), n.getBlockOwnerId());
             case COIN_WELCOME, COIN_INVITED, COIN_INVITE_FRIEND -> new Target("COINS", null);
         };
@@ -226,6 +242,7 @@ public class NotificationService {
             case COIN_WELCOME -> "You got " + n.getTitle() + " welcome coins for making a combo";
             case COIN_INVITED -> "You got " + n.getTitle() + " coins from " + (actor == null ? "an invite" : actor + "'s invite");
             case COIN_INVITE_FRIEND -> (actor == null ? "A friend" : actor) + " joined with your invite. You got " + n.getTitle() + " coins";
+            case NEW_BLOCK -> (actor == null ? "A creator you follow posted a new block: " : actor + " posted a new block: ") + title;
         };
     }
 

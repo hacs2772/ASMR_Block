@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 팅글 (V26): 팅글 찾기 테스트 · "팅글 왔어요" 표시. 요즘 팅글 순서는 BlockMapper.findTrending, 취향은 RecommendMapper -->
+<mapper namespace="com.asmrblock.tingle.TingleMapper">
+
+    <!-- 묶음마다 블록 하나: 상점에 보이고 들어 볼 수 있는 것(무료 또는 맛보기가 있는 유료), 무료 먼저 → 많이 들은 순 -->
+    <select id="testPicks" resultType="com.asmrblock.tingle.TestPick">
+        SELECT x.group_id, x.code, x.name, x.name_en, x.color, x.icon, x.block_id
+        FROM (
+            SELECT DISTINCT ON (g.id) g.id AS group_id, g.code, g.name, g.name_en, g.color, g.icon, g.sort_order,
+                   b.id AS block_id
+            FROM sound_category g
+            JOIN sound_category c ON c.parent_id = g.id
+            JOIN block b ON b.category_id = c.id
+            WHERE g.parent_id IS NULL AND g.is_active = true
+              AND b.is_active = true AND b.status = 'APPROVED' AND b.is_listed = true
+              AND (b.price = 0 OR b.preview_key IS NOT NULL)
+              <if test="viewerId != null">
+                AND NOT EXISTS (SELECT 1 FROM user_hidden_creator hc WHERE hc.user_id = #{viewerId} AND hc.creator_id = b.uploader_id)
+              </if>
+            ORDER BY g.id, (b.price = 0) DESC, b.play_count DESC, b.id
+        ) x
+        ORDER BY x.sort_order, x.group_id
+    </select>
+
+    <select id="groupsByCodes" resultType="com.asmrblock.tingle.GroupRef">
+        SELECT id, code, sort_order FROM sound_category
+        WHERE parent_id IS NULL AND is_active = true AND code IN
+        <foreach collection="codes" item="code" open="(" separator="," close=")">#{code}</foreach>
+    </select>
+
+    <select id="groupInfos" resultType="com.asmrblock.category.SoundCategory">
+        SELECT id, code, name, name_en, color, icon FROM sound_category
+        WHERE parent_id IS NULL AND is_active = true AND code IN
+        <foreach collection="codes" item="code" open="(" separator="," close=")">#{code}</foreach>
+    </select>
+
+    <delete id="deleteTest">
+        DELETE FROM user_tingle_test WHERE user_id = #{userId}
+    </delete>
+
+    <insert id="insertTest">
+        INSERT INTO user_tingle_test (user_id, category_id, score) VALUES (#{userId}, #{categoryId}, #{score})
+    </insert>
+
+    <select id="markable" resultType="long">
+        SELECT id FROM block
+        WHERE is_active = true AND status = 'APPROVED' AND uploader_id IS DISTINCT FROM #{userId} AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <insert id="mark">
+        INSERT INTO block_tingle (user_id, block_id, day, playlist_id)
+        VALUES (#{userId}, #{blockId}, (NOW() AT TIME ZONE 'Asia/Seoul')::date, #{playlistId})
+        ON CONFLICT DO NOTHING
+    </insert>
+
+    <delete id="unmark">
+        DELETE FROM block_tingle
+        WHERE user_id = #{userId} AND day = (NOW() AT TIME ZONE 'Asia/Seoul')::date AND block_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+
+</mapper>

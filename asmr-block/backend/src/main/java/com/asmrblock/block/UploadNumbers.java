@@ -14,6 +14,8 @@ public class UploadNumbers {
     private long newCollects;
     /** 이 블록이 들어간 남의 조합 */
     private long usedInCombos;
+    /** "팅글 왔어요" 표시 수 (V26) */
+    private long tingles;
 
     public static UploadNumbers none(Long blockId) {
         UploadNumbers n = new UploadNumbers();

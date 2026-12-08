@@ -49,5 +49,5 @@ test('블록 판매 → 관리자 승인 → 알림(승인·담김), 알림 끄�
   await api(request, 'POST', `/me/blocks/${blockId}`, fan2.token);
   const summary = await api(request, 'GET', '/me/notifications/summary', creator.token);
   expect(summary.unread).toBe(0);
-  expect(summary.settings).toEqual({ review: true, collect: false, request: true });
+  expect(summary.settings).toEqual({ review: true, collect: false, request: true, follow: true });
 });
