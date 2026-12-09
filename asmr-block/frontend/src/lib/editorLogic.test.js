@@ -1,6 +1,6 @@
 import {
   autoTitle, brickWidth, compressRuns, cycleLength, findFreeStart, insertIndexAtX, itemsFromDetail, mainLayout,
-  MIN_BRICK_WIDTH, PX_PER_SECOND, snapMixStart, tiltFor, toSaveRequest, xAtTime,
+  MIN_BRICK_WIDTH, previewAt, PX_PER_SECOND, snapMixStart, soundBadge, tiltFor, toSaveRequest, xAtTime,
 } from './editorLogic';
 
 const block = (id, duration, title = `블록${id}`) => ({ id, duration, title, fileUrl: null, category: null, owned: true });
@@ -90,5 +90,39 @@ describe('움직임', () => {
     expect(tiltFor(3)).toBeGreaterThan(0);
     expect(tiltFor(-300)).toBe(-9);
     expect(tiltFor(0)).toBe(0);
+  });
+});
+
+describe('블록마다 소리 위치·크기 (V29, 앱 editor.test.ts와 같은 답)', () => {
+  it('위치·크기가 다르면 같은 블록이어도 반복으로 묶지 않음, 기본값이면 칸을 안 붙임', () => {
+    const b = block(1, 60);
+    expect(compressRuns([
+      { key: 'a', block: b }, { key: 'b', block: b, pan: 0, volume: 100 }, { key: 'c', block: b, pan: -100 }, { key: 'd', block: b, pan: -100 },
+      { key: 'e', block: b, volume: 70 },
+    ])).toEqual([
+      { blockId: 1, repeat: 2 }, { blockId: 1, repeat: 2, pan: -100 }, { blockId: 1, repeat: 1, volume: 70 },
+    ]);
+  });
+  it('블록 위 표시', () => {
+    expect(soundBadge({})).toBeNull();
+    expect(soundBadge({ pan: -100 })).toBe('L');
+    expect(soundBadge({ pan: 100, volume: 70 })).toBe('R 70%');
+    expect(soundBadge({ volume: 130 })).toBe('130%');
+  });
+  it('불러오기·저장·편집 중 듣기 크기', () => {
+    const { mix: x } = itemsFromDetail({
+      main: { items: [] },
+      mix: { items: [{ blockId: 2, title: 't', duration: 100, repeat: 2, startSeconds: 0, pan: 100, volume: 40 }] },
+    });
+    expect(x.map((i) => [i.start, i.pan, i.volume])).toEqual([[0, 100, 40], [100, 100, 40]]);
+    const state = {
+      title: 'x', isPublic: false, listenMinutes: 0,
+      main: { volume: 1, items: [{ key: 'a', block: block(5, 60), pan: -100, volume: 130 }, { key: 'b', block: block(5, 60), pan: -100, volume: 130 }] },
+      mix: { enabled: true, volume: 0.5, items: x },
+    };
+    expect(toSaveRequest(state).main.items).toEqual([{ blockId: 5, repeat: 2, pan: -100, volume: 130 }]);
+    expect(toSaveRequest(state).mix.items[0]).toEqual({ blockId: 2, repeat: 1, startSeconds: 0, pan: 100, volume: 40 });
+    expect(previewAt(state, 10).main.volume).toBe(130);
+    expect(previewAt(state, 10).mix.volume).toBe(40);
   });
 });

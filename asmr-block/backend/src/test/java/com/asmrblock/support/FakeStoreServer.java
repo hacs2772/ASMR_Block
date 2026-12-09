@@ -1,0 +1,203 @@
+package com.asmrblock.support;
+
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.PublicKey;
+import java.security.Signature;
+import java.security.spec.ECGenParameterSpec;
+import java.util.Base64;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * 테스트용 가짜 스토어 서버 하나로 구글 플레이 + 애플 App Store 둘 다 흉내냄.
+ * <ul>
+ *   <li>POST /google/token: 서비스 계정 JWT(RS256) 서명을 진짜로 확인하고 접근 토큰을 줌</li>
+ *   <li>GET /google/androidpublisher/v3/applications/{pkg}/purchases/products/{id}/tokens/{token}: googlePurchases에 넣은 결제</li>
+ *   <li>GET /apple/inApps/v1/transactions/{id} · /apple-sandbox/…: ES256 토큰 서명·aud·bid를 확인하고 appleTransactions에 넣은 거래</li>
+ * </ul>
+ * 키는 만들 때 새로 만들어 임시 파일로 (googleKeyFile · appleKeyFile)
+ */
+public final class FakeStoreServer implements AutoCloseable {
+
+    public static final String PACKAGE = "com.asmrblock.app";
+    public static final String ACCESS_TOKEN = "ya29.fake-access";
+
+    private final HttpServer server;
+    private final KeyPair google;
+    private final KeyPair apple;
+    private final Path googleKeyFile;
+    private final Path appleKeyFile;
+    /** 결제 토큰 → 구글이 돌려줄 JSON */
+    public final Map<String, String> googlePurchases = new ConcurrentHashMap<>();
+    /** 거래 번호 → 애플 거래 내용(JSON), sandbox면 샌드박스에만 */
+    public final Map<String, String> appleTransactions = new ConcurrentHashMap<>();
+    public final Map<String, String> appleSandboxTransactions = new ConcurrentHashMap<>();
+    public final AtomicInteger tokenRequests = new AtomicInteger();
+
+    public FakeStoreServer() throws Exception {
+        KeyPairGenerator rsa = KeyPairGenerator.getInstance("RSA");
+        rsa.initialize(2048);
+        google = rsa.generateKeyPair();
+        KeyPairGenerator ec = KeyPairGenerator.getInstance("EC");
+        ec.initialize(new ECGenParameterSpec("secp256r1"));
+        apple = ec.generateKeyPair();
+
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", this::handle);
+        server.setExecutor(Executors.newFixedThreadPool(2, r -> {
+            Thread t = new Thread(r, "fake-store");
+            t.setDaemon(true);
+            return t;
+        }));
+        server.start();
+
+        googleKeyFile = Files.createTempFile("google-sa", ".json");
+        Files.writeString(googleKeyFile, """
+                {"type":"service_account","client_email":"iap@fake.iam.gserviceaccount.com","private_key":"%s","token_uri":"%s"}
+                """.formatted(pem(google.getPrivate().getEncoded()).replace("\n", "\\n"), tokenUrl()));
+        appleKeyFile = Files.createTempFile("apple-key", ".p8");
+        Files.writeString(appleKeyFile, pem(apple.getPrivate().getEncoded()));
+    }
+
+    private static String pem(byte[] der) {
+        return "-----BEGIN PRIVATE KEY-----\n" + Base64.getMimeEncoder(64, "\n".getBytes()).encodeToString(der) + "\n-----END PRIVATE KEY-----\n";
+    }
+
+    public String base() {
+        return "http://127.0.0.1:" + server.getAddress().getPort();
+    }
+
+    public String tokenUrl() {
+        return base() + "/google/token";
+    }
+
+    public String googleApi() {
+        return base() + "/google";
+    }
+
+    public String appleApi() {
+        return base() + "/apple";
+    }
+
+    public String appleSandboxApi() {
+        return base() + "/apple-sandbox";
+    }
+
+    public Path googleKeyFile() {
+        return googleKeyFile;
+    }
+
+    public Path appleKeyFile() {
+        return appleKeyFile;
+    }
+
+    /** 애플 응답 모양: signedTransactionInfo = JWS (서명 부분은 가짜) */
+    private static String signed(String json) {
+        Base64.Encoder url = Base64.getUrlEncoder().withoutPadding();
+        return url.encodeToString("{\"alg\":\"ES256\",\"x5c\":[]}".getBytes(StandardCharsets.UTF_8)) + "."
+                + url.encodeToString(json.getBytes(StandardCharsets.UTF_8)) + ".c2ln";
+    }
+
+    private void handle(HttpExchange ex) throws IOException {
+        try (ex) {
+            String path = ex.getRequestURI().getRawPath();
+            if (path.equals("/google/token") && "POST".equals(ex.getRequestMethod())) {
+                tokenRequests.incrementAndGet();
+                String form = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+                String assertion = URLDecoder.decode(form.replaceAll(".*assertion=([^&]*).*", "$1"), StandardCharsets.UTF_8);
+                if (!form.contains("grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer")
+                        || !verify(assertion, google.getPublic(), "SHA256withRSA")
+                        || !claims(assertion).contains("\"scope\":\"https://www.googleapis.com/auth/androidpublisher\"")) {
+                    reply(ex, 401, "{\"error\":\"invalid_grant\"}");
+                    return;
+                }
+                reply(ex, 200, "{\"access_token\":\"" + ACCESS_TOKEN + "\",\"expires_in\":3599,\"token_type\":\"Bearer\"}");
+                return;
+            }
+            String auth = ex.getRequestHeaders().getFirst("Authorization");
+            String prefix = "/google/androidpublisher/v3/applications/" + PACKAGE + "/purchases/products/";
+            if (path.startsWith(prefix)) {
+                if (!("Bearer " + ACCESS_TOKEN).equals(auth)) {
+                    reply(ex, 401, "{}");
+                    return;
+                }
+                String[] rest = path.substring(prefix.length()).split("/");
+                String token = URLDecoder.decode(rest[rest.length - 1], StandardCharsets.UTF_8);
+                String purchase = googlePurchases.get(token);
+                if (purchase == null) {
+                    reply(ex, 404, "{\"error\":{\"code\":404}}");
+                } else if (purchase.equals("BOOM")) {
+                    reply(ex, 500, "{}");
+                } else {
+                    reply(ex, 200, purchase);
+                }
+                return;
+            }
+            boolean sandbox = path.startsWith("/apple-sandbox/inApps/v1/transactions/");
+            if (sandbox || path.startsWith("/apple/inApps/v1/transactions/")) {
+                String jwt = auth == null ? "" : auth.replace("Bearer ", "");
+                String claims = claims(jwt);
+                if (!verify(jwt, apple.getPublic(), "SHA256withECDSAinP1363Format")
+                        || !claims.contains("\"aud\":\"appstoreconnect-v1\"") || !claims.contains("\"bid\":\"" + PACKAGE + "\"")) {
+                    reply(ex, 401, "{}");
+                    return;
+                }
+                String id = path.substring(path.lastIndexOf('/') + 1);
+                String info = (sandbox ? appleSandboxTransactions : appleTransactions).get(id);
+                if (info == null) {
+                    reply(ex, 404, "{\"errorCode\":4040010}");
+                } else {
+                    reply(ex, 200, "{\"signedTransactionInfo\":\"" + signed(info) + "\"}");
+                }
+                return;
+            }
+            reply(ex, 404, "{}");
+        }
+    }
+
+    private static String claims(String jwt) {
+        String[] parts = jwt.split("\\.");
+        if (parts.length != 3) return "";
+        return new String(Base64.getUrlDecoder().decode(parts[1]), StandardCharsets.UTF_8);
+    }
+
+    private static boolean verify(String jwt, PublicKey key, String algorithm) {
+        try {
+            String[] parts = jwt.split("\\.");
+            if (parts.length != 3) return false;
+            Signature s = Signature.getInstance(algorithm);
+            s.initVerify(key);
+            s.update((parts[0] + "." + parts[1]).getBytes(StandardCharsets.US_ASCII));
+            return s.verify(Base64.getUrlDecoder().decode(parts[2]));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static void reply(HttpExchange ex, int status, String body) throws IOException {
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        ex.getResponseHeaders().set("Content-Type", "application/json");
+        ex.sendResponseHeaders(status, bytes.length);
+        try (OutputStream out = ex.getResponseBody()) {
+            out.write(bytes);
+        }
+    }
+
+    @Override
+    public void close() {
+        server.stop(0);
+    }
+}

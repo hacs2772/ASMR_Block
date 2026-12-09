@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import React, { useEffect, useMemo, useState } from 'react';
 import { IoPlay, IoStop } from 'react-icons/io5';
-import { brickWidth, cycleLength, mixEnd, PX_PER_MINUTE, PX_PER_SECOND, SNAP_SECONDS, xAtTime } from '../../lib/editorLogic';
+import { brickWidth, cycleLength, mixEnd, PX_PER_MINUTE, PX_PER_SECOND, SNAP_SECONDS, xAtTime, soundBadge } from '../../lib/editorLogic';
 import { colorOf, formatDuration, iconOf } from '../../lib/blocks';
 import useEditorStore from '../../store/editorStore';
 import Brick from '../brand/Brick';
@@ -162,6 +162,7 @@ function BoardBrick({ row, item, left, top = 0, width, height, hole, z, enter })
     onClick: () => select(selected ? null : { row, key: item.key }),
   });
   const label = width >= 76 ? formatDuration(item.block.duration) : null;
+  const badge = soundBadge(item);
 
   return (
     <div {...handlers} className={`slide absolute cursor-grab touch-pan-x select-none ${enter ? 'drop-in' : ''}`}
@@ -171,6 +172,10 @@ function BoardBrick({ row, item, left, top = 0, width, height, hole, z, enter })
         <Brick color={colorOf(item.block.category)} width={width} height={height} icon={iconOf(item.block.category)} label={label}
           minutes={item.block.duration / 60} selected={selected} dim={!item.block.owned} design={item.block.design} />
       </div>
+      {badge && (
+        <span className="pointer-events-none absolute -top-2 right-1 z-[2] whitespace-nowrap rounded border border-line bg-night px-1 text-[10px] font-extrabold leading-[14px] text-ink tabular-nums"
+          aria-label={t('blockSound.badgeA11y', { badge })} data-testid="sound-badge">{badge}</span>
+      )}
       {selected && row === 'mix' && <Bubble text={`${formatDuration(item.start)} ~ ${formatDuration(item.start + item.block.duration)}`} />}
     </div>
   );

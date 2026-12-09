@@ -1151,5 +1151,67 @@
     "blocks_other": "{{count}} blocks",
     "unfollow": "Unfollow",
     "unfollowA11y": "Unfollow @{{name}}"
+  },
+  "crash": {
+    "title": "Something went wrong",
+    "body": "Trying again usually fixes it. We've been told about the problem automatically.",
+    "retry": "Try again",
+    "home": "Home"
+  },
+  "cprofile": {
+    "title": "Creator profile",
+    "hint": "Shown on your creator page. If you don't sell blocks, you can leave it empty.",
+    "changePhoto": "Change photo",
+    "removePhoto": "Remove photo",
+    "photoDone": "Photo updated",
+    "photoRemoved": "Photo removed",
+    "bio": "One-line intro",
+    "bioPlaceholder": "e.g. I record by the window on rainy nights",
+    "links": "Links (up to 3)",
+    "linkPlaceholder": "youtube.com/@yourchannel",
+    "save": "Save profile",
+    "saved": "Profile saved",
+    "view": "View my creator page",
+    "edit": "Edit profile",
+    "linksA11y": "Links from {{nickname}}",
+    "avatarAlt": "{{nickname}}'s profile photo"
+  },
+  "blockSound": {
+    "button": "Sound",
+    "position": "Where",
+    "left": "Left ear",
+    "center": "Both",
+    "right": "Right ear",
+    "size": "Volume",
+    "v40": "Very soft",
+    "v70": "Soft",
+    "v100": "Normal",
+    "v130": "Loud",
+    "note": "Left and right play in the finished mix after you save. Try earphones.",
+    "badgeA11y": "Position and volume: {{badge}}"
+  },
+  "push": {
+    "title": "Also on my phone",
+    "hint": "Get quiet phone notifications for new updates. No sound or vibration.",
+    "unsupported": "Available in the installed app.",
+    "channel": "Updates",
+    "deniedTitle": "Notifications are off",
+    "deniedBody": "Allow notifications for ASMR Block in your phone settings to turn this on.",
+    "openSettings": "Open settings",
+    "failed": "Couldn't turn on phone notifications. Please try again later."
+  },
+  "charge": {
+    "title": "Top up coins",
+    "buy": "Buy",
+    "doneTitle": "Coins added",
+    "done": "{{count}} coins were added.",
+    "already": "This purchase was already added. Check My coins.",
+    "pendingTitle": "Waiting for payment",
+    "pending": "Coins will be added once the payment goes through. Open My coins again to check.",
+    "failed": "Couldn't add coins",
+    "failedBody": "If you were charged, the coins will be added the next time you open My coins. If they never arrive, the store refunds the payment automatically.",
+    "noteAndroid": "Payment goes through Google Play. Coins you buy are used for paid blocks.",
+    "noteIos": "Payment goes through the App Store. Coins you buy are used for paid blocks.",
+    "open": "You can top up on the coin history screen."
   }
 }

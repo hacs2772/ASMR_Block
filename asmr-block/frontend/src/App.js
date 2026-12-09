@@ -10,6 +10,7 @@ import { FeedbackFab, FeedbackModal } from './components/common/Feedback';
 import { ReportModal } from './components/common/Report';
 import { BuyModal } from './components/coin/BuyModal';
 import { InstallModal, listenInstallPrompt } from './components/common/Install';
+import ErrorBoundary from './components/common/ErrorBoundary';
 import Footer from './components/common/Footer';
 import { GuideModal } from './components/guide/GuideModal';
 import Header from './components/common/Header';
@@ -32,6 +33,7 @@ import TingleTestPage from './pages/TingleTestPage';
 import InvitePage from './pages/InvitePage';
 import InviteRedeemer from './components/common/InviteRedeemer';
 import useAuthStore from './store/authStore';
+import { installErrorReporting } from './lib/errorReport';
 
 /** 화면을 옮기면 맨 위부터 (#내용으로 가는 링크는 그대로) */
 function ScrollToTop() {
@@ -54,10 +56,15 @@ const KEEP_ON_LANG_CHANGE = /^\/(create|listen|sell|admin|tingle-test)(\/|$)/;
 function LangKeyed({ children }) {
   const { i18n } = useTranslation();
   const { pathname } = useLocation();
-  return <React.Fragment key={KEEP_ON_LANG_CHANGE.test(pathname) ? 'keep' : i18n.language}>{children}</React.Fragment>;
+  return (
+    <ErrorBoundary resetKey={pathname}>
+      <React.Fragment key={KEEP_ON_LANG_CHANGE.test(pathname) ? 'keep' : i18n.language}>{children}</React.Fragment>
+    </ErrorBoundary>
+  );
 }
 
 listenInstallPrompt();
+installErrorReporting();
 
 function App() {
   const fetchMe = useAuthStore((s) => s.fetchMe);

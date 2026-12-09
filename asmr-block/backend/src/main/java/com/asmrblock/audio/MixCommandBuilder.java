@@ -10,7 +10,7 @@ import java.util.Locale;
  * MixPlan → ffmpeg 인자 목록 (실행은 FfmpegRunner).
  *
  * 처리 순서
- *  1. 모든 입력을 44.1kHz 스테레오로 맞춤
+ *  1. 모든 입력을 44.1kHz 스테레오로 맞춤 + 블록마다 크기(volume)·소리 위치(pan) (V29, 기본값이면 필터를 넣지 않음)
  *  2. 메인 트랙: 조각(블록 x 반복)을 크로스페이드로 끊김 없이 이어 붙임
  *  3. 믹스 트랙: 조각마다 앞뒤 페이드를 주고 지정한 시각으로 밀어서(adelay) 겹칠 준비 → 사이사이는 빈칸(무음)
  *  4. 트랙별 볼륨 → 겹치기(amix)
@@ -78,12 +78,38 @@ public final class MixCommandBuilder {
     static List<Track> expand(List<MixPlan.Clip> clips) {
         List<Track> tracks = new ArrayList<>();
         for (MixPlan.Clip clip : clips) {
-            tracks.addAll(Collections.nCopies(clip.repeat(), new Track(clip.file(), clip.durationSeconds())));
+            tracks.addAll(Collections.nCopies(clip.repeat(), new Track(clip.file(), clip.durationSeconds(), clip.pan(), clip.volume())));
         }
         return tracks;
     }
 
-    record Track(Path file, int durationSeconds) {
+    record Track(Path file, int durationSeconds, int pan, int volume) {
+
+        Track(Path file, int durationSeconds) {
+            this(file, durationSeconds, 0, 100);
+        }
+    }
+
+    /**
+     * 블록 하나의 크기·위치 필터 (앞에 붙일 ",..." 문자열, 기본값이면 빈 문자열).
+     * 위치는 왼쪽으로 k(0~1)만큼: 왼쪽 = 왼쪽×(1-0.29k) + 오른쪽×0.71k, 오른쪽 = 오른쪽×(1-k).
+     * 끝까지 보내면 두 채널을 -3dB로 합쳐 한쪽 귀로만 (스테레오 녹음의 반대쪽 소리도 잃지 않음)
+     */
+    static String shapeFilter(int pan, int volume) {
+        StringBuilder sb = new StringBuilder();
+        if (volume != 100) {
+            sb.append(",volume=").append(num(volume / 100.0));
+        }
+        if (pan != 0) {
+            double k = Math.abs(pan) / 100.0;
+            String same = num(1 - 0.29 * k);
+            String cross = num(0.71 * k);
+            String away = num(1 - k);
+            sb.append(pan < 0
+                    ? ",pan=stereo|c0=%s*c0+%s*c1|c1=%s*c1".formatted(same, cross, away)
+                    : ",pan=stereo|c0=%s*c0|c1=%s*c1+%s*c0".formatted(away, same, cross));
+        }
+        return sb.toString();
     }
 
     /** 블록이 아주 짧으면 크로스페이드를 줄임 (블록 길이의 1/3 이하) */
@@ -117,8 +143,8 @@ public final class MixCommandBuilder {
                 int index = inputCount++;
                 inputArgs.addAll(List.of("-i", track.file().toString()));
                 String label = prefix + "in" + index;
-                filters.add("[%d:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo[%s]"
-                        .formatted(index, label));
+                filters.add("[%d:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo%s[%s]"
+                        .formatted(index, shapeFilter(track.pan(), track.volume()), label));
                 labels.add(label);
                 length += track.durationSeconds();
             }

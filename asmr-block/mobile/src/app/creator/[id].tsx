@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, Image, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { catalogApi, followApi, hiddenApi } from '@/api/endpoints';
 import type { Block, Creator } from '@/api/types';
@@ -21,6 +21,7 @@ import { categoryFallbackColor, colors, space, fonts } from '@/theme';
 import { useTranslation } from 'react-i18next';
 import { categoryName } from '@/lib/labels';
 import { SimilarBlocks } from '@/components/SimilarBlocks';
+import { CreatorLinks } from '@/components/CreatorLinks';
 
 const PAGE = 24;
 /** 이름 = 사전 creator.sort.{key} */
@@ -137,7 +138,15 @@ export default function CreatorScreen() {
                   icon={b ? iconOf(b.category) : null} title="" />
               ))}
             </View>
-            <Text style={styles.name} numberOfLines={1} testID="creator-name">@{c.nickname}</Text>
+            <View style={styles.nameRow}>
+              {c.avatarUrl ? (
+                <Image source={{ uri: c.avatarUrl }} style={styles.avatar} accessibilityLabel={t('cprofile.avatarAlt', { nickname: c.nickname })}
+                  testID="creator-avatar" />
+              ) : null}
+              <Text style={[styles.name, { flex: 1 }]} numberOfLines={1} testID="creator-name">@{c.nickname}</Text>
+            </View>
+            {c.bio ? <Text style={styles.bio} testID="creator-bio">{c.bio}</Text> : null}
+            <CreatorLinks links={c.links} nickname={c.nickname} />
             <Text style={styles.stats} testID="creator-stats">{t('creator.stats', { blocks: c.blockCount, collectors: c.collectorCount, plays: c.playCount })}</Text>
             <Text style={styles.stats} testID="creator-follow-stats">{t('creator.more', { followers: c.followerCount ?? 0, tingles: c.tingleCount ?? 0 })}</Text>
             {c.triggers.length > 0 ? (
@@ -145,7 +154,13 @@ export default function CreatorScreen() {
                 {c.triggers.map((name, i) => <View key={name} style={styles.trigger}><Text style={styles.triggerText}>{categoryName(c.triggerCodes?.[i], name)}</Text></View>)}
               </View>
             ) : null}
-            {mine ? <Button title={t('creator.upload')} icon="cloud-upload-outline" variant="secondary" onPress={() => router.navigate('/upload')} style={{ marginTop: space.xs }} /> : null}
+            {mine ? (
+              <View style={styles.actions}>
+                <Button title={t('creator.upload')} icon="cloud-upload-outline" variant="secondary" onPress={() => router.navigate('/upload')} />
+                <Button title={t('cprofile.edit')} icon="create-outline" variant="ghost" compact onPress={() => router.push('/profile')}
+                  testID="creator-edit-profile" />
+              </View>
+            ) : null}
             {!mine && !c.hidden ? (
               <View style={styles.actions}>
                 <Button title={c.following ? t('follow.following') : t('follow.follow')} icon={c.following ? 'checkmark' : 'person-add-outline'}
@@ -202,6 +217,9 @@ const styles = StyleSheet.create({
   deco: { flexDirection: 'row', marginBottom: space.sm },
   eyebrow: { color: colors.primaryText, fontSize: 12, fontWeight: '700' },
   name: { color: colors.text, fontSize: 26, fontFamily: fonts.display },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  avatar: { width: 52, height: 52, borderRadius: 26, borderWidth: 2, borderColor: colors.border },
+  bio: { color: colors.text, fontSize: 14, lineHeight: 20 },
   stats: { color: colors.muted, fontSize: 13 },
   triggers: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   trigger: { borderWidth: 1, borderColor: colors.border, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },

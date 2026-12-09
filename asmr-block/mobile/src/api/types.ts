@@ -60,6 +60,10 @@ export type User = {
   language: string;
   role: 'USER' | 'ADMIN';
   createdAt: string;
+  /** 크리에이터 소개 (V28): 한 줄 소개 · 링크(3개까지) · 프로필 사진 주소 */
+  bio?: string | null;
+  links?: string[];
+  avatarUrl?: string | null;
 };
 
 export type LoginResponse = { accessToken: string; refreshToken: string; user: User };
@@ -139,6 +143,10 @@ export type Creator = {
   followerCount?: number;
   following?: boolean;
   tingleCount?: number;
+  /** 크리에이터 소개 (V28) */
+  bio?: string | null;
+  links?: string[];
+  avatarUrl?: string | null;
 };
 
 /** 팔로우한 크리에이터 (내 정보) · 팔로우 결과 (V26) */
@@ -169,6 +177,9 @@ export type TrackItem = {
   duration: number;
   repeat: number;
   startSeconds: number | null;
+  /** 소리 위치(-100~100)·크기(%) (V29) */
+  pan?: number;
+  volume?: number;
   totalDuration: number;
   playable: boolean;
   category: Category | null;
@@ -220,6 +231,15 @@ export type TonightResult = {
 
 /** 내 코인 (V16): balance = 쓸 수 있는 전부, paid = 충전한 코인, bonus = 받은 코인(먼저 씀) */
 export type Wallet = { balance: number; paid: number; bonus: number };
+
+/** 코인 충전 상품 (인앱결제). enabled=false면 충전 버튼을 숨김, android·ios = 그 스토어가 준비됐는지 */
+export type CoinPacks = { enabled: boolean; android: boolean; ios: boolean; packs: { productId: string; coins: number }[] };
+
+/** 충전 요청: 안드로이드 = purchaseToken, 아이폰 = transactionId */
+export type ChargeBody = { platform: 'android' | 'ios'; productId: string; purchaseToken?: string; transactionId?: string };
+
+/** coins = 이번에 들어간 코인 (이미 충전된 결제면 0) */
+export type ChargeResult = { coins: number; duplicate: boolean; wallet: Wallet };
 
 /** 코인 내역 한 줄 (amount: + 늘어남 / - 줄어듦) */
 export type CoinTransaction = {
@@ -360,7 +380,8 @@ export type UploadEditRequest = {
   tagIds?: number[];
 };
 
-export type ItemRequest = { blockId: number; repeat: number; startSeconds?: number };
+/** pan: 소리 위치 -100 왼쪽 ~ 0 가운데 ~ 100 오른쪽, volume: 이 블록만의 크기 10~150% (V29, 생략하면 0·100) */
+export type ItemRequest = { blockId: number; repeat: number; startSeconds?: number; pan?: number; volume?: number };
 export type TrackRequest = { volume: number; items: ItemRequest[] };
 export type PlaylistSaveRequest = {
   title: string;

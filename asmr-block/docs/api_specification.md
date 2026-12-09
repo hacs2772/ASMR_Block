@@ -140,20 +140,25 @@
 | GET | `/users/me` | 필요 | 내 정보 |
 | PUT | `/users/me` | 필요 | 내 정보 수정 (보낸 값만 변경) |
 | DELETE | `/users/me` | 필요 | **회원 탈퇴** - 내 플레이리스트 삭제, 토큰 폐기, 개인정보 익명화 |
+| POST | `/users/me/avatar` | 필요 | **프로필 사진 올리기** (V28, multipart `file`, 10MB까지, jpg·png·webp 등) → 가운데 정사각형 256px jpg로 바꿔 저장, 예전 사진은 지움 → UserResponse. 한 사람 1시간 20번 |
+| DELETE | `/users/me/avatar` | 필요 | 프로필 사진 지우기 → UserResponse |
 
 **UserResponse**
 ```json
 { "id": 1, "email": "user@example.com", "nickname": "음악좋아", "profileImage": null,
-  "language": "ko", "role": "USER", "createdAt": "2026-11-13T10:00:00" }
+  "language": "ko", "role": "USER", "createdAt": "2026-11-13T10:00:00",
+  "bio": "빗소리만 녹음해요", "links": ["https://youtube.com/@me"], "avatarUrl": "http://…/files/avatars/1-ab12cd34.jpg" }
 ```
 
 **수정 요청** (모두 선택)
 ```json
-{ "nickname": "새닉네임", "profileImage": "https://...", "language": "en" }
+{ "nickname": "새닉네임", "profileImage": "https://...", "language": "en",
+  "bio": "빗소리만 녹음해요", "links": ["youtube.com/@me", "https://instagram.com/me"] }
 ```
 - `language`: `ko` | `en` | `ja` | `zh`
 - `nickname`: 가입과 같은 규칙 (다듬고, 보이지 않는 글자·운영진 사칭은 400)
 - `profileImage`: `http(s)://` 주소만 (`javascript:`·`data:` 등은 400), 빈 문자열이면 지움
+- **크리에이터 소개 꾸미기 (V28)**: `bio` 한 줄 소개 100자까지(줄바꿈·여러 칸은 한 칸, 보이지 않는 글자·링크 같은 글은 400, 빈 문자열이면 지움) · `links` 링크 3개까지(http(s)만, `youtube.com/@me`처럼 앞을 빼면 `https://`를 붙임, 겹치면 하나, 빈 목록이면 지움). 크리에이터 머리 `GET /creators/{id}`에 `bio`·`links`·`avatarUrl`
 
 ---
 
@@ -419,6 +424,9 @@
 
 **Error:** 400 (빈 트랙, 승인 안 된 블록, **내 블록함에 없는 블록**, 반복 범위, 믹스 겹침/시작 시간 없음, 10시간 초과, 재생 시간 범위)
 
+
+- **블록마다 소리 위치·크기 (V29)**: 줄 안의 블록마다 `pan`(-100 왼쪽 귀 ~ 0 양쪽 ~ 100 오른쪽 귀, 기본 0)·`volume`(10~150 %, 기본 100)을 넣을 수 있음 (화면은 왼쪽·양쪽·오른쪽 / 40·70·100·130). 상세 응답 블록에도 `pan`·`volume`. 완성본은 블록마다 `volume=`·`pan=stereo` 필터로 섞음. 둘 다 기본값이면 예전과 같은 구성 해시라 예전 완성본을 그대로 씀 (`MIX_VERSION`을 올리지 않음). 범위를 벗어나면 400
+
 ### 7.2 상세 응답 (PlaylistDetailResponse)
 ```json
 {
@@ -616,6 +624,27 @@
 - 담김 소식은 **읽기 전까지 한 줄로 묶음**: `"@닉네임님 외 2명이 ‘원목 탭핑’ 블록을 담았어요"`
 - `at` = 마지막으로 바뀐 때, UTC(`…Z`). 90일 지난 알림은 매일 새벽 지움
 
+### 9.0.1 휴대폰 알림 (서버 푸시) - V30, 로그인 필요
+
+| Method | URL | 설명 |
+|------|------|------|
+| PUT | `/me/push-token` | 이 휴대폰 등록 `{ "token": "ExponentPushToken[…]", "platform": "android" }` → `"휴대폰 알림을 켰어요."`. 같은 토큰을 다른 계정이 올리면 그 계정으로 옮김, 한 사람 10대까지(오래된 것부터 지움) |
+| DELETE | `/me/push-token?token=` | 이 휴대폰 해제 (앱이 스위치를 끌 때·로그아웃 전에) → `"휴대폰 알림을 껐어요."` |
+
+- 앱 알림 화면 "휴대폰으로도 받기"를 켜면 Expo 푸시 토큰을 올림 (설치용 앱만, 웹은 없음)
+- 서버가 15초마다(`app.push.interval`) 아직 안 보낸 알림(`notification.pushed_at IS NULL`)을 잡아 Expo 푸시 서버로 보냄: 제목 "ASMR Block", 내용 = 알림함 문장(받는 사람 언어), **소리 없이**(안드로이드 채널 `alerts`), `data = { kind: "notification", notificationId, type, target }` → 누르면 알림함 목록을 누른 것과 같은 화면 + 읽음 표시. 묶인 담김 소식은 처음 한 번만, 30분 넘게 밀린 알림은 보내지 않음
+- 기기에서 앱을 지웠으면(DeviceNotRegistered) 그 토큰을 지움. 탈퇴하면 다 지움. 설정 `app.push.enabled`·`url`·`access-token`(`EXPO_ACCESS_TOKEN`, 선택)
+
+### 9.0.2 웹·앱 오류 기록 - V27
+
+| Method | URL | 인증 | 설명 |
+|------|------|------|------|
+| POST | `/client-errors` | - | 웹·앱이 화면에서 난 오류를 보냄 `{ "client": "web", "kind": "render", "message": "…", "stack": "…", "page": "/listen/5", "appVersion": "1.0.0", "platform": "web" }` (`kind` = error·promise·render·native). 같은 오류(웹·앱 · 종류 · 메시지)는 한 줄로 묶어 `hits`만 늘림, 긴 글은 잘라서 저장, 접속 주소마다 10분에 30번 |
+| GET | `/admin/client-errors?resolved=false&page=` | ADMIN | 관리자 **오류** 탭: 최근에 난 순 (`who` = 마지막으로 겪은 사람 닉네임) |
+| PATCH | `/admin/client-errors/{id}` | ADMIN | 해결 표시 `{ "resolved": true }` (다시 나면 저절로 안 해결로) |
+
+- 30일 동안 다시 안 난 오류는 매일 새벽 지움. 보내는 곳 = 웹 `lib/errorReport.js`(+ `components/common/ErrorBoundary.jsx`) · 앱 `lib/errorReport.ts`(+ `_layout.tsx` ErrorBoundary), 로그인했으면 누가 겪었는지(`last_user_id`)도
+
 ### 9.6 크리에이터 숨기기 (사용자 차단) - V20, 로그인 필요
 
 애플·구글 심사의 "사용자 콘텐츠 앱은 다른 사용자를 차단할 수 있어야 함"에 맞춘 기능. 숨긴 사람의 블록·공개 조합은 **나에게만** 목록에서 빠져요.
@@ -692,7 +721,17 @@ V16. 유료 블록(`price` > 0)은 **코인**으로 사요. 코인은 두 가지
 ```
 - `bonusSoldCoins`: 받은 코인으로 팔린 몫(정산 안 됨), `earnedCoins` = 내 몫 합계 = `pendingCoins`(정산 대기) + `settledCoins`(정산 받음), `pendingKrw` = 대기 × `krwPerCoin`(설정 `app.coins.krw-per-coin`)
 
-**충전** (아직 화면 없음): 스토어 결제 영수증을 확인한 뒤 서버가 `CoinService.charge(userId, coins, 영수증 번호)`를 부르면 충전 코인이 늘어남. 같은 영수증 번호(`external_id`)는 한 번만
+**충전 (인앱결제, 기본은 닫혀 있음 `app.iap.enabled=false`)** — 사용자 안내 `docs/iap_guide.md`
+
+| Method | URL | 인증 | 설명 |
+|------|------|------|------|
+| GET | `/coins/packs` | - | 충전 상품 `{ "enabled": true, "android": true, "ios": false, "packs": [{ "productId": "coins_100", "coins": 100 }] }` (닫혀 있으면 `enabled: false`·빈 목록 → 앱은 충전 버튼을 숨김, `android`·`ios` = 그 스토어 확인 키가 들어 있는지) |
+| POST | `/me/coins/charge` | 필요 | 스토어 결제를 서버가 확인하고 충전 `{ "platform": "android", "productId": "coins_100", "purchaseToken": "…" }` (아이폰은 `"transactionId": "2000000…"`) → `{ "coins": 100, "duplicate": false, "wallet": {...} }` |
+
+- 안드로이드: 서비스 계정 키로 Google Play Developer API `purchases.products.get` → `purchaseState` 0(결제 완료)만, 영수증 번호 = `google:주문번호`. 아이폰: 앱 내 구입 키(.p8)로 App Store Server API `GET /inApps/v1/transactions/{id}` (없으면 샌드박스) → 번들 id·상품 id가 맞고 환불 안 된 것만, 영수증 번호 = `apple:거래번호`
+- 같은 결제를 다시 보내면 코인은 그대로 `duplicate: true` `"이미 충전된 결제예요."`(응답을 못 받은 앱이 다시 보낼 때), **다른 계정이 이미 쓴 결제면 409**. 대기·취소·환불·다른 앱·다른 상품·없는 결제는 400, 스토어에 닿지 못하면 **502** `STORE_UNAVAILABLE`, 닫혀 있으면 403
+- 앱은 서버가 충전한 뒤에만 결제를 마무리(소모)함. 마무리 안 된 결제는 "내 코인"을 열 때 다시 보내고, 끝내 안 되면 스토어가 저절로 환불
+- 내역 `CHARGE`의 `note` = `Google Play`·`App Store` (테스트 결제면 ` · test`). 상품·코인 수는 설정 `app.iap.packs` (코인 = 충전 코인, 크리에이터 정산 대상)
 
 ### 관리자: 코인·정산 (ADMIN)
 
@@ -860,7 +899,7 @@ V16. 유료 블록(`price` > 0)은 **코인**으로 사요. 코인은 두 가지
 ---
 
 ## 향후 추가 예정
-- **코인 충전(인앱결제)** → 영수증 확인 후 `CoinService.charge`, 구독, 환불
+- 코인 충전 실제로 열기(스토어 상품·키 넣기, `docs/iap_guide.md`), 구독, 환불 알림(스토어 환불 → 코인 회수)
 - 유료 원본 보호 강화: S3/R2 서명된 URL
 - 저장소 S3/R2 + CDN
 

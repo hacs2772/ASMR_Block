@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { coinApi } from '@/api/endpoints';
+import { useCoinPacks } from '@/components/coin/ChargePacks';
+import { storeOpen } from '@/lib/coins';
 import { colors, plate, radius, space, fonts } from '@/theme';
 import { useTranslation } from 'react-i18next';
 
@@ -12,6 +14,8 @@ export function WalletCard({ showLink = true }: { showLink?: boolean }) {
   const { t } = useTranslation();
   const wallet = useQuery({ queryKey: ['wallet'], queryFn: coinApi.wallet });
   const w = wallet.data;
+  // 충전이 열렸으면 "앱 출시 때 열려요" 대신 충전 안내 (충전 버튼은 내 코인 화면에)
+  const open = storeOpen(useCoinPacks().data, Platform.OS);
   return (
     <View style={styles.card} testID="wallet">
       <View style={styles.row}>
@@ -20,7 +24,7 @@ export function WalletCard({ showLink = true }: { showLink?: boolean }) {
         <Text style={styles.balance} testID="wallet-balance">{w ? t('common.coins', { count: w.balance }) : '…'}</Text>
       </View>
       {w ? <Text style={styles.split}>{t('coin.split', { bonus: w.bonus, paid: w.paid })}</Text> : null}
-      <Text style={styles.note}>{t('coin.chargeSoon')}</Text>
+      {open ? (showLink ? <Text style={styles.note}>{t('charge.open')}</Text> : null) : <Text style={styles.note}>{t('coin.chargeSoon')}</Text>}
       {showLink ? (
         <Pressable accessibilityRole="button" onPress={() => router.push('/coins')} style={styles.link} testID="open-coins">
           <Text style={styles.linkText}>{t('coin.history')}</Text>

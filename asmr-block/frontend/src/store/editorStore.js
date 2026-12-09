@@ -95,6 +95,11 @@ const useEditorStore = create((set, get) => ({
     if (next === item.start || !fitsAt(s.mix.items, next, item.block.duration, key)) return;
     set({ mix: { ...s.mix, items: sortMix(s.mix.items.map((i) => (i.key === key ? { ...i, start: next } : i))) }, isModified: true });
   },
+  /** 이 블록만의 소리 위치·크기 (V29) */
+  setSound: (key, sound) => set((s) => {
+    const patch = (i) => (i.key === key ? { ...i, ...sound } : i);
+    return { main: { ...s.main, items: s.main.items.map(patch) }, mix: { ...s.mix, items: s.mix.items.map(patch) }, isModified: true };
+  }),
   remove: (key) => set((s) => ({
     main: { ...s.main, items: s.main.items.filter((i) => i.key !== key) },
     mix: { ...s.mix, items: s.mix.items.filter((i) => i.key !== key) },

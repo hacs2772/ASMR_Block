@@ -50,7 +50,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/auth/signup", "/api/v1/auth/login",
                     "/api/v1/auth/refresh", "/api/v1/auth/logout",
                     "/api/v1/auth/beta", "/api/v1/auth/beta-login",
-                    "/api/v1/feedback", "/api/v1/reports").permitAll()
+                    "/api/v1/feedback", "/api/v1/reports", "/api/v1/client-errors").permitAll()
                 .requestMatchers(HttpMethod.GET,
                     "/api/v1/categories", "/api/v1/tags", "/api/v1/stickers",
                     "/api/v1/blocks", "/api/v1/blocks/*",
@@ -61,6 +61,7 @@ public class SecurityConfig {
                     "/api/v1/invites/*",                                     // 초대 링크 미리 보기 (V24)
                     "/api/v1/blocks/*/similar",                             // 비슷한 소리
                     "/api/v1/tingle-test",                                  // 팅글 찾기 테스트 (V26)
+                    "/api/v1/coins/packs",                                  // 코인 충전 상품 (열렸는지)
                     "/s/*", "/s/*/card.png",                                // 공유 링크 미리보기 (공개 조합만 카드)
                     "/s/b/*", "/s/b/*/card.png", "/s/c/*", "/s/c/*/card.png" // 블록·크리에이터 공유 링크
                 ).permitAll()

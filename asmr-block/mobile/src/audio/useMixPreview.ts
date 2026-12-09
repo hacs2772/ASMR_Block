@@ -9,8 +9,8 @@ import { setPlayerVolume } from './playerControls';
 /** 전체 듣기 위치(초). 바닥판이 재생 위치 선을 그림. stop: 다른 미리듣기가 시작될 때 멈추기 */
 export const usePreviewClock = create<{ t: number | null; stop: () => void }>(() => ({ t: null, stop: () => {} }));
 
-type Lane = { key: string | null; seekPending: boolean };
-type Target = { key: string; block: EditorBlock; offset: number } | null;
+type Lane = { key: string | null; seekPending: boolean; volume?: number };
+type Target = { key: string; block: EditorBlock; offset: number; volume?: number } | null;
 
 const TICK_MS = 250;
 
@@ -42,16 +42,26 @@ export function useMixPreview() {
       }
       return;
     }
+    // 줄 볼륨 × 이 블록 크기 (플레이어는 1까지). 왼쪽·오른쪽 위치는 완성본에서만 들림
+    const level = Math.min(1, volume * ((target.volume ?? 100) / 100));
     if (lane.key !== target.key) {
       lane.key = target.key;
       player.replace(target.block.fileUrl);
-      setPlayerVolume(player, volume);
+      setPlayerVolume(player, level);
+      lane.volume = level;
       player.play();
       // 블록 중간부터 들어가야 하면 소리가 준비된 뒤에 그 위치로
       lane.seekPending = target.offset > 1;
-    } else if (lane.seekPending && player.isLoaded) {
-      lane.seekPending = false;
-      player.seekTo(target.offset).catch(() => undefined);
+    } else {
+      if (lane.volume !== level) {
+        // 듣는 중에 크기를 바꾸면 바로
+        lane.volume = level;
+        setPlayerVolume(player, level);
+      }
+      if (lane.seekPending && player.isLoaded) {
+        lane.seekPending = false;
+        player.seekTo(target.offset).catch(() => undefined);
+      }
     }
   }, []);
 

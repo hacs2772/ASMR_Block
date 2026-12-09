@@ -22,8 +22,16 @@ public record Composition(Layer main, Layer mix) {
     /** 믹싱 방식(크로스페이드, 리미터 등)을 바꾸면 올려서 기존 완성본을 무효화 */
     static final String MIX_VERSION = "mix-v3";
 
-    /** start: 믹스 트랙의 시작 시각(초), 메인 트랙은 null */
-    public record Clip(String fileKey, int duration, int repeat, Integer start) {
+    /**
+     * start: 믹스 트랙의 시작 시각(초), 메인 트랙은 null.
+     * pan(-100 왼쪽 ~ 100 오른쪽)·volume(%) = 블록마다 소리 위치·크기 (V29). 기본값(0, 100)이면 해시에 넣지 않아
+     * V29 전에 만든 완성본의 해시·파일이 그대로 (만드는 방법도 그대로라 MIX_VERSION을 올리지 않음)
+     */
+    public record Clip(String fileKey, int duration, int repeat, Integer start, int pan, int volume) {
+
+        public Clip(String fileKey, int duration, int repeat, Integer start) {
+            this(fileKey, duration, repeat, start, 0, 100);
+        }
     }
 
     public record Layer(List<Clip> clips, double volume) {
@@ -45,7 +53,8 @@ public record Composition(Layer main, Layer mix) {
         List<Clip> clips = layer.getBlocks().stream()
                 .filter(pb -> pb.getBlock().isPlayable()) // 비활성화/검수 취소된 블록은 빼고 만듦
                 .map(pb -> new Clip(pb.getBlock().getFileKey(), pb.getBlock().getDuration(), pb.getRepeatCount(),
-                        positioned ? pb.getStartSeconds() : null))
+                        positioned ? pb.getStartSeconds() : null,
+                        pb.getPan() == null ? 0 : pb.getPan(), pb.getVolume() == null ? 100 : pb.getVolume()))
                 .toList();
         return new Layer(clips, layer.getVolume());
     }
@@ -63,7 +72,8 @@ public record Composition(Layer main, Layer mix) {
     private static String describe(Layer layer) {
         return String.format(Locale.ROOT, "%.2f;", layer.volume())
                 + layer.clips().stream()
-                .map(c -> c.fileKey() + "@" + c.duration() + "x" + c.repeat() + (c.start() == null ? "" : "+" + c.start()))
+                .map(c -> c.fileKey() + "@" + c.duration() + "x" + c.repeat() + (c.start() == null ? "" : "+" + c.start())
+                        + (c.pan() == 0 ? "" : "p" + c.pan()) + (c.volume() == 100 ? "" : "v" + c.volume()))
                 .collect(Collectors.joining(","));
     }
 }

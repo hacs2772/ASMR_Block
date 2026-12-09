@@ -333,3 +333,44 @@ javascript 주소는 넣을 수 없어요.	javascript addresses aren't allowed.
 답을 하나 이상 골라 주세요.	Choose at least one answer.
 답이 너무 많아요.	Too many answers.
 답이 비어 있어요.	An answer is empty.
+오류를 너무 자주 보냈어요.	Too many error reports. Please try again later.
+받았어요.	Got it.
+오류 기록을 찾을 수 없어요.	Error record not found.
+resolved는 필수예요.	resolved is required.
+kind가 맞지 않아요.	kind is not valid.
+소개에 쓸 수 없는 글자가 있어요.	Your intro has characters that can't be used.
+소개는 100자까지 적을 수 있어요.	Your intro can be up to 100 characters.
+소개에는 링크를 넣을 수 없어요. 링크는 링크 칸에 넣어 주세요.	Links can't go in your intro. Please put them in the link fields.
+링크는 3개까지 넣을 수 있어요.	You can add up to 3 links.
+링크 주소를 확인해 주세요.	Please check the link address.
+사진 파일을 골라 주세요.	Please choose a photo.
+사진은 10MB까지 올릴 수 있어요.	Photos can be up to 10MB.
+사진은 jpg, png, webp로 올려 주세요.	Please upload a jpg, png or webp photo.
+사진을 너무 자주 바꿨어요. 잠시 후 다시 해 주세요.	You changed your photo too often. Please try again later.
+사진을 바꿨어요.	Photo updated.
+사진을 지웠어요.	Photo removed.
+소리 위치는 -100(왼쪽)~100(오른쪽) 사이여야 합니다.	Sound position must be between -100 (left) and 100 (right).
+블록 크기는 10~150 사이여야 합니다.	Block volume must be between 10 and 150.
+토큰이 비어 있어요.	The token is empty.
+휴대폰 알림 토큰이 맞지 않아요.	That phone notification token isn't valid.
+기기 종류는 ios 또는 android예요.	Platform must be ios or android.
+휴대폰 알림을 켰어요.	Phone notifications are on.
+휴대폰 알림을 껐어요.	Phone notifications are off.
+platform은 android 또는 ios여야 합니다.	platform must be android or ios.
+상품 id 모양이 맞지 않아요.	That product id isn't valid.
+결제 토큰 모양이 맞지 않아요.	That purchase token isn't valid.
+거래 번호 모양이 맞지 않아요.	That transaction id isn't valid.
+결제 토큰이 비어 있어요.	The purchase token is empty.
+거래 번호가 비어 있어요.	The transaction id is empty.
+결제를 확인하지 못했어요. 결제 정보가 맞지 않아요.	We couldn't verify this purchase. The purchase details don't match.
+아직 끝나지 않았거나 취소된 결제예요.	This purchase is still pending or was canceled.
+스토어 결제를 확인하지 못했어요. 잠시 뒤에 다시 해 주세요.	We couldn't reach the store to verify the purchase. Please try again shortly.
+이 앱의 결제가 아니에요.	This purchase isn't for this app.
+결제한 상품이 맞지 않아요.	The purchased product doesn't match.
+환불된 결제예요.	This purchase was refunded.
+코인 충전은 앱 출시 때 열려요.	Coin top-ups open when the app launches.
+없는 충전 상품이에요.	That coin pack doesn't exist.
+이 스토어의 충전은 아직 열리지 않았어요.	Top-ups aren't open for this store yet.
+이미 다른 계정에서 쓴 결제예요.	This purchase was already used by another account.
+이미 충전된 결제예요.	This purchase was already added.
+코인을 충전했어요.	Coins added.

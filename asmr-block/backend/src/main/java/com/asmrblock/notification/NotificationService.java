@@ -197,7 +197,7 @@ public class NotificationService {
         }
     }
 
-    static NotificationResponse toResponse(Notification n) {
+    public static NotificationResponse toResponse(Notification n) {
         String title = "‘" + n.getTitle() + "’";
         String actor = n.getActorNickname() == null ? null : "@" + n.getActorNickname() + "님";
         String people = n.getCount() > 1

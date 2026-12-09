@@ -197,7 +197,7 @@ public class RenderService {
             if (!Files.isRegularFile(file)) {
                 throw new IllegalStateException("음원 파일이 없습니다: " + clip.fileKey());
             }
-            return new MixPlan.Clip(file, clip.duration(), clip.repeat(), clip.start());
+            return new MixPlan.Clip(file, clip.duration(), clip.repeat(), clip.start(), clip.pan(), clip.volume());
         }).toList();
         return new MixPlan.Layer(clips, layer.volume());
     }

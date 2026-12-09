@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { IoBarChart, IoChatbubbles, IoColorPalette, IoFlag, IoHappy, IoShieldCheckmark, IoWallet } from 'react-icons/io5';
+import { IoBarChart, IoBug, IoChatbubbles, IoColorPalette, IoFlag, IoHappy, IoShieldCheckmark, IoWallet } from 'react-icons/io5';
 import BlockReview from '../components/admin/BlockReview';
 import CategoryManager from '../components/admin/CategoryManager';
 import CoinManager from '../components/admin/CoinManager';
+import ErrorList from '../components/admin/ErrorList';
 import FeedbackList from '../components/admin/FeedbackList';
 import ReportList from '../components/admin/ReportList';
 import StatsPanel from '../components/admin/StatsPanel';
@@ -16,6 +17,7 @@ const TABS = [
   { key: 'review', label: '블록 승인', icon: IoShieldCheckmark },
   { key: 'reports', label: '신고', icon: IoFlag },
   { key: 'feedback', label: '의견', icon: IoChatbubbles },
+  { key: 'errors', label: '오류', icon: IoBug },
   { key: 'categories', label: '트리거 종류', icon: IoColorPalette },
   { key: 'stickers', label: '스티커', icon: IoHappy },
   { key: 'coins', label: '코인', icon: IoWallet },
@@ -30,6 +32,7 @@ function AdminPage() {
   const [pending, setPending] = useState(null);
   const [newFeedback, setNewFeedback] = useState(null);
   const [openReports, setOpenReports] = useState(null);
+  const [openErrors, setOpenErrors] = useState(null);
   // 처음 들어오면 배지 숫자(승인 대기·새 신고·새 의견)를 한 번 받아 둠
   useEffect(() => {
     if (user?.role !== 'ADMIN') return;
@@ -38,6 +41,7 @@ function AdminPage() {
       setNewFeedback(s.newFeedback);
       setOpenReports(s.openReports);
     }).catch(() => {});
+    adminApi.clientErrors(false, 0, 1).then((d) => setOpenErrors(d.pageInfo?.totalElements ?? 0)).catch(() => {});
   }, [user?.role]);
 
   if (!isAuthenticated) return <Navigate to="/login" state={{ from: '/admin' }} replace />;
@@ -70,6 +74,7 @@ function AdminPage() {
             <t.icon className={tab === t.key ? 'text-pink-text' : ''} /> {t.label}
             {t.key === 'review' && pending > 0 && <span className="rounded-full bg-pink px-1.5 text-[11px] text-white" data-testid="pending-count">{pending}</span>}
             {t.key === 'reports' && openReports > 0 && <span className="rounded-full bg-pink px-1.5 text-[11px] text-white" data-testid="report-count">{openReports}</span>}
+            {t.key === 'errors' && openErrors > 0 && <span className="rounded-full bg-line px-1.5 text-[11px] text-ink" data-testid="error-count">{openErrors}</span>}
             {t.key === 'feedback' && newFeedback > 0 && <span className="rounded-full bg-pink px-1.5 text-[11px] text-white" data-testid="feedback-count">{newFeedback}</span>}
             {tab === t.key && <span className="absolute inset-x-3 -bottom-px h-[3px] rounded-full bg-pink" />}
           </button>
@@ -81,6 +86,7 @@ function AdminPage() {
         {tab === 'review' && <BlockReview onPendingCount={setPending} />}
         {tab === 'reports' && <ReportList onOpenCount={setOpenReports} />}
         {tab === 'feedback' && <FeedbackList onNewCount={setNewFeedback} />}
+        {tab === 'errors' && <ErrorList onOpenCount={setOpenErrors} />}
         {tab === 'categories' && <CategoryManager />}
         {tab === 'stickers' && <StickerManager />}
         {tab === 'coins' && <CoinManager />}

@@ -134,7 +134,16 @@ public class ReportService {
                 blockService.updateStatus(id, BlockStatus.REJECTED, reason.length() > 200 ? reason.substring(0, 200) : reason);
             }
             case PLAYLIST -> playlistMapper.updateHidden(id, true);
-            case USER -> userMapper.updateUploadBanned(id, true);
+            case USER -> {
+                userMapper.updateUploadBanned(id, true);
+                // 소개·링크·사진도 지움 (되돌려도 다시 적어야 함)
+                userMapper.findById(id).ifPresent(u -> {
+                    userMapper.clearProfile(id);
+                    if (u.getAvatarKey() != null) {
+                        storageService.delete(u.getAvatarKey());
+                    }
+                });
+            }
             case REQUEST -> requestMapper.updateHidden(id, true);
         }
     }

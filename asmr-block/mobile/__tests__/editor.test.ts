@@ -1,7 +1,7 @@
 import type { PlaylistDetail, TrackItem } from '@/api/types';
 import {
   autoTitle, brickWidth, compressRuns, cycleLength, findFreeStart, insertIndexAtX, itemsFromDetail, listenNote, mainLayout, previewAt, xAtTime,
-  snapMixStart, toSaveRequest, useEditor, type EditorBlock, type MainItem, type MixItem,
+  snapMixStart, soundBadge, toSaveRequest, useEditor, type EditorBlock, type MainItem, type MixItem,
 } from '@/store/editor';
 
 const block = (id: number, duration: number): EditorBlock => ({
@@ -99,6 +99,43 @@ describe('저장 형식', () => {
   });
 });
 
+describe('블록마다 소리 위치·크기 (V29, 웹 editorLogic.test.js와 같은 답)', () => {
+  it('위치·크기가 다르면 같은 블록이어도 반복으로 묶지 않음, 기본값이면 칸을 안 붙임', () => {
+    const b = block(1, 60);
+    expect(compressRuns([
+      { key: 'a', block: b }, { key: 'b', block: b, pan: 0, volume: 100 }, { key: 'c', block: b, pan: -100 }, { key: 'd', block: b, pan: -100 },
+      { key: 'e', block: b, volume: 70 },
+    ])).toEqual([
+      { blockId: 1, repeat: 2 }, { blockId: 1, repeat: 2, pan: -100 }, { blockId: 1, repeat: 1, volume: 70 },
+    ]);
+  });
+  it('블록 위 표시', () => {
+    expect(soundBadge({})).toBeNull();
+    expect(soundBadge({ pan: -100 })).toBe('L');
+    expect(soundBadge({ pan: 100, volume: 70 })).toBe('R 70%');
+    expect(soundBadge({ volume: 130 })).toBe('130%');
+  });
+  it('불러오기·저장·편집 중 듣기 크기·복제', () => {
+    const item: TrackItem = {
+      position: 1, blockId: 2, title: 't', fileUrl: null, owned: true, price: 0, duration: 100, repeat: 2, startSeconds: 0,
+      totalDuration: 200, playable: true, category: null, design: null, pan: 100, volume: 40,
+    };
+    const { mix: x } = itemsFromDetail({
+      main: { role: 'MAIN', volume: 1, duration: 0, items: [] },
+      mix: { role: 'MIX', volume: 0.5, duration: 200, items: [item] },
+    } as unknown as Pick<PlaylistDetail, 'main' | 'mix'>);
+    expect(x.map((i) => [i.start, i.pan, i.volume])).toEqual([[0, 100, 40], [100, 100, 40]]);
+
+    const key = state().addMain(block(5, 60));
+    state().setSound(key, { pan: -100 });
+    state().setSound(key, { volume: 130 });
+    state().duplicate(key);
+    expect(toSaveRequest(state()).main.items).toEqual([{ blockId: 5, repeat: 2, pan: -100, volume: 130 }]);
+    expect(previewAt(state(), 10).main?.volume).toBe(130);
+    expect(state().isModified).toBe(true);
+  });
+});
+
 describe('편집 동작', () => {
   it('복제: 첫째 줄은 바로 옆에, 둘째 줄은 바로 뒤 빈자리에', () => {
     const key = state().addMain(block(1, 180));
@@ -149,9 +186,9 @@ describe('전체 듣기와 자동 이름', () => {
       main: { volume: 1, items: [main('a', a), main('b', b)] },
       mix: { enabled: true, volume: 0.5, items: [mix('m', block(3, 30), 120)] },
     };
-    expect(previewAt(s, 10)).toEqual({ main: { key: 'a', block: a, offset: 10 }, mix: null });
+    expect(previewAt(s, 10)).toEqual({ main: { key: 'a', block: a, offset: 10, volume: 100 }, mix: null });
     const at = previewAt(s, 130);
-    expect(at.main).toEqual({ key: 'b', block: b, offset: 30 });
+    expect(at.main).toEqual({ key: 'b', block: b, offset: 30, volume: 100 });
     expect(at.mix?.key).toBe('m');
     expect(at.mix?.offset).toBe(10);
     expect(previewAt(s, 200)).toEqual({ main: null, mix: null });

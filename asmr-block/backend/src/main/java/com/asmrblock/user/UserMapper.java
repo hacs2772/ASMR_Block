@@ -26,4 +26,10 @@ public interface UserMapper {
 
     /** 탈퇴: 개인정보를 지우고 비활성화 (블록 업로더 기록은 남김) */
     void anonymize(Long id);
+
+    /** 올린 프로필 사진 (V28, null이면 지움) */
+    void updateAvatar(@Param("id") Long id, @Param("avatarKey") String avatarKey);
+
+    /** 신고로 숨긴 사람: 소개·링크·사진 지움 */
+    void clearProfile(Long id);
 }

@@ -22,11 +22,12 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final com.asmrblock.user.UserResponses userResponses;
 
     @PostMapping("/signup")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<UserResponse> signup(@Valid @RequestBody SignupRequest request, HttpServletRequest http) {
-        return ApiResponse.ok("회원가입이 완료되었습니다.", UserResponse.from(authService.signup(request, ClientIp.of(http))));
+        return ApiResponse.ok("회원가입이 완료되었습니다.", userResponses.of(authService.signup(request, ClientIp.of(http))));
     }
 
     @PostMapping("/login")

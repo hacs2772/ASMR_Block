@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.asmrblock.push.PushMapper">
+
+    <resultMap id="PendingMap" type="com.asmrblock.push.PendingPush">
+        <id property="id" column="id"/>
+        <result property="read" column="is_read"/>
+    </resultMap>
+
+    <insert id="upsert">
+        INSERT INTO push_token (user_id, token, platform)
+        VALUES (#{userId}, #{token}, #{platform})
+        ON CONFLICT (token) DO UPDATE
+        SET user_id = EXCLUDED.user_id, platform = EXCLUDED.platform, updated_at = NOW()
+    </insert>
+
+    <delete id="trimToNewest">
+        DELETE FROM push_token
+        WHERE user_id = #{userId}
+          AND id NOT IN (SELECT id FROM push_token WHERE user_id = #{userId} ORDER BY updated_at DESC, id DESC LIMIT #{max})
+    </delete>
+
+    <delete id="delete">
+        DELETE FROM push_token WHERE user_id = #{userId} AND token = #{token}
+    </delete>
+
+    <delete id="deleteToken">
+        DELETE FROM push_token WHERE token = #{token}
+    </delete>
+
+    <delete id="deleteAllOf">
+        DELETE FROM push_token WHERE user_id = #{userId}
+    </delete>
+
+    <select id="countByUser" resultType="int">
+        SELECT COUNT(*) FROM push_token WHERE user_id = #{userId}
+    </select>
+
+    <select id="claimPending" resultMap="PendingMap">
+        WITH claimed AS (
+            UPDATE notification SET pushed_at = NOW()
+            WHERE id IN (SELECT id FROM notification WHERE pushed_at IS NULL ORDER BY id LIMIT #{limit} FOR UPDATE SKIP LOCKED)
+            RETURNING *
+        )
+        SELECT c.*, b.uploader_id AS block_owner_id, u.language
+        FROM claimed c
+        JOIN users u ON u.id = c.user_id AND u.is_active = true
+        LEFT JOIN block b ON b.id = c.block_id
+        WHERE c.created_at &gt; NOW() - make_interval(mins => #{maxAgeMinutes})
+          AND EXISTS (SELECT 1 FROM push_token t WHERE t.user_id = c.user_id)
+        ORDER BY c.id
+    </select>
+
+    <select id="findDevices" resultType="com.asmrblock.push.PushDevice">
+        SELECT user_id, token FROM push_token
+        WHERE user_id IN <foreach collection="userIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY user_id, id
+    </select>
+</mapper>

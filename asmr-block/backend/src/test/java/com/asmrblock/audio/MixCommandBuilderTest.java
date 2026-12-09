@@ -100,4 +100,33 @@ class MixCommandBuilderTest {
         assertThat(graph(command)).contains("acrossfade=d=1.000");
         assertThat(command.durationSeconds()).isCloseTo(5.0, within(0.001));
     }
+    @Test
+    @DisplayName("블록마다 위치·크기: 기본값이면 필터가 그대로, 왼쪽·오른쪽·크기는 그 입력에만 붙는다 (V29)")
+    void panAndVolumePerClip() {
+        var plain = builder.build(new MixPlan(new MixPlan.Layer(List.of(clip("a", 180, 1)), 1.0), null, OUT));
+        assertThat(graph(plain)).doesNotContain("pan=", "volume=0.", "volume=1.300");
+
+        var command = builder.build(new MixPlan(new MixPlan.Layer(List.of(
+                new MixPlan.Clip(Path.of("/media/left.mp3"), 180, 2, null, -100, 70),
+                new MixPlan.Clip(Path.of("/media/mid.mp3"), 180, 1, null, 0, 100),
+                new MixPlan.Clip(Path.of("/media/right.mp3"), 180, 1, null, 50, 130)), 1.0), null, OUT));
+        String graph = graph(command);
+        // 왼쪽 끝: 두 채널을 -3dB로 합쳐 왼쪽 귀로만 (반복 2번 = 입력 2개 모두)
+        assertThat(graph).contains(
+                "[0:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=0.700,pan=stereo|c0=0.710*c0+0.710*c1|c1=0.000*c1[",
+                "[1:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=0.700,pan=stereo|c0=0.710*c0+0.710*c1|c1=0.000*c1[",
+                "[2:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo[",
+                // 오른쪽 살짝(50): 왼쪽 채널은 반만, 오른쪽에 왼쪽 소리를 조금 섞음
+                "[3:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=1.300,pan=stereo|c0=0.500*c0|c1=0.855*c1+0.355*c0[");
+    }
+
+    @Test
+    @DisplayName("위치·크기 필터 문자열")
+    void shapeFilter() {
+        assertThat(MixCommandBuilder.shapeFilter(0, 100)).isEmpty();
+        assertThat(MixCommandBuilder.shapeFilter(0, 40)).isEqualTo(",volume=0.400");
+        assertThat(MixCommandBuilder.shapeFilter(100, 100)).isEqualTo(",pan=stereo|c0=0.000*c0|c1=0.710*c1+0.710*c0");
+        // 범위를 넘으면 Clip이 잘라 줌
+        assertThat(new MixPlan.Clip(Path.of("/a.mp3"), 10, 1, null, -300, 999).pan()).isEqualTo(-100);
+    }
 }

@@ -1,21 +1,23 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useEffect, useRef } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Switch, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { FlatList, Linking, Pressable, RefreshControl, StyleSheet, Switch, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { notificationApi } from '@/api/endpoints';
 import type { NotificationItem, NotificationSettings, NotificationType } from '@/api/types';
 import { BlockLoader } from '@/components/BlockLoader';
 import { NOTIFICATION_SUMMARY_KEY, useNotificationSummary } from '@/components/NotificationBell';
 import { EmptyState } from '@/components/ui';
-import { notify } from '@/lib/dialog';
+import { confirm, notify } from '@/lib/dialog';
 import { ago } from '@/lib/time';
 import { LoginNeeded } from '@/components/LoginNeeded';
 import { useAuth } from '@/store/auth';
 import { colors, plate, radius, space } from '@/theme';
 import { useTranslation } from 'react-i18next';
 import { notificationText } from '@/lib/notifications';
+import { notificationRoute } from '@/lib/push';
+import { disablePush, enablePush, getPushPref, pushSupport } from '@/lib/pushNotice';
 
 const ICON: Record<NotificationType, { name: keyof typeof Ionicons.glyphMap; color: string }> = {
   BLOCK_APPROVED: { name: 'checkmark-circle', color: colors.success },
@@ -59,14 +61,10 @@ export default function NotificationsScreen() {
   });
 
   const open = (n: NotificationItem) => {
-    const target = n.target;
-    if (!target) return;
-    if (target.kind === 'BLOCK' && me) router.push({ pathname: '/creator/[id]', params: { id: String(me.id), block: String(target.id) } });
-    else if (target.kind === 'CREATOR_BLOCK' && target.creatorId) {
-      router.push({ pathname: '/creator/[id]', params: { id: String(target.creatorId), block: String(target.id) } });
-    } else if (target.kind === 'COINS') router.push('/coins');
-    else if (target.kind === 'UPLOADS') router.navigate('/upload');
-    else if (target.kind === 'COMBO' && target.id) router.push({ pathname: '/player/[id]', params: { id: String(target.id) } });
+    const route = notificationRoute(n.target, me?.id);
+    if (!route) return;
+    if (route.navigate) router.navigate(route.href);
+    else router.push(route.href);
   };
 
   // 로그아웃한 뒤·주소로 바로 열었을 때: 빈 목록 대신 로그인 안내 (예전엔 뒤에서 401만 났음)
@@ -83,6 +81,8 @@ export default function NotificationsScreen() {
       refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => void list.refetch()} tintColor={colors.muted} />}
       ListHeaderComponent={s ? (
         <View style={styles.settings} testID="notif-settings">
+          <PhoneRow />
+          <View style={styles.divider} />
           <Text style={styles.settingsTitle}>{allOff ? t('notif.offAll') : t('notif.settingsTitle')}</Text>
           <SettingRow title={t('notif.review')} hint={t('notif.reviewHint')} value={s.review}
             onChange={(v) => settings.mutate({ ...s, review: v })} testID="notif-toggle-review" />
@@ -118,8 +118,48 @@ export default function NotificationsScreen() {
   );
 }
 
-function SettingRow({ title, hint, value, onChange, testID }: {
-  title: string; hint: string; value: boolean; onChange: (v: boolean) => void; testID: string;
+/**
+ * 휴대폰으로도 받기 (서버 푸시, V30): 켜면 새 알림을 휴대폰에 조용히 띄움.
+ * 설치용 앱에서만 켤 수 있고, 허락을 안 했으면 설정 열기 안내
+ */
+function PhoneRow() {
+  const { t } = useTranslation();
+  const support = pushSupport();
+  const [on, setOn] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void getPushPref().then((p) => { if (alive) setOn(p.on && support === 'ok'); });
+    return () => { alive = false; };
+  }, [support]);
+
+  const change = async (next: boolean) => {
+    setBusy(true);
+    try {
+      if (!next) {
+        await disablePush();
+        setOn(false);
+        return;
+      }
+      const result = await enablePush();
+      setOn(result === 'ok');
+      if (result === 'denied') {
+        if (await confirm(t('push.deniedTitle'), t('push.deniedBody'), t('push.openSettings'))) void Linking.openSettings();
+      } else if (result !== 'ok') notify(t('push.failed'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const hint = support === 'ok' ? t('push.hint') : t('push.unsupported');
+  return (
+    <SettingRow title={t('push.title')} hint={hint} value={on} disabled={support !== 'ok' || busy}
+      onChange={(v) => void change(v)} testID="notif-toggle-phone" />
+  );
+}
+
+function SettingRow({ title, hint, value, onChange, testID, disabled }: {
+  title: string; hint: string; value: boolean; onChange: (v: boolean) => void; testID: string; disabled?: boolean;
 }) {
   const { t } = useTranslation();
   return (
@@ -128,7 +168,7 @@ function SettingRow({ title, hint, value, onChange, testID }: {
         <Text style={styles.rowTitle}>{title}</Text>
         <Text style={styles.rowHint}>{hint}</Text>
       </View>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.primary, false: colors.border }} thumbColor={colors.white}
+      <Switch value={value} onValueChange={onChange} disabled={disabled} trackColor={{ true: colors.primary, false: colors.border }} thumbColor={colors.white}
         accessibilityLabel={t('notif.switchA11y', { title })} testID={testID} />
     </View>
   );
@@ -139,6 +179,7 @@ const styles = StyleSheet.create({
   content: { padding: space.lg, paddingBottom: 40 },
   settings: { ...plate, padding: space.md, gap: space.sm, marginBottom: space.lg },
   settingsTitle: { color: colors.muted, fontSize: 12, fontWeight: '700' },
+  divider: { height: 1, backgroundColor: colors.border, marginVertical: space.xs },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   rowTitle: { color: colors.text, fontSize: 14, fontWeight: '700' },
   rowHint: { color: colors.faint, fontSize: 12, marginTop: 1 },

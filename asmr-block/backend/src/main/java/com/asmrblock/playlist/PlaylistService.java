@@ -163,7 +163,7 @@ public class PlaylistService {
             playlistMapper.insertLayer(copied);
             playlistMapper.insertLayerBlocks(copied.getId(), layer.getBlocks().stream()
                     .map(pb -> new ItemRequest(pb.getBlock().getId(), pb.getRepeatCount(),
-                            layer.getRole() == LayerRole.MIX ? pb.getStartSeconds() : null))
+                            layer.getRole() == LayerRole.MIX ? pb.getStartSeconds() : null, pb.getPan(), pb.getVolume()))
                     .toList());
         }
         return getViewable(copy.getId(), userId);
@@ -288,12 +288,12 @@ public class PlaylistService {
     private void saveLayers(Long playlistId, PlaylistSaveRequest request) {
         // 메인 트랙은 순서대로 이어지므로 시작 시간을 저장하지 않음
         List<ItemRequest> mainItems = request.main().items().stream()
-                .map(i -> new ItemRequest(i.blockId(), i.repeatOrOne(), null)).toList();
+                .map(i -> new ItemRequest(i.blockId(), i.repeatOrOne(), null, i.panOrCenter(), i.volumeOrFull())).toList();
         saveLayer(playlistId, LayerRole.MAIN, request.main().volume(), DEFAULT_MAIN_VOLUME, mainItems);
 
         if (request.mix() != null) {
             List<ItemRequest> mixItems = request.mix().items().stream()
-                    .map(i -> new ItemRequest(i.blockId(), i.repeatOrOne(), i.startSeconds()))
+                    .map(i -> new ItemRequest(i.blockId(), i.repeatOrOne(), i.startSeconds(), i.panOrCenter(), i.volumeOrFull()))
                     .sorted(Comparator.comparingInt(ItemRequest::startSeconds))
                     .toList();
             saveLayer(playlistId, LayerRole.MIX, request.mix().volume(), DEFAULT_MIX_VOLUME, mixItems);

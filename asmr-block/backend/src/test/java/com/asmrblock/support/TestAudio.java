@@ -93,4 +93,29 @@ public final class TestAudio {
             throw new IllegalStateException(e);
         }
     }
+
+    /** 채널별 소리 크기(RMS, dB) [왼쪽, 오른쪽] — 블록 위치(pan) 검사용 */
+    public static double[] channelLevels(Path file) {
+        try {
+            Process process = new ProcessBuilder("ffmpeg", "-nostdin", "-hide_banner", "-i", file.toString(),
+                    "-af", "astats=measure_overall=none:measure_perchannel=RMS_level", "-f", "null", "-")
+                    .redirectErrorStream(true).start();
+            String out = new String(process.getInputStream().readAllBytes());
+            process.waitFor(60, TimeUnit.SECONDS);
+            var matcher = java.util.regex.Pattern.compile("RMS level dB: (-?[\\d.]+|-inf)").matcher(out);
+            double[] levels = new double[2];
+            for (int i = 0; i < 2; i++) {
+                if (!matcher.find()) {
+                    throw new IllegalStateException("astats 결과가 없습니다: " + out);
+                }
+                levels[i] = matcher.group(1).equals("-inf") ? -200 : Double.parseDouble(matcher.group(1));
+            }
+            return levels;
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
 }

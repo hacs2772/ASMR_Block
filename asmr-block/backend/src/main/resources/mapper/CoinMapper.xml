@@ -38,6 +38,10 @@
         SELECT EXISTS(SELECT 1 FROM coin_transaction WHERE external_id = #{externalId})
     </select>
 
+    <select id="findExternalOwner" resultType="java.lang.Long">
+        SELECT user_id FROM coin_transaction WHERE external_id = #{externalId} LIMIT 1
+    </select>
+
     <insert id="insertPurchase" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO block_purchase (buyer_id, block_id, creator_id, price, bonus_coins, paid_coins, creator_share)
         VALUES (#{buyerId}, #{blockId}, #{creatorId}, #{price}, #{bonusCoins}, #{paidCoins}, #{creatorShare})

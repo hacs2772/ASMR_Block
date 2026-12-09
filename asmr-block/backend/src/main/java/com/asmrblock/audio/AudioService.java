@@ -199,6 +199,16 @@ public class AudioService {
                 output.toString()), audio.processTimeout());
     }
 
+    /** 크리에이터 프로필 사진 (V28): 가운데를 정사각형으로 잘라 256px jpg */
+    public void avatarImage(Path input, Path output) {
+        requireFormat(input, IMAGE_FORMATS);
+        ffmpeg.ffmpeg(List.of(
+                "-i", input.toString(),
+                "-vf", "crop='min(iw,ih)':'min(iw,ih)',scale=256:256",
+                "-frames:v", "1", "-q:v", "4",
+                output.toString()), audio.processTimeout());
+    }
+
     /** 스티커 그림 (관리자 업로드): 256px 안으로 줄인 투명 배경 PNG */
     public void stickerImage(Path input, Path output) {
         requireFormat(input, IMAGE_FORMATS);

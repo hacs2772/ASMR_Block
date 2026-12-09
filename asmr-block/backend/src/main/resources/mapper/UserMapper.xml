@@ -21,7 +21,8 @@
     </select>
 
     <update id="update">
-        UPDATE users SET nickname = #{nickname}, profile_image = #{profileImage}, language = #{language}
+        UPDATE users SET nickname = #{nickname}, profile_image = #{profileImage}, language = #{language},
+            bio = #{bio}, links = #{links}
         WHERE id = #{id}
     </update>
 
@@ -37,8 +38,20 @@
             password = '!',
             nickname = '탈퇴한 사용자',
             profile_image = NULL,
+            bio = NULL,
+            links = NULL,
+            avatar_key = NULL,
             is_active = false
         WHERE id = #{id}
+    </update>
+
+    <update id="updateAvatar">
+        UPDATE users SET avatar_key = #{avatarKey} WHERE id = #{id}
+    </update>
+
+    <!-- 신고로 숨긴 사람: 소개·링크·사진을 지움 (닉네임은 그대로) -->
+    <update id="clearProfile">
+        UPDATE users SET bio = NULL, links = NULL, avatar_key = NULL, profile_image = NULL WHERE id = #{id}
     </update>
 
     <update id="updateUploadBanned">

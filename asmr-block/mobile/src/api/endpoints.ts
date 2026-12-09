@@ -42,6 +42,9 @@ import type {
   SoundRequest,
   SoundRequestSort,
   InviteInfo,
+  CoinPacks,
+  ChargeBody,
+  ChargeResult,
 } from './types';
 
 const query = (params: Record<string, string | number | boolean | undefined | null>) => {
@@ -65,8 +68,11 @@ export const authApi = {
 
 export const userApi = {
   me: () => api<User>('/users/me'),
-  update: (data: Partial<Pick<User, 'nickname' | 'language'>>) =>
+  update: (data: Partial<Pick<User, 'nickname' | 'language' | 'bio' | 'links'>>) =>
     api<User>('/users/me', { method: 'PUT', body: data }),
+  /** 프로필 사진 (가운데를 네모로 잘라 256px, V28) */
+  uploadAvatar: (form: FormData) => api<User>('/users/me/avatar', { method: 'POST', body: form }),
+  removeAvatar: () => api<User>('/users/me/avatar', { method: 'DELETE' }),
   deleteMe: () => api<void>('/users/me', { method: 'DELETE' }),
 };
 
@@ -119,6 +125,13 @@ export const notificationApi = {
   /** ids가 없으면 전부 읽음 */
   read: (ids?: number[]) => api<NotificationSummary>('/me/notifications/read', { method: 'POST', body: { ids: ids ?? [] } }),
   settings: (settings: NotificationSettings) => api<NotificationSummary>('/me/notifications/settings', { method: 'PUT', body: settings }),
+};
+
+/** 휴대폰 알림 (V30): 이 기기의 Expo 푸시 토큰 올리기·지우기 (lib/pushNotice.ts) */
+export const pushApi = {
+  register: (token: string, platform: 'ios' | 'android') =>
+    api<null>('/me/push-token', { method: 'PUT', body: { token, platform } }),
+  unregister: (token: string) => api<null>('/me/push-token' + query({ token }), { method: 'DELETE' }),
 };
 
 export type ReportTargetType = 'BLOCK' | 'PLAYLIST' | 'USER' | 'REQUEST';
@@ -200,6 +213,10 @@ export const coinApi = {
   transactions: (page = 0, size = 50) => api<Page<CoinTransaction>>('/me/wallet/transactions' + query({ page, size })),
   purchase: (blockId: number) => api<Purchase>(`/blocks/${blockId}/purchase`, { method: 'POST' }),
   earnings: () => api<Earnings>('/me/earnings'),
+  /** 충전 상품 (로그인 없이, 서버에서 열어야 보임) */
+  packs: () => api<CoinPacks>('/coins/packs'),
+  /** 스토어 결제를 서버가 확인하고 충전 (같은 결제는 한 번만) */
+  charge: (body: ChargeBody) => api<ChargeResult>('/me/coins/charge', { method: 'POST', body }),
 };
 
 /** 내 블록함: 상점에서 담은 블록 (편집기에는 이것만 보임) */

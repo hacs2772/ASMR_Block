@@ -20,6 +20,7 @@ public class CreatorService {
     private final CreatorMapper creatorMapper;
     private final HiddenCreatorService hiddenCreatorService;
     private final FollowService followService;
+    private final com.asmrblock.user.UserResponses userResponses;
 
     @Transactional(readOnly = true)
     public CreatorResponse get(Long userId, Long viewerId) {
@@ -28,7 +29,8 @@ public class CreatorService {
         return new CreatorResponse(s.getId(), s.getNickname(), s.getBlockCount(), s.getCollectorCount(), s.getPlayCount(),
                 top.stream().map(t -> Lang.pick(t.getName(), t.getNameEn())).toList(), s.getCreatedAt(),
                 top.stream().map(CreatorTrigger::getCode).toList(), hiddenCreatorService.isHidden(viewerId, userId),
-                followService.followerCount(userId), followService.isFollowing(viewerId, userId), s.getTingleCount());
+                followService.followerCount(userId), followService.isFollowing(viewerId, userId), s.getTingleCount(),
+                s.getBio(), com.asmrblock.user.Profiles.splitLinks(s.getLinks()), userResponses.avatarUrl(s.getAvatarKey(), s.getProfileImage()));
     }
 
     /** 판매 화면 "내 블록 통계": 합계 + 최근 14일 (올린 블록이 없어도 0으로) */

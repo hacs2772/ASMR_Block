@@ -28,6 +28,28 @@ export const editorBlockOf = (b) => ({
   design: b.design || null,
 });
 
+/** 블록 소리 위치·크기 고르기 (V29, 앱 store/editor.ts와 같음). item.pan(-100 왼쪽 ~ 100 오른쪽)·item.volume(%) */
+export const PAN_OPTIONS = [
+  { value: -100, key: 'left' },
+  { value: 0, key: 'center' },
+  { value: 100, key: 'right' },
+];
+export const VOLUME_OPTIONS = [40, 70, 100, 130];
+export const panOf = (item) => item.pan ?? 0;
+export const volumeOf = (item) => item.volume ?? 100;
+/** 블록 위 작은 표시: "L" · "R 70%" · "130%" (기본이면 null) */
+export function soundBadge(item) {
+  const pan = panOf(item);
+  const volume = volumeOf(item);
+  const parts = [pan < 0 ? 'L' : pan > 0 ? 'R' : '', volume !== 100 ? `${volume}%` : ''].filter(Boolean);
+  return parts.length ? parts.join(' ') : null;
+}
+/** 저장할 때·불러올 때: 기본값이면 칸을 붙이지 않음 */
+const soundFields = (item) => ({
+  ...(panOf(item) !== 0 ? { pan: panOf(item) } : {}),
+  ...(volumeOf(item) !== 100 ? { volume: volumeOf(item) } : {}),
+});
+
 export const brickWidth = (seconds) => Math.max(MIN_BRICK_WIDTH, Math.round(seconds * PX_PER_SECOND));
 
 /** 첫째 줄 각 블록의 시작 시각(초)과 화면 위치(px) */
@@ -81,13 +103,14 @@ export function insertIndexAtX(items, x, excludeKey) {
   return mainLayout(items.filter((i) => i.key !== excludeKey)).filter((l) => l.x + l.width / 2 < x).length;
 }
 
-/** 이어진 같은 블록은 반복 1개로 묶어서 보냄 */
+/** 이어진 같은 블록(소리 위치·크기도 같을 때)은 반복 1개로 묶어서 보냄 */
 export function compressRuns(items) {
   const runs = [];
   items.forEach((item) => {
     const last = runs[runs.length - 1];
-    if (last && last.blockId === item.block.id && last.repeat < MAX_REPEAT) last.repeat += 1;
-    else runs.push({ blockId: item.block.id, repeat: 1 });
+    const same = last && last.blockId === item.block.id && panOf(last) === panOf(item) && volumeOf(last) === volumeOf(item);
+    if (same && last.repeat < MAX_REPEAT) last.repeat += 1;
+    else runs.push({ blockId: item.block.id, repeat: 1, ...soundFields(item) });
   });
   return runs;
 }
@@ -102,16 +125,16 @@ export function toSaveRequest(state) {
     main: { volume: state.main.volume, items: compressRuns(state.main.items) },
     mix: hasMix ? {
       volume: state.mix.volume,
-      items: [...state.mix.items].sort((a, b) => a.start - b.start).map((i) => ({ blockId: i.block.id, repeat: 1, startSeconds: i.start })),
+      items: [...state.mix.items].sort((a, b) => a.start - b.start).map((i) => ({ blockId: i.block.id, repeat: 1, startSeconds: i.start, ...soundFields(i) })),
     } : null,
   };
 }
 
 /** 저장된 반복(repeat)은 편집기에서는 블록 여러 개로 펼침 */
 export function itemsFromDetail(p) {
-  const main = (p.main?.items || []).flatMap((i) => Array.from({ length: i.repeat }, () => ({ key: newKey(), block: editorBlockOf(i) })));
+  const main = (p.main?.items || []).flatMap((i) => Array.from({ length: i.repeat }, () => ({ key: newKey(), block: editorBlockOf(i), ...soundFields(i) })));
   const mix = (p.mix?.items || []).flatMap((i) =>
-    Array.from({ length: i.repeat }, (_, n) => ({ key: newKey(), block: editorBlockOf(i), start: (i.startSeconds || 0) + n * i.duration })));
+    Array.from({ length: i.repeat }, (_, n) => ({ key: newKey(), block: editorBlockOf(i), start: (i.startSeconds || 0) + n * i.duration, ...soundFields(i) })));
   return { main, mix };
 }
 
@@ -127,9 +150,11 @@ export function autoTitle(state) {
 export function previewAt(state, t) {
   const layout = mainLayout(state.main.items);
   const i = layout.findIndex((l) => t >= l.start && t < l.start + l.length);
-  const main = i >= 0 ? { key: layout[i].key, block: state.main.items[i].block, offset: t - layout[i].start } : null;
+  const main = i >= 0
+    ? { key: layout[i].key, block: state.main.items[i].block, offset: t - layout[i].start, volume: volumeOf(state.main.items[i]) }
+    : null;
   const m = state.mix.enabled ? state.mix.items.find((x) => t >= x.start && t < x.start + x.block.duration) : undefined;
-  return { main, mix: m ? { key: m.key, block: m.block, offset: t - m.start } : null };
+  return { main, mix: m ? { key: m.key, block: m.block, offset: t - m.start, volume: volumeOf(m) } : null };
 }
 
 /** t초가 바닥판에서 몇 px인지 (아주 짧은 블록은 폭이 넓혀져 있어서 첫째 줄 블록 폭 기준) */

@@ -868,7 +868,8 @@
     "short_other": "You're {{count}} coins short",
     "myWallet": "My coins",
     "bought": "Bought ‘{{title}}’. It's in your blocks.",
-    "comboBought": "Blocks bought and combo saved."
+    "comboBought": "Blocks bought and combo saved.",
+    "chargeInApp": "You can top up coins in My coins in the phone app."
   },
   "earn": {
     "title": "My sales",
@@ -1139,5 +1140,43 @@
     "blocks_other": "{{count}} blocks",
     "unfollow": "Unfollow",
     "unfollowA11y": "Unfollow @{{name}}"
+  },
+  "crash": {
+    "title": "Something went wrong",
+    "body": "Reloading usually fixes it. We've been told about the problem automatically.",
+    "reload": "Reload",
+    "home": "Home"
+  },
+  "cprofile": {
+    "title": "Creator profile",
+    "hint": "Shown on your creator page. If you don't sell blocks, you can leave it empty.",
+    "changePhoto": "Change photo",
+    "removePhoto": "Remove photo",
+    "photoDone": "Photo updated",
+    "photoRemoved": "Photo removed",
+    "bio": "One-line intro",
+    "bioPlaceholder": "e.g. I record by the window on rainy nights",
+    "links": "Links (up to 3)",
+    "linkPlaceholder": "youtube.com/@yourchannel",
+    "save": "Save profile",
+    "saved": "Profile saved",
+    "view": "View my creator page",
+    "edit": "Edit profile",
+    "linksA11y": "Links from {{nickname}}",
+    "avatarAlt": "{{nickname}}'s profile photo"
+  },
+  "blockSound": {
+    "button": "Sound",
+    "position": "Where",
+    "left": "Left ear",
+    "center": "Both",
+    "right": "Right ear",
+    "size": "Volume",
+    "v40": "Very soft",
+    "v70": "Soft",
+    "v100": "Normal",
+    "v130": "Loud",
+    "note": "Left and right play in the finished mix after you save. Try earphones.",
+    "badgeA11y": "Position and volume: {{badge}}"
   }
 }

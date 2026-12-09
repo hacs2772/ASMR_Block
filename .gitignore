@@ -17,6 +17,9 @@ asmr-block/frontend/build/
 # 공개용 비밀값 (터널 토큰·관리자 비밀번호 등)
 .env.public
 asmr-block/.env.public
+# 스토어 결제 확인 키 (구글 서비스 계정 JSON · 애플 .p8)
+asmr-block/secrets/
+*.p8
 
 # 공개용 자동 백업 (DB·올린 파일, 개인정보 포함)
 asmr-block/backups/

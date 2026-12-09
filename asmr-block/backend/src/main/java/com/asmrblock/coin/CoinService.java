@@ -119,7 +119,7 @@ public class CoinService {
     }
 
     /**
-     * 충전: 스토어 결제(인앱결제) 영수증을 확인한 뒤 부를 곳 — 아직 결제 화면은 없음.
+     * 충전: 스토어 결제(인앱결제) 영수증을 확인한 뒤 부름 (iap/IapService).
      * externalId(영수증 번호)가 같으면 한 번만 들어감
      */
     @Transactional

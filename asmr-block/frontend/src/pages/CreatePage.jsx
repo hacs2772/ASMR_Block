@@ -10,6 +10,7 @@ import BetaLoginButton from '../components/common/BetaLoginButton';
 import { useFirstRunGuide } from '../components/guide/GuideModal';
 import Board from '../components/editor/Board';
 import BlockShelf, { DragGhost } from '../components/editor/BlockShelf';
+import BlockSound from '../components/editor/BlockSound';
 import { useMixPreview, usePreviewClock } from '../components/editor/useMixPreview';
 import { autoTitle, cycleLength, LISTEN_OPTIONS, listenOptionLabel, mainLayout, MAX_TOTAL_SECONDS, toSaveRequest } from '../lib/editorLogic';
 import { formatDuration, formatLength } from '../lib/blocks';
@@ -165,6 +166,7 @@ function CreatePage() {
               )}
               <button type="button" className="btn-line btn-sm" onClick={() => editor.duplicate(selectedItem.key)} data-testid="dup"><IoCopy /> {t('create.dup')}</button>
               <button type="button" className="btn-line btn-sm hover:text-danger" onClick={() => editor.remove(selectedItem.key)} data-testid="remove"><IoTrash /> {t('create.remove')}</button>
+              <BlockSound item={selectedItem} onChange={(sound) => editor.setSound(selectedItem.key, sound)} />
             </div>
           ) : (
             <p className="px-1 text-xs text-faint"><Trans i18nKey="create.hint" components={{ b: <b className="text-muted" /> }} /></p>

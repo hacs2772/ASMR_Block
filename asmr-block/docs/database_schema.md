@@ -247,6 +247,29 @@ audio_render                           완성본 (구성 해시로 재사용, �
 - 요즘 뜨는 블록 = 최근 N일 들은 수 + 팅글 표시 × 3. 내 취향 점수 = 팅글 표시(블록마다 3번까지 × 1.5, 60일) + 테스트 답(2 → +3, 1 → +1, 0 → -1.5)
 - 탈퇴하면 팔로우·테스트 답은 지우고, 팅글 표시는 익명 계정 이름으로 남음(블록 숫자가 갑자기 줄지 않게)
 
+## 웹·앱 오류 기록 (V27)
+
+| 테이블·컬럼 | 설명 |
+|------|------|
+| `client_error` | 웹·앱에서 난 오류. `fingerprint`(웹·앱·종류·메시지로 만든 값, UNIQUE = 같은 오류는 한 줄) · `client` web/app · `kind` error/promise/render/native · `message`(500자) · `stack` · `page` · `app_version` · `platform` · `user_agent` · `last_user_id`(마지막으로 겪은 사람, 탈퇴하면 NULL) · `hits` · `is_resolved`(다시 나면 FALSE로) · `first_seen_at` · `last_seen_at`. 색인 `(is_resolved, last_seen_at DESC)`. 30일 동안 다시 안 나면 지움 |
+
+## 크리에이터 소개 (V28)
+
+| 테이블·컬럼 | 설명 |
+|------|------|
+| `users.bio` | 한 줄 소개 (100자, 링크 안 됨) |
+| `users.links` | 링크 (줄바꿈으로 나눈 http(s) 주소, 3개까지) |
+| `users.avatar_key` | 올린 프로필 사진 파일 키 (`avatars/{id}-….jpg`, 256px). 탈퇴하면 파일까지 지움 |
+
+## 휴대폰 알림 (V30)
+
+| 테이블·컬럼 | 설명 |
+|------|------|
+| `push_token` | 휴대폰 알림을 받을 기기 (`user_id` CASCADE, `token` Expo 푸시 토큰 UNIQUE = 다른 계정이 올리면 옮김, `platform` ios/android, `created_at`·`updated_at`). 한 사람 10대까지 |
+| `notification.pushed_at` | 휴대폰으로 보낼 차례를 잡은 시각 (NULL = 아직). 색인 `idx_notification_unpushed (id) WHERE pushed_at IS NULL`. V30 전에 있던 알림은 `created_at`으로 채워 보내지 않음 |
+
+- 코인 충전(인앱결제)은 새 표 없이 `coin_transaction` (`type = CHARGE`, `external_id` = `google:주문번호`·`apple:거래번호` UNIQUE로 한 결제 한 번)
+
 ## 찾아보기 색인 (V19)
 
 사람이 많아져도 느려지지 않게 추가한 색인 (표 내용은 그대로). 가짜 데이터(사람 3만 · 담기 45만 · 조합 블록 48만 · 재생 300만 줄)로 잰 시간:
@@ -308,6 +331,8 @@ audio_render                           완성본 (구성 해시로 재사용, �
 | sort_order | INTEGER | 메인: 재생 순서 / 믹스: 시작 시각 순 |
 | repeat_count | INTEGER | 연속 반복 횟수 1~200 (V2) |
 | start_seconds | INTEGER | 믹스 트랙의 시작 시각(초), 메인은 NULL (V2) |
+| pan | SMALLINT | 들리는 곳 -100 왼쪽 귀 ~ 0 양쪽(기본) ~ 100 오른쪽 귀 (V29) |
+| volume | SMALLINT | 크기 10~150 %, 기본 100 (V29) |
 
 ## play_log (재생 기록)
 
@@ -338,6 +363,4 @@ audio_render                           완성본 (구성 해시로 재사용, �
 ---
 
 ## 향후 추가 예정
-- subscription / payment (구독·결제), settlement (정산)
-- likes, report, notification
-- audio_render 정리 작업 (오래 안 쓴 완성본 삭제)
+- subscription (구독), 스토어 환불 알림 → 코인 회수

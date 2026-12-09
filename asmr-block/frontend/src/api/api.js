@@ -130,6 +130,8 @@ export const coinApi = {
   purchase: (blockId) => data(axiosInstance.post(`/blocks/${blockId}/purchase`)),
   /** 내 판매 수익 (크리에이터): 팔린 횟수·코인, 내 몫, 정산 대기, 최근 판매 */
   earnings: () => data(axiosInstance.get('/me/earnings')),
+  /** 코인 충전(인앱결제)이 열렸는지: { enabled, android, ios, packs } — 충전은 앱에서만 */
+  packs: () => data(axiosInstance.get('/coins/packs')),
 };
 
 /** 블록 판매 (크리에이터 업로드) */
@@ -208,6 +210,9 @@ export const adminApi = {
   /** 의견: done 없으면 전부, false 새 의견, true 확인함 */
   feedback: (done, page = 0, size = 50) => data(axiosInstance.get('/admin/feedback', { params: { done, page, size } })),
   markFeedback: (id, done) => data(axiosInstance.patch(`/admin/feedback/${id}`, { done })),
+  /** 웹·앱 오류 기록 (같은 오류는 한 줄, hits = 몇 번 났는지): resolved 없으면 전부, false 아직 안 고친 것 */
+  clientErrors: (resolved, page = 0, size = 50) => data(axiosInstance.get('/admin/client-errors', { params: { resolved, page, size } })),
+  resolveError: (id, resolved) => data(axiosInstance.patch(`/admin/client-errors/${id}`, { resolved })),
   /** 베타 반응 숫자 (사람·조합·재생·블록·새 의견 + 최근 14일) */
   /** funnelDays: "어디서 그만두는지"를 볼 기간 (최근 며칠 안에 들어온 사람) */
   stats: (funnelDays = 14) => data(axiosInstance.get('/admin/stats', { params: { funnelDays } })),

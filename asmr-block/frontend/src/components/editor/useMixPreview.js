@@ -25,12 +25,14 @@ export function useMixPreview() {
     usePreviewClock.setState({ t: null });
   }, []);
 
-  const sync = useCallback((player, keyName, part) => {
+  const sync = useCallback((player, keyName, part, layerVolume) => {
     const c = clock.current;
     if (!part || !part.block.fileUrl) {
       if (c[keyName]) { player.pause(); c[keyName] = null; }
       return;
     }
+    // 줄 볼륨 × 이 블록 크기 (브라우저는 1까지). 왼쪽·오른쪽 위치는 완성본에서만 들림
+    player.volume = Math.min(1, layerVolume * ((part.volume ?? 100) / 100));
     if (c[keyName] === part.key) return;
     c[keyName] = part.key;
     player.src = part.block.fileUrl;
@@ -44,9 +46,8 @@ export function useMixPreview() {
     const t = c.from + (performance.now() - c.at) / 1000;
     if (t >= cycleLength(state)) { stop(); return; }
     const now = previewAt(state, t);
-    sync(audios.current.main, 'mainKey', now.main);
-    sync(audios.current.mix, 'mixKey', now.mix);
-    audios.current.mix.volume = state.mix.volume;
+    sync(audios.current.main, 'mainKey', now.main, state.main.volume);
+    sync(audios.current.mix, 'mixKey', now.mix, state.mix.volume);
     usePreviewClock.setState({ t });
     raf.current = requestAnimationFrame(tick);
   }, [stop, sync]);

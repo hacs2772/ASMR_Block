@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, router, Stack, ThemeProvider, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import { DoHyeon_400Regular } from '@expo-google-fonts/do-hyeon/400Regular';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { setSessionExpiredHandler } from '@/api/client';
@@ -14,6 +15,11 @@ import { colors, fonts } from '@/theme';
 import { useTranslation } from 'react-i18next';
 import i18n, { loadLang } from '@/locales';
 import { listenBedtimeTaps } from '@/lib/bedtimeNotice';
+import { listenPushTaps, refreshPush } from '@/lib/pushNotice';
+import { installErrorReporting, reportError, setErrorPage } from '@/lib/errorReport';
+import { Text } from '@/components/AppText';
+
+installErrorReporting();
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
@@ -27,9 +33,31 @@ const theme = {
 /** 앱을 켤 때 블록이 딸깍 붙는 모습을 한 번은 보여 주는 최소 시간 */
 const STARTUP_MIN_MS = 1100;
 
+/**
+ * 화면을 그리다 멈추면 빈 화면 대신 안내 + 다시 해 보기 (오류는 저절로 관리자에게, V27).
+ * 어느 화면에서 나도 여기로 옴 (공급자 밖일 수도 있어서 사전·글씨·색만 씀)
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => { reportError('render', error); }, [error]);
+  return (
+    <View style={styles.crash} testID="crash">
+      <Text style={styles.crashTitle}>{i18n.t('crash.title')}</Text>
+      <Text style={styles.crashBody}>{i18n.t('crash.body')}</Text>
+      <Pressable style={styles.crashButton} onPress={() => void retry()} accessibilityRole="button" testID="crash-retry">
+        <Text style={styles.crashButtonText}>{i18n.t('crash.retry')}</Text>
+      </Pressable>
+      <Pressable onPress={() => { router.replace('/'); void retry(); }} accessibilityRole="button">
+        <Text style={styles.crashLink}>{i18n.t('crash.home')}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 export default function RootLayout() {
   const { t } = useTranslation();
   const status = useAuth((s) => s.status);
+  const pathname = usePathname();
+  useEffect(() => { setErrorPage(pathname); }, [pathname]);
   // 제목·블록 버튼 글씨(도현체): 시작 화면이 떠 있는 동안 불러옴 (실패해도 기본 글씨로 계속)
   const [fontsLoaded, fontError] = useFonts({ [fonts.display]: DoHyeon_400Regular });
   const [introDone, setIntroDone] = useState(false);
@@ -61,6 +89,12 @@ export default function RootLayout() {
   useEffect(() => {
     if (ready) void listenBedtimeTaps().catch(() => {});
   }, [ready]);
+  // 휴대폰 알림(서버 푸시): 켜 둔 사람만 토큰을 다시 올리고, 알림을 눌러 열었으면 그 소식의 화면으로
+  useEffect(() => {
+    if (!ready || status !== 'signedIn') return;
+    void refreshPush().catch(() => {});
+    void listenPushTaps(() => useAuth.getState().user?.id).catch(() => {});
+  }, [ready, status]);
 
   if (!ready) return <StartupScreen />;
 
@@ -93,3 +127,12 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({
+  crash: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, backgroundColor: colors.bg, gap: 12 },
+  crashTitle: { color: colors.text, fontSize: 20, fontWeight: '800', textAlign: 'center' },
+  crashBody: { color: colors.muted, fontSize: 14, lineHeight: 21, textAlign: 'center' },
+  crashButton: { marginTop: 12, backgroundColor: colors.primary, borderRadius: 12, paddingHorizontal: 24, paddingVertical: 12 },
+  crashButtonText: { color: colors.white, fontSize: 15, fontWeight: '800' },
+  crashLink: { color: colors.muted, fontSize: 14, paddingVertical: 8, textDecorationLine: 'underline' },
+});

@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { IoCheckmark, IoCloudUpload, IoEyeOffOutline, IoEyeOutline, IoPersonAdd, IoShareSocial } from 'react-icons/io5';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
+import CreatorLinks from '../components/common/CreatorLinks';
 import { catalogApi, errorMessage, followApi, hiddenApi } from '../api/api';
 import Brick from '../components/brand/Brick';
 import BlockLoader from '../components/brand/BlockLoader';
@@ -124,13 +125,26 @@ function CreatorPage() {
                 icon={b ? iconOf(b.category) : null} />
             ))}
           </div>
-          <h1 className="truncate text-3xl font-black tracking-tight sm:text-4xl" data-testid="creator-name">@{creator.nickname}</h1>
+          <div className="flex min-w-0 items-center gap-3">
+            {creator.avatarUrl && (
+              <img src={creator.avatarUrl} alt={t('cprofile.avatarAlt', { nickname: creator.nickname })} width={56} height={56}
+                className="h-14 w-14 shrink-0 rounded-full border-2 border-line object-cover" data-testid="creator-avatar" />
+            )}
+            <h1 className="min-w-0 truncate text-3xl font-black tracking-tight sm:text-4xl" data-testid="creator-name">@{creator.nickname}</h1>
+          </div>
+          {creator.bio && <p className="mt-2 break-words text-[15px] text-ink" data-testid="creator-bio">{creator.bio}</p>}
           <p className="mt-2 text-sm text-muted" data-testid="creator-stats">
             {t('creator.stats', { blocks: creator.blockCount, collectors: creator.collectorCount, plays: creator.playCount })}
           </p>
           <p className="mt-0.5 text-sm text-muted" data-testid="creator-follow-stats">
             {t('creator.more', { followers: creator.followerCount ?? 0, tingles: creator.tingleCount ?? 0 })}
           </p>
+          <CreatorLinks links={creator.links} nickname={creator.nickname} />
+          {mine && (
+            <Link to="/profile#creator-profile" className="mt-2 inline-block text-sm text-muted underline hover:text-ink" data-testid="creator-edit-profile">
+              {t('cprofile.edit')}
+            </Link>
+          )}
           {creator.triggers?.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-1.5">
               {creator.triggers.map((name, i) => (

@@ -20,6 +20,9 @@ public class User {
     private String password;         // BCrypt 해시
     private String nickname;
     private String profileImage;
+    private String bio;              // 한 줄 소개 (V28)
+    private String links;            // 링크, 줄바꿈으로 나눔 (V28)
+    private String avatarKey;        // 올린 프로필 사진 (V28)
     private String language;
     private Role role;
     private Boolean isActive;

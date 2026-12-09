@@ -7,7 +7,7 @@ import { currentLang } from '../../locales';
 import useWalletStore from '../../store/walletStore';
 import BlockLoader from '../brand/BlockLoader';
 
-/** 내 정보 "내 코인": 지금 코인(받은 코인·충전 코인) + 쓴 내역 (충전은 앱 출시 때) */
+/** 내 정보 "내 코인": 지금 코인(받은 코인·충전 코인) + 쓴 내역 (충전은 앱에서, 서버가 열었을 때) */
 function WalletCard() {
   const { t } = useTranslation();
   const wallet = useWalletStore((s) => s.wallet);
@@ -22,6 +22,13 @@ function WalletCard() {
     setHasNext(p.pageInfo.hasNext);
   }).catch(() => setItems((prev) => prev || [])), []);
   useEffect(() => { load(); more(0); }, [load, more]);
+  // 충전이 열렸으면 "앱 출시 때 열려요" 대신 "앱에서 충전" (웹에는 결제가 없음)
+  const [chargeOpen, setChargeOpen] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    coinApi.packs().then((p) => { if (alive) setChargeOpen(!!p?.enabled && (p.android || p.ios)); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
 
   return (
     <section id="coins" className="card mt-4 scroll-mt-24 p-5" data-testid="wallet">
@@ -31,7 +38,7 @@ function WalletCard() {
         <p className="text-xl font-black" data-testid="wallet-balance">{wallet ? t('common.coins', { count: wallet.balance }) : '…'}</p>
       </div>
       {wallet && <p className="mt-1 text-right text-xs text-faint">{t('coin.split', { bonus: wallet.bonus, paid: wallet.paid })}</p>}
-      <p className="mt-3 rounded-xl bg-night px-3 py-2.5 text-xs leading-relaxed text-muted">{t('coin.chargeSoon')}</p>
+      <p className="mt-3 rounded-xl bg-night px-3 py-2.5 text-xs leading-relaxed text-muted">{chargeOpen ? t('coin.chargeInApp') : t('coin.chargeSoon')}</p>
 
       <p className="mt-5 text-sm font-bold">{t('coin.history')}</p>
       {items === null ? <BlockLoader small /> : items.length === 0 ? (

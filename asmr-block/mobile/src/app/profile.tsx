@@ -18,9 +18,11 @@ import { HiddenCreators } from '@/components/profile/HiddenCreators';
 import { InviteCard } from '@/components/profile/InviteCard';
 import { Wishlist } from '@/components/profile/Wishlist';
 import { BedtimeReminder } from '@/components/profile/BedtimeReminder';
+import { CreatorProfileCard } from '@/components/profile/CreatorProfileCard';
 
 /**
- * 내 정보: 이름(닉네임 바꾸기) → 내 코인 → 친구 초대 → 찜한 블록 → 잘 시간 알림 → 최근 7일 잠 기록 → 숨긴 크리에이터
+ * 내 정보: 이름(닉네임 바꾸기) → 내 코인 → 친구 초대 → 찜한 블록 → 팔로우한 크리에이터 → 잘 시간 알림 → 최근 7일 잠 기록
+ * → 숨긴 크리에이터 → 크리에이터 소개
  * → 언어 → 로그아웃 → 맨 아래 작은 "회원 탈퇴".
  * 연결된 서버 주소는 개발할 때만 (설치용 앱을 쓰는 사람에게는 필요 없는 정보)
  */
@@ -69,6 +71,7 @@ export default function ProfileScreen() {
       <BedtimeReminder />
       {status === 'signedIn' && <SleepWeek />}
       {status === 'signedIn' && <HiddenCreators />}
+      {status === 'signedIn' && user ? <CreatorProfileCard key={user.id} user={user} /> : null}
 
       <View style={styles.info} testID="language-card">
         <LanguageSwitch />

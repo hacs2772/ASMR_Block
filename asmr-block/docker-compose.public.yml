@@ -64,10 +64,20 @@ services:
       # 웹은 같은 주소에서 부르지만, 브라우저가 Origin을 붙여 보내서 허용 목록에 넣어 둠
       APP_CORS_ALLOWED_ORIGINS: ${PUBLIC_URL},http://localhost:8088
       APP_BETA_QUICK_LOGIN: ${BETA_QUICK_LOGIN:-true}
+      # 휴대폰 알림(Expo 푸시): 키 없이도 보내짐. Expo 계정에서 "푸시 보안"을 켰다면 .env.public 에 EXPO_ACCESS_TOKEN (docs/push_guide.md)
+      EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
+      # 코인 충전(인앱결제): 기본은 닫힘. 열려면 .env.public 에 IAP_ENABLED=true + 스토어 키 (키 파일은 asmr-block/secrets/ 에, docs/iap_guide.md)
+      APP_IAP_ENABLED: ${IAP_ENABLED:-false}
+      APP_IAP_GOOGLE_SERVICE_ACCOUNT_FILE: ${IAP_GOOGLE_KEY_FILE:-}
+      APP_IAP_APPLE_ISSUER_ID: ${IAP_APPLE_ISSUER_ID:-}
+      APP_IAP_APPLE_KEY_ID: ${IAP_APPLE_KEY_ID:-}
+      APP_IAP_APPLE_PRIVATE_KEY_FILE: ${IAP_APPLE_KEY_FILE:-}
       # 샘플 블록 소리 파일(합성음)을 처음 켤 때 만들어 둠 (이미 있으면 건너뜀, 1~2분)
       APP_GENERATE_SAMPLE_AUDIO: "true"
     volumes:
       - media:/data/media
+      # 스토어 결제 확인 키 (구글 서비스 계정 JSON · 애플 .p8). 저장소에 올라가지 않음 (.gitignore)
+      - ./secrets:/run/secrets/asmrblock:ro
     depends_on:
       db:
         condition: service_healthy

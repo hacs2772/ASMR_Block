@@ -66,6 +66,66 @@ class RenderApiTest extends IntegrationTest {
     }
 
     @Test
+    @DisplayName("블록마다 소리 위치·크기 (V29): 저장·응답·복사, 왼쪽 끝이면 오른쪽 귀는 조용, 범위 밖은 400")
+    void panAndVolumePerBlock() throws Exception {
+        Tokens user = newUser();
+        long a = uploadApprovedBlock(user.accessToken(), 10, 440);
+        long b = uploadApprovedBlock(user.accessToken(), 10, 660);
+
+        String body = """
+                {"title":"왼쪽 귀","isPublic":true,
+                 "main":{"items":[{"blockId":%d,"pan":-100,"volume":60}]},
+                 "mix":{"items":[{"blockId":%d,"startSeconds":0,"pan":30}]}}
+                """.formatted(a, b);
+        long id = idOf(postJson("/api/v1/playlists", body, user.accessToken()));
+        mvc.perform(get("/api/v1/playlists/" + id))
+                .andExpect(jsonPath("$.data.main.items[0].pan").value(-100))
+                .andExpect(jsonPath("$.data.main.items[0].volume").value(60))
+                .andExpect(jsonPath("$.data.mix.items[0].pan").value(30))
+                .andExpect(jsonPath("$.data.mix.items[0].volume").value(100));
+
+        // 기본값(0, 100)이면 V29 전과 같은 해시 → 위치를 바꾸면 다른 완성본
+        String plain = """
+                {"title":"가운데","isPublic":true,"main":{"items":[{"blockId":%d}]}}""".formatted(a);
+        String centered = """
+                {"title":"가운데","isPublic":true,"main":{"items":[{"blockId":%d,"pan":0,"volume":100}]}}""".formatted(a);
+        long p1 = idOf(postJson("/api/v1/playlists", plain, user.accessToken()));
+        long p2 = idOf(postJson("/api/v1/playlists", centered, user.accessToken()));
+
+        // 왼쪽 끝만 있는 조합 (믹스 없이) → 오른쪽 채널은 거의 무음
+        String leftOnly = """
+                {"title":"왼쪽만","isPublic":true,"main":{"items":[{"blockId":%d,"pan":-100}]}}""".formatted(a);
+        long left = idOf(postJson("/api/v1/playlists", leftOnly, user.accessToken()));
+        postJson("/api/v1/playlists/" + left + "/render", "", user.accessToken()).andExpect(status().isOk());
+        String done = waitUntilFinished(left);
+        assertThat((String) JsonPath.read(done, "$.data.status")).isEqualTo("DONE");
+        String fileUrl = JsonPath.read(done, "$.data.fileUrl");
+        double[] levels = TestAudio.channelLevels(storageService.resolve(fileUrl.substring(fileUrl.indexOf("/files/") + 7)));
+        assertThat(levels[0]).isGreaterThan(-40);
+        assertThat(levels[1]).isLessThan(levels[0] - 40);
+
+        postJson("/api/v1/playlists/" + p1 + "/render", "", user.accessToken()).andExpect(status().isOk());
+        String first = waitUntilFinished(p1);
+        postJson("/api/v1/playlists/" + p2 + "/render", "", user.accessToken())
+                .andExpect(jsonPath("$.data.status").value("DONE"))
+                .andExpect(jsonPath("$.data.fileUrl").value((String) JsonPath.read(first, "$.data.fileUrl")));
+
+        // 담아 가면 위치·크기도 그대로
+        Tokens other = newUser();
+        String copied = json(postJson("/api/v1/playlists/" + id + "/collect", "", other.accessToken()).andExpect(status().isOk()));
+        assertThat((Integer) JsonPath.read(copied, "$.data.main.items[0].pan")).isEqualTo(-100);
+        assertThat((Integer) JsonPath.read(copied, "$.data.main.items[0].volume")).isEqualTo(60);
+
+        // 범위 밖
+        postJson("/api/v1/playlists", """
+                {"title":"x","main":{"items":[{"blockId":%d,"pan":-101}]}}""".formatted(a), user.accessToken())
+                .andExpect(status().isBadRequest());
+        postJson("/api/v1/playlists", """
+                {"title":"x","main":{"items":[{"blockId":%d,"volume":5}]}}""".formatted(a), user.accessToken())
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     @DisplayName("음원 파일이 없으면 FAILED, 다시 요청하면 재시도")
     void missingFileFails() throws Exception {
         // 샘플 플레이리스트 1의 음원(samples/*.mp3)은 테스트 저장소에 없음

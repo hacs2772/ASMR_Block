@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { authApi, userApi } from '@/api/endpoints';
 import type { User } from '@/api/types';
 import { betaGuest, session } from '@/lib/session';
+import { disablePush, forgetPush } from '@/lib/pushNotice';
 import { chosenLang, currentLang, isLang, setLang, type Lang } from '@/locales';
 
 /**
@@ -92,6 +93,8 @@ export const useAuth = create<AuthState>((set, get) => ({
   },
 
   logout: async () => {
+    // 휴대폰 알림은 로그인이 풀리기 전에 서버에서 이 기기를 지움 (다른 사람이 로그인해도 안 가게)
+    await disablePush().catch(() => undefined);
     const tokens = session.get();
     if (tokens) await authApi.logout(tokens.refreshToken).catch(() => undefined);
     await session.clear();
@@ -108,6 +111,7 @@ export const useAuth = create<AuthState>((set, get) => ({
 
   deleteAccount: async () => {
     await userApi.deleteMe();
+    await forgetPush().catch(() => undefined);
     await session.clear();
     set({ status: 'guest', user: null });
   },

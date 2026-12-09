@@ -76,6 +76,7 @@ public final class PlaylistDtos {
      * 트랙에 놓는 블록 (레고 한 조각).
      * repeat: 연속 반복 횟수 (생략 시 1, 최대 200)
      * startSeconds: 믹스 트랙에서 시작 시각(초) - 믹스 트랙에서는 필수, 메인 트랙에서는 무시
+     * pan: 소리 위치 -100(왼쪽 귀) ~ 0(가운데, 생략 시) ~ 100(오른쪽 귀), volume: 이 블록만의 크기 10~150%(생략 시 100) (V29)
      */
     public record ItemRequest(
             @NotNull(message = "blockId는 필수입니다.")
@@ -86,10 +87,31 @@ public final class PlaylistDtos {
             Integer repeat,
 
             @Min(value = 0, message = "시작 시간은 0초 이상이어야 합니다.")
-            Integer startSeconds) {
+            Integer startSeconds,
+
+            @Min(value = -100, message = "소리 위치는 -100(왼쪽)~100(오른쪽) 사이여야 합니다.")
+            @Max(value = 100, message = "소리 위치는 -100(왼쪽)~100(오른쪽) 사이여야 합니다.")
+            Integer pan,
+
+            @Min(value = 10, message = "블록 크기는 10~150 사이여야 합니다.")
+            @Max(value = 150, message = "블록 크기는 10~150 사이여야 합니다.")
+            Integer volume) {
+
+        /** 위치·크기는 기본값으로 (조합을 저절로 만들 때) */
+        public ItemRequest(Long blockId, Integer repeat, Integer startSeconds) {
+            this(blockId, repeat, startSeconds, null, null);
+        }
 
         public int repeatOrOne() {
             return repeat == null ? 1 : repeat;
+        }
+
+        public int panOrCenter() {
+            return pan == null ? 0 : pan;
+        }
+
+        public int volumeOrFull() {
+            return volume == null ? 100 : volume;
         }
     }
 
@@ -123,6 +145,7 @@ public final class PlaylistDtos {
 
     /**
      * 트랙에 놓인 블록. duration은 블록 1번 길이, totalDuration = duration x repeat.
+     * pan(-100 왼쪽 ~ 100 오른쪽)·volume(10~150%) = 이 블록의 소리 위치·크기 (V29).
      * owned: 보는 사람의 블록함에 있는지. fileUrl은 무료이거나 owned일 때만 (유료 원본 보호)
      */
     public record TrackItemResponse(
@@ -133,6 +156,8 @@ public final class PlaylistDtos {
             Integer duration,
             int repeat,
             Integer startSeconds,
+            int pan,
+            int volume,
             int totalDuration,
             boolean playable,
             boolean owned,
@@ -158,6 +183,7 @@ public final class PlaylistDtos {
                                 owned || !block.isPaid() ? storage.publicUrl(block.getFileKey()) : null,
                                 block.getDuration(),
                                 pb.getRepeatCount(), layer.getRole() == LayerRole.MIX ? pb.getStartSeconds() : null,
+                                pb.getPan() == null ? 0 : pb.getPan(), pb.getVolume() == null ? 100 : pb.getVolume(),
                                 pb.totalSeconds(), block.isPlayable(), owned, block.getPrice(),
                                 CategoryResponse.from(block.getCategory()),
                                 DesignResponse.of(block, storage, owned || !block.isPaid()));

@@ -16,6 +16,8 @@
             <result property="sortOrder" column="sort_order"/>
             <result property="repeatCount" column="repeat_count"/>
             <result property="startSeconds" column="start_seconds"/>
+            <result property="pan" column="pb_pan"/>
+            <result property="volume" column="pb_volume"/>
             <association property="block" javaType="com.asmrblock.block.Block">
                 <id property="id" column="block_id"/>
                 <result property="title" column="block_title"/>
@@ -172,9 +174,10 @@
     </insert>
 
     <insert id="insertLayerBlocks">
-        INSERT INTO playlist_block (layer_id, block_id, sort_order, repeat_count, start_seconds) VALUES
+        INSERT INTO playlist_block (layer_id, block_id, sort_order, repeat_count, start_seconds, pan, volume) VALUES
         <foreach collection="items" item="item" index="i" separator=",">
-            (#{layerId}, #{item.blockId}, #{i} + 1, #{item.repeat}, #{item.startSeconds})
+            (#{layerId}, #{item.blockId}, #{i} + 1, #{item.repeat}, #{item.startSeconds},
+             COALESCE(#{item.pan, jdbcType=INTEGER}, 0), COALESCE(#{item.volume, jdbcType=INTEGER}, 100))
         </foreach>
     </insert>
 
@@ -184,7 +187,7 @@
 
     <select id="findLayers" resultMap="LayerMap">
         SELECT l.id AS layer_id, l.playlist_id, l.role, l.volume,
-               pb.id AS pb_id, pb.block_id, pb.sort_order, pb.repeat_count, pb.start_seconds,
+               pb.id AS pb_id, pb.block_id, pb.sort_order, pb.repeat_count, pb.start_seconds, pb.pan AS pb_pan, pb.volume AS pb_volume,
                b.title AS block_title, b.title_en AS block_title_en, b.file_key, b.duration AS block_duration, b.price AS block_price,
                b.status AS block_status, b.is_active AS block_active,
                b.thumbnail_key AS block_cover, b.stickers AS block_stickers, b.sticker_pattern AS block_pattern,

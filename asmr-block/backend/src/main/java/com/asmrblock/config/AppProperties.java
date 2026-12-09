@@ -35,7 +35,9 @@ public record AppProperties(
         @Valid @NotNull Site site,
         @Valid @NotNull Limits limits,
         @Valid @NotNull Cleanup cleanup,
-        @Valid @NotNull Ai ai) {
+        @Valid @NotNull Ai ai,
+        @Valid @NotNull Push push,
+        @Valid @NotNull Iap iap) {
 
     public record Jwt(
             @NotBlank(message = "JWT 비밀키가 없습니다. JWT_SECRET 환경변수를 설정하세요.") // i18n-ok (켤 때 설정 검사)
@@ -163,6 +165,41 @@ public record AppProperties(
                      @Min(1) int krwPerUsd) {
         public boolean enabled() {
             return apiKey != null && !apiKey.isBlank() && dailyPerUser > 0 && dailyTotal > 0;
+        }
+    }
+
+    /**
+     * 휴대폰 푸시 알림 (V30, Expo 푸시). enabled = 보낼지, url = Expo 푸시 주소(테스트는 가짜 서버),
+     * accessToken = Expo 계정에서 "푸시 보안"을 켰을 때만, timeout = 한 번 보내기 제한 시간, interval = 새 알림을 모아 보내는 간격
+     */
+    public record Push(boolean enabled, @NotBlank String url, String accessToken, @NotNull Duration timeout, @NotNull Duration interval) {
+    }
+
+    /**
+     * 코인 충전 인앱결제. enabled = 앱에 충전 버튼을 보일지(스토어 상품·키를 다 넣은 뒤 true), packs = 스토어 "소모성 상품" id → 충전 코인,
+     * google = 구글 플레이 영수증 확인(서비스 계정 키 파일), apple = 앱스토어 거래 확인(App Store Connect API 키). 주소는 테스트에서 가짜 서버로
+     */
+    public record Iap(boolean enabled, List<@Valid Pack> packs, @Valid @NotNull Google google, @Valid @NotNull Apple apple) {
+
+        public record Pack(@NotBlank String productId, @Min(1) int coins) {
+        }
+
+        public record Google(String packageName, String serviceAccountFile, @NotBlank String tokenUrl, @NotBlank String apiBaseUrl) {
+            public boolean configured() {
+                return packageName != null && !packageName.isBlank() && serviceAccountFile != null && !serviceAccountFile.isBlank();
+            }
+        }
+
+        public record Apple(String bundleId, String issuerId, String keyId, String privateKeyFile,
+                            @NotBlank String apiBaseUrl, @NotBlank String sandboxApiBaseUrl) {
+            public boolean configured() {
+                return bundleId != null && !bundleId.isBlank() && issuerId != null && !issuerId.isBlank()
+                        && keyId != null && !keyId.isBlank() && privateKeyFile != null && !privateKeyFile.isBlank();
+            }
+        }
+
+        public java.util.Optional<Pack> pack(String productId) {
+            return packs == null ? java.util.Optional.empty() : packs.stream().filter(p -> p.productId().equals(productId)).findFirst();
         }
     }
 

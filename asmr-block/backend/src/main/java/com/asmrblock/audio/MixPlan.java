@@ -9,12 +9,21 @@ import java.util.List;
  */
 public record MixPlan(Layer main, Layer mix, Path output) {
 
-    /** 레고 한 조각: file을 repeat번 연속 재생. start는 믹스 트랙에서의 시작 시각(초), 메인은 null */
-    public record Clip(Path file, int durationSeconds, int repeat, Integer start) {
+    /**
+     * 레고 한 조각: file을 repeat번 연속 재생. start는 믹스 트랙에서의 시작 시각(초), 메인은 null.
+     * pan = 소리 위치 -100(왼쪽 귀) ~ 0 ~ 100(오른쪽 귀), volume = 이 조각만의 크기(%) (V29)
+     */
+    public record Clip(Path file, int durationSeconds, int repeat, Integer start, int pan, int volume) {
         public Clip {
             if (repeat < 1) {
-                throw new IllegalArgumentException("반복은 1 이상이어야 합니다.");
+                throw new IllegalArgumentException("반복은 1 이상이어야 합니다."); // i18n-ok
             }
+            pan = Math.max(-100, Math.min(100, pan));
+            volume = Math.max(0, Math.min(200, volume));
+        }
+
+        public Clip(Path file, int durationSeconds, int repeat, Integer start) {
+            this(file, durationSeconds, repeat, start, 0, 100);
         }
     }
 

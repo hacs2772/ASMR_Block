@@ -25,6 +25,9 @@ public interface CoinMapper {
     /** 같은 영수증으로 이미 충전했는지 */
     boolean existsExternalId(String externalId);
 
+    /** 이 결제 번호로 충전한 사람 (없으면 null) */
+    Long findExternalOwner(String externalId);
+
     void insertPurchase(BlockPurchase purchase);
 
     /** 크리에이터 한 사람의 판매 합계 */

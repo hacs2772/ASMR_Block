@@ -5,7 +5,7 @@
 
     <!-- 상점에 보이는 블록(승인·활성·is_listed)만 셈. 담은 사람 = 내 블록함에 담은 다른 사람 (본인 빼고) -->
     <select id="findStats" resultType="com.asmrblock.creator.CreatorStats">
-        SELECT u.id, u.nickname, u.created_at,
+        SELECT u.id, u.nickname, u.created_at, u.bio, u.links, u.avatar_key, u.profile_image,
                (SELECT COUNT(*) FROM block b
                  WHERE b.uploader_id = u.id AND b.status = 'APPROVED' AND b.is_active = true AND b.is_listed = true) AS block_count,
                (SELECT COUNT(DISTINCT ub.user_id) FROM user_block ub JOIN block b ON b.id = ub.block_id

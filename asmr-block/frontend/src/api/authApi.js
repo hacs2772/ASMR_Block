@@ -50,6 +50,18 @@ export const authApi = {
     return response.data;
   },
 
+  // 프로필 사진 올리기·지우기 (V28, 크리에이터 페이지에 보임) → { data: 내 정보 }
+  uploadAvatar: async (file) => {
+    const form = new FormData();
+    form.append('file', file);
+    const response = await axiosInstance.post('/users/me/avatar', form, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 60000 });
+    return response.data;
+  },
+  removeAvatar: async () => {
+    const response = await axiosInstance.delete('/users/me/avatar');
+    return response.data;
+  },
+
   // 내 정보 수정
   updateMe: async (data) => {
     const response = await axiosInstance.put('/users/me', data);

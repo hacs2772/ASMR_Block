@@ -8,6 +8,7 @@ import { errorMessage } from '../api/api';
 import useAuthStore from '../store/authStore';
 import WalletCard from '../components/coin/WalletCard';
 import SleepWeek from '../components/sleep/SleepWeek';
+import CreatorProfileCard from '../components/profile/CreatorProfileCard';
 import Following from '../components/profile/Following';
 import HiddenCreators from '../components/profile/HiddenCreators';
 import InviteCard from '../components/profile/InviteCard';
@@ -21,10 +22,10 @@ function ProfilePage() {
   const [nickname, setNickname] = useState(user?.nickname || '');
   const [saving, setSaving] = useState(false);
   const { hash } = useLocation();
-  // "내 코인 보기"(/profile#coins)로 오면 코인 칸으로
+  // "내 코인 보기"(/profile#coins)·"소개 꾸미기"(/profile#creator-profile)로 오면 그 칸으로
   useEffect(() => {
-    if (hash !== '#coins') return undefined;
-    const timer = setTimeout(() => document.getElementById('coins')?.scrollIntoView({ behavior: 'smooth' }), 150);
+    if (hash !== '#coins' && hash !== '#creator-profile') return undefined;
+    const timer = setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' }), 150);
     return () => clearTimeout(timer);
   }, [hash]);
   if (!isAuthenticated) return <Navigate to="/login" replace />;
@@ -66,6 +67,7 @@ function ProfilePage() {
       <Following className="mt-4" />
       <SleepWeek className="mt-4" />
       <HiddenCreators className="mt-4" />
+      <CreatorProfileCard className="mt-4" />
 
       <form onSubmit={save} className="card mt-6 space-y-4 p-6">
         <label className="block"><span className="label">{t('profile.nickname')}</span>

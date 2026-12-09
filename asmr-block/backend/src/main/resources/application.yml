@@ -143,6 +143,40 @@ app:
     price-input-per-mtok: 0.10
     price-output-per-mtok: 0.50
     krw-per-usd: 1400
+  push:
+    # 휴대폰 푸시 알림 (설치용 앱에서 "휴대폰으로도 받기"를 켠 사람에게, Expo 푸시 = 무료). 끄려면 false
+    enabled: ${APP_PUSH_ENABLED:true}
+    url: ${APP_PUSH_URL:https://exp.host/--/api/v2/push/send}
+    # Expo 계정에서 "Enhanced Security for Push Notifications"를 켰을 때만 넣음 (보통 비워 둠). ⚠ 저장소에 올리지 마세요
+    access-token: ${EXPO_ACCESS_TOKEN:}
+    timeout: 10s
+    # 새 알림을 모아 보내는 간격
+    interval: 15s
+  iap:
+    # 코인 충전(인앱결제). 스토어에 상품을 만들고 아래 키를 넣은 뒤 true (docs/iap_guide.md). false면 앱에 충전 버튼이 안 보임
+    enabled: ${APP_IAP_ENABLED:false}
+    # 스토어 콘솔에 만든 "소모성 상품" id → 들어갈 충전 코인 (가격은 스토어에서 정함, 1코인 ≈ 100원)
+    packs:
+      - product-id: coins_100
+        coins: 100
+      - product-id: coins_300
+        coins: 330
+      - product-id: coins_1000
+        coins: 1150
+    google:
+      package-name: ${APP_IAP_GOOGLE_PACKAGE:com.asmrblock.app}
+      # 구글 클라우드 서비스 계정 키(JSON) 파일 경로 (플레이 콘솔에서 "주문 보기" 권한을 준 계정). ⚠ 저장소에 올리지 마세요
+      service-account-file: ${APP_IAP_GOOGLE_SERVICE_ACCOUNT_FILE:}
+      token-url: ${APP_IAP_GOOGLE_TOKEN_URL:https://oauth2.googleapis.com/token}
+      api-base-url: ${APP_IAP_GOOGLE_API_URL:https://androidpublisher.googleapis.com}
+    apple:
+      bundle-id: ${APP_IAP_APPLE_BUNDLE_ID:com.asmrblock.app}
+      # App Store Connect → 사용자 및 액세스 → 통합 → 앱 내 구입 키 (issuer id · key id · .p8 파일 경로). ⚠ 저장소에 올리지 마세요
+      issuer-id: ${APP_IAP_APPLE_ISSUER_ID:}
+      key-id: ${APP_IAP_APPLE_KEY_ID:}
+      private-key-file: ${APP_IAP_APPLE_PRIVATE_KEY_FILE:}
+      api-base-url: ${APP_IAP_APPLE_API_URL:https://api.storekit.itunes.apple.com}
+      sandbox-api-base-url: ${APP_IAP_APPLE_SANDBOX_API_URL:https://api.storekit-sandbox.itunes.apple.com}
 
 management:
   endpoints:

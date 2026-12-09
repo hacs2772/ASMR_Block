@@ -46,8 +46,32 @@ export type EditorBlock = {
 export const editorBlockOf = (b: Block): EditorBlock => ({
   id: b.id, title: b.title, duration: b.duration, fileUrl: b.fileUrl, category: b.category, owned: true, design: b.design,
 });
-export type MainItem = { key: string; block: EditorBlock };
-export type MixItem = { key: string; block: EditorBlock; start: number };
+/** pan·volume = 이 블록만의 소리 위치(-100 왼쪽 ~ 100 오른쪽)·크기(%), 없으면 가운데·100 (V29) */
+export type BlockSound = { pan?: number; volume?: number };
+export type MainItem = { key: string; block: EditorBlock } & BlockSound;
+export type MixItem = { key: string; block: EditorBlock; start: number } & BlockSound;
+
+/** 블록 소리 위치·크기 고르기 (웹 lib/editorLogic.js와 같음) */
+export const PAN_OPTIONS = [
+  { value: -100, key: 'left' },
+  { value: 0, key: 'center' },
+  { value: 100, key: 'right' },
+] as const;
+export const VOLUME_OPTIONS = [40, 70, 100, 130] as const;
+export const panOf = (item: BlockSound) => item.pan ?? 0;
+export const volumeOf = (item: BlockSound) => item.volume ?? 100;
+/** 블록 위 작은 표시: "L" · "R 70%" · "130%" (기본이면 null) */
+export function soundBadge(item: BlockSound): string | null {
+  const pan = panOf(item);
+  const volume = volumeOf(item);
+  const parts = [pan < 0 ? 'L' : pan > 0 ? 'R' : '', volume !== 100 ? `${volume}%` : ''].filter(Boolean);
+  return parts.length ? parts.join(' ') : null;
+}
+/** 저장할 때·불러올 때: 기본값이면 칸을 붙이지 않음 */
+const soundFields = (item: BlockSound): BlockSound => ({
+  ...(panOf(item) !== 0 ? { pan: panOf(item) } : {}),
+  ...(volumeOf(item) !== 100 ? { volume: volumeOf(item) } : {}),
+});
 export type Selection = { row: RowKey; key: string } | null;
 
 export type EditorState = {
@@ -131,13 +155,14 @@ export function insertIndexAtX(items: MainItem[], x: number, excludeKey?: string
   return mainLayout(items.filter((i) => i.key !== excludeKey)).filter((l) => l.x + l.width / 2 < x).length;
 }
 
-/** 이어진 같은 블록은 반복 1개로 묶어서 보냄 (복제를 많이 해도 200개 제한에 덜 걸리게) */
+/** 이어진 같은 블록(소리 위치·크기도 같을 때)은 반복 1개로 묶어서 보냄 (복제를 많이 해도 200개 제한에 덜 걸리게) */
 export function compressRuns(items: MainItem[]): ItemRequest[] {
   const runs: ItemRequest[] = [];
   for (const item of items) {
     const last = runs[runs.length - 1];
-    if (last && last.blockId === item.block.id && last.repeat < MAX_REPEAT) last.repeat += 1;
-    else runs.push({ blockId: item.block.id, repeat: 1 });
+    const same = last && last.blockId === item.block.id && panOf(last) === panOf(item) && volumeOf(last) === volumeOf(item);
+    if (same && last.repeat < MAX_REPEAT) last.repeat += 1;
+    else runs.push({ blockId: item.block.id, repeat: 1, ...soundFields(item) });
   }
   return runs;
 }
@@ -154,7 +179,7 @@ export function toSaveRequest(state: EditorState): PlaylistSaveRequest {
       ? {
           volume: state.mix.volume,
           items: [...state.mix.items].sort((a, b) => a.start - b.start)
-            .map((i) => ({ blockId: i.block.id, repeat: 1, startSeconds: i.start })),
+            .map((i) => ({ blockId: i.block.id, repeat: 1, startSeconds: i.start, ...soundFields(i) })),
         }
       : null,
   };
@@ -206,9 +231,11 @@ const toBlock = (i: TrackItem): EditorBlock => ({
 /** 저장된 반복(repeat)은 편집기에서는 블록 여러 개로 펼쳐서 보여줌 */
 export function itemsFromDetail(p: Pick<PlaylistDetail, 'main' | 'mix'>): { main: MainItem[]; mix: MixItem[] } {
   const main = (p.main?.items ?? []).flatMap((i) =>
-    Array.from({ length: i.repeat }, () => ({ key: newKey(), block: toBlock(i) })));
+    Array.from({ length: i.repeat }, () => ({ key: newKey(), block: toBlock(i), ...soundFields(i) })));
   const mix = (p.mix?.items ?? []).flatMap((i) =>
-    Array.from({ length: i.repeat }, (_, n) => ({ key: newKey(), block: toBlock(i), start: (i.startSeconds ?? 0) + n * i.duration })));
+    Array.from({ length: i.repeat }, (_, n) => ({
+      key: newKey(), block: toBlock(i), start: (i.startSeconds ?? 0) + n * i.duration, ...soundFields(i),
+    })));
   return { main, mix };
 }
 
@@ -229,6 +256,8 @@ type Actions = {
   /** 둘째 줄 블록을 delta초 옮김. 막히면 false */
   nudge: (key: string, delta: number) => boolean;
   remove: (key: string) => void;
+  /** 이 블록만의 소리 위치·크기 (V29) */
+  setSound: (key: string, sound: BlockSound) => void;
   select: (selection: Selection) => void;
   setMixTarget: (seconds: number | null) => void;
   setMixVolume: (volume: number) => void;
@@ -319,6 +348,16 @@ export const useEditor = create<Store>((set, get) => ({
       return { mix: { ...s.mix, items: sortMix([...s.mix.items, copy]) }, selected: { row: 'mix', key: copy.key }, isModified: true };
     }),
 
+  setSound: (key, sound) =>
+    set((s) => {
+      const patch = (i: MainItem | MixItem) => (i.key === key ? { ...i, ...sound } : i);
+      return {
+        main: { ...s.main, items: s.main.items.map(patch) },
+        mix: { ...s.mix, items: s.mix.items.map((i) => patch(i) as MixItem) },
+        isModified: true,
+      };
+    }),
+
   nudge: (key, delta) => {
     const s = get();
     const item = s.mix.items.find((i) => i.key === key);
@@ -356,13 +395,15 @@ export const useEditor = create<Store>((set, get) => ({
 
 // ===================== 전체 듣기 (편집 중 바로 듣기) =====================
 
-/** t초에 첫째 줄·둘째 줄에서 각각 어느 블록을 몇 초부터 틀어야 하는지 (없으면 null = 조용) */
+/** t초에 첫째 줄·둘째 줄에서 각각 어느 블록을 몇 초부터 틀어야 하는지 (없으면 null = 조용), volume = 그 블록 크기(%) */
 export function previewAt(state: Pick<EditorState, 'main' | 'mix'>, t: number) {
   const layout = mainLayout(state.main.items);
   const i = layout.findIndex((l) => t >= l.start && t < l.start + l.length);
-  const main = i >= 0 ? { key: layout[i].key, block: state.main.items[i].block, offset: t - layout[i].start } : null;
+  const main = i >= 0
+    ? { key: layout[i].key, block: state.main.items[i].block, offset: t - layout[i].start, volume: volumeOf(state.main.items[i]) }
+    : null;
   const m = state.mix.enabled ? state.mix.items.find((x) => t >= x.start && t < x.start + x.block.duration) : undefined;
-  const mix = m ? { key: m.key, block: m.block, offset: t - m.start } : null;
+  const mix = m ? { key: m.key, block: m.block, offset: t - m.start, volume: volumeOf(m) } : null;
   return { main, mix };
 }
 

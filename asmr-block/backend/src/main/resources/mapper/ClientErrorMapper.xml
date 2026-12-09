@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.asmrblock.clienterror.ClientErrorMapper">
+
+    <insert id="upsert">
+        INSERT INTO client_error (fingerprint, client, kind, message, stack, page, app_version, platform, user_agent, last_user_id)
+        VALUES (#{fingerprint}, #{client}, #{kind}, #{message}, #{stack}, #{page}, #{appVersion}, #{platform}, #{userAgent}, #{lastUserId})
+        ON CONFLICT (fingerprint) DO UPDATE SET
+            hits = LEAST(client_error.hits + 1, 1000000000),
+            last_seen_at = NOW(),
+            is_resolved = FALSE,
+            message = EXCLUDED.message,
+            stack = COALESCE(EXCLUDED.stack, client_error.stack),
+            page = EXCLUDED.page,
+            app_version = EXCLUDED.app_version,
+            platform = EXCLUDED.platform,
+            user_agent = EXCLUDED.user_agent,
+            last_user_id = COALESCE(EXCLUDED.last_user_id, client_error.last_user_id)
+    </insert>
+
+    <select id="exists" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM client_error WHERE fingerprint = #{fingerprint})
+    </select>
+
+    <select id="countAll" resultType="long">
+        SELECT COUNT(*) FROM client_error
+    </select>
+
+    <sql id="select">
+        SELECT e.*, u.nickname
+        FROM client_error e
+        LEFT JOIN users u ON u.id = e.last_user_id
+    </sql>
+
+    <select id="findAll" resultType="com.asmrblock.clienterror.ClientError">
+        <include refid="select"/>
+        <where><if test="resolved != null">e.is_resolved = #{resolved}</if></where>
+        ORDER BY e.last_seen_at DESC, e.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM client_error e
+        <where><if test="resolved != null">e.is_resolved = #{resolved}</if></where>
+    </select>
+
+    <select id="findById" resultType="com.asmrblock.clienterror.ClientError">
+        <include refid="select"/>
+        WHERE e.id = #{id}
+    </select>
+
+    <update id="updateResolved">
+        UPDATE client_error SET is_resolved = #{resolved} WHERE id = #{id}
+    </update>
+
+    <delete id="deleteNotSeenForDays">
+        DELETE FROM client_error WHERE last_seen_at &lt; NOW() - make_interval(days => #{days})
+    </delete>
+
+</mapper>

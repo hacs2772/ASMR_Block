@@ -7,7 +7,7 @@ import {
 } from 'react-native-gesture-handler';
 import { formatDuration } from '@/lib/format';
 import {
-  brickWidth, cycleLength, mainLayout, mixEnd, xAtTime, PX_PER_MINUTE, PX_PER_SECOND, SNAP_SECONDS, useEditor,
+  brickWidth, cycleLength, mainLayout, mixEnd, soundBadge, xAtTime, PX_PER_MINUTE, PX_PER_SECOND, SNAP_SECONDS, useEditor,
   type EditorBlock, type RowKey,
 } from '@/store/editor';
 import { categoryFallbackColor, colors, radius, space } from '@/theme';
@@ -145,7 +145,7 @@ export function Board({ playing, onTogglePlay }: { playing: boolean; onTogglePla
               const slot = slotByKey.get(item.key);
               if (!slot) return null;
               return (
-                <DraggableBrick key={item.key} row="main" itemKey={item.key} block={item.block} hole={slot.hole} z={slot.index}
+                <DraggableBrick key={item.key} row="main" itemKey={item.key} block={item.block} hole={slot.hole} z={slot.index} badge={soundBadge(item)}
                   left={BOARD_PAD + slot.x} top={MAIN_TOP} width={slot.width} height={BRICK_HEIGHT} icon={iconOf(item.block.category)}
                   animateIn={!initialKeys.has(item.key)} />
               );
@@ -163,7 +163,7 @@ export function Board({ playing, onTogglePlay }: { playing: boolean; onTogglePla
                   <Pressable accessibilityRole="button" accessibilityLabel={t('board.putHere')}
                     style={StyleSheet.absoluteFill} onPress={(e) => onLaneTap(e.nativeEvent.locationX)} testID="lane-bg" />
                   {mix.items.map((m) => (
-                    <DraggableBrick key={m.key} row="mix" itemKey={m.key} block={m.block} z={0}
+                    <DraggableBrick key={m.key} row="mix" itemKey={m.key} block={m.block} z={0} badge={soundBadge(m)}
                       hole={source?.kind === 'mix' && source.key === m.key}
                       left={m.start * PX_PER_SECOND} top={2} width={brickWidth(m.block.duration)} height={MIX_BRICK_HEIGHT}
                       icon={iconOf(m.block.category)} timeLabel={`${formatDuration(m.start)} ~ ${formatDuration(m.start + m.block.duration)}`}
@@ -239,9 +239,11 @@ function useBrickMotion(itemKey: string, left: number, animateIn: boolean) {
 }
 
 /** 바닥판 위 블록: 누르면 선택, 꾹 눌러서 끌면 옮기기 */
-function DraggableBrick({ row, itemKey, block, hole, z, left, top, width, height, icon, timeLabel, animateIn }: {
+function DraggableBrick({ row, itemKey, block, hole, z, left, top, width, height, icon, timeLabel, animateIn, badge }: {
   row: RowKey; itemKey: string; block: EditorBlock; hole: boolean; z: number; left: number; top: number; width: number; height: number;
   icon: ReturnType<ReturnType<typeof useCategoryIcon>>; timeLabel?: string; animateIn: boolean;
+  /** 소리 위치·크기 표시 "L" · "R 70%" (V29) */
+  badge?: string | null;
 }) {
   const { t } = useTranslation();
   const selected = useEditor((s) => s.selected?.key === itemKey);
@@ -276,6 +278,11 @@ function DraggableBrick({ row, itemKey, block, hole, z, left, top, width, height
           <Brick color={block.category?.color ?? categoryFallbackColor} width={width} height={height} icon={icon}
             title={block.title} minutes={block.duration / 60} selected={selected} hole={hole} dimmed={!block.owned} design={block.design} />
         </Animated.View>
+        {badge ? (
+          <View pointerEvents="none" style={styles.badgeBox} accessibilityLabel={t('blockSound.badgeA11y', { badge })} testID="sound-badge">
+            <Text style={styles.badge} numberOfLines={1}>{badge}</Text>
+          </View>
+        ) : null}
         {selected && timeLabel && <Bubble text={timeLabel} />}
       </View>
     </GestureDetector>
@@ -389,6 +396,12 @@ const styles = StyleSheet.create({
   },
   mark: { position: 'absolute', top: 0, width: 3, height: LANE_HEIGHT, marginLeft: -1, borderRadius: 2, backgroundColor: colors.primaryText },
   bubbleBox: { position: 'absolute', bottom: '100%', left: -2, width: 160, marginBottom: 4, flexDirection: 'row' },
+  // 짧은 블록(30px)보다 표시가 길어도 잘리지 않게 왼쪽으로 넉넉히
+  badgeBox: { position: 'absolute', top: -7, right: 2, zIndex: 2, width: 56, alignItems: 'flex-end' },
+  badge: {
+    backgroundColor: colors.bg, color: colors.text, fontSize: 9, fontWeight: '800', paddingHorizontal: 4, borderRadius: 4,
+    borderWidth: 1, borderColor: colors.border, overflow: 'hidden', fontVariant: ['tabular-nums'],
+  },
   bubble: {
     backgroundColor: colors.primary, color: '#fff', fontSize: 11, fontWeight: '800', paddingHorizontal: 6, paddingVertical: 1,
     borderRadius: 6, overflow: 'hidden', fontVariant: ['tabular-nums'],

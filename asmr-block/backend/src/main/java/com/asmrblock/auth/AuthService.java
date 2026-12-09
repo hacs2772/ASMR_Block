@@ -43,6 +43,7 @@ public class AuthService {
     private final BlockMapper blockMapper;
     private final LibraryService libraryService;
     private final RateLimiter rateLimiter;
+    private final com.asmrblock.user.UserResponses userResponses;
     private final SecureRandom random = new SecureRandom();
 
     @Transactional
@@ -110,7 +111,7 @@ public class AuthService {
         return new LoginResponse(
                 jwtTokenProvider.createAccessToken(user.getId(), user.getRole().name()),
                 refreshTokenService.issue(user.getId()),
-                UserResponse.from(user));
+                userResponses.of(user));
     }
 
     public BetaStatus betaStatus() {
@@ -160,7 +161,7 @@ public class AuthService {
         return new BetaLoginResponse(
                 jwtTokenProvider.createAccessToken(saved.getId(), saved.getRole().name()),
                 refreshTokenService.issue(saved.getId()),
-                UserResponse.from(saved), email, password);
+                userResponses.of(saved), email, password);
     }
 
     /** 영문 대소문자 + 숫자 */

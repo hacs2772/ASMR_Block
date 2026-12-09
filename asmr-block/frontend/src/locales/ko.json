@@ -853,7 +853,8 @@
     "short": "{{count}}코인이 모자라요",
     "myWallet": "내 코인 보기",
     "bought": "‘{{title}}’ 블록을 샀어요. 내 블록함에 담았어요.",
-    "comboBought": "블록을 사고 내 조합에 담았어요."
+    "comboBought": "블록을 사고 내 조합에 담았어요.",
+    "chargeInApp": "코인 충전은 휴대폰 앱의 내 코인에서 할 수 있어요."
   },
   "earn": {
     "title": "내 판매 수익",
@@ -1109,5 +1110,43 @@
     "blocks": "블록 {{count}}개",
     "unfollow": "그만두기",
     "unfollowA11y": "@{{name}} 팔로우 그만두기"
+  },
+  "crash": {
+    "title": "화면에 문제가 생겼어요",
+    "body": "새로고침하면 대부분 괜찮아져요. 무슨 일이 있었는지는 운영자에게 저절로 전해졌어요.",
+    "reload": "새로고침",
+    "home": "홈으로"
+  },
+  "cprofile": {
+    "title": "크리에이터 소개",
+    "hint": "크리에이터 페이지에 보여요. 블록을 올리지 않는다면 비워 둬도 괜찮아요.",
+    "changePhoto": "사진 바꾸기",
+    "removePhoto": "사진 지우기",
+    "photoDone": "사진을 바꿨어요",
+    "photoRemoved": "사진을 지웠어요",
+    "bio": "한 줄 소개",
+    "bioPlaceholder": "예: 비 오는 밤마다 창가에서 녹음해요",
+    "links": "링크 (3개까지)",
+    "linkPlaceholder": "youtube.com/@내채널",
+    "save": "소개 저장",
+    "saved": "소개를 저장했어요",
+    "view": "내 크리에이터 페이지 보기",
+    "edit": "소개 꾸미기",
+    "linksA11y": "{{nickname}}님의 링크",
+    "avatarAlt": "{{nickname}}님의 프로필 사진"
+  },
+  "blockSound": {
+    "button": "소리",
+    "position": "들리는 곳",
+    "left": "왼쪽 귀",
+    "center": "양쪽",
+    "right": "오른쪽 귀",
+    "size": "크기",
+    "v40": "아주 작게",
+    "v70": "작게",
+    "v100": "보통",
+    "v130": "크게",
+    "note": "왼쪽·오른쪽은 저장한 뒤 완성본에서 들려요. 이어폰으로 들어 보세요.",
+    "badgeA11y": "들리는 곳·크기: {{badge}}"
   }
 }

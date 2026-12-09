@@ -4,6 +4,7 @@ import { Text } from '@/components/AppText';
 import { coinApi } from '@/api/endpoints';
 import type { CoinTransaction } from '@/api/types';
 import { BlockLoader } from '@/components/BlockLoader';
+import { ChargePacks } from '@/components/coin/ChargePacks';
 import { WalletCard } from '@/components/coin/WalletCard';
 import { LoginNeeded } from '@/components/LoginNeeded';
 import { signed, txKey } from '@/lib/coins';
@@ -13,7 +14,7 @@ import { useAuth } from '@/store/auth';
 import { colors, space, fonts } from '@/theme';
 import { useTranslation } from 'react-i18next';
 
-/** 내 코인 + 코인 내역 (최근 50개) */
+/** 내 코인 + 코인 충전(서버가 열었을 때만) + 코인 내역 (최근 50개) */
 export default function CoinsScreen() {
   const { t } = useTranslation();
   const status = useAuth((s) => s.status);
@@ -35,6 +36,7 @@ export default function CoinsScreen() {
       ListHeaderComponent={
         <View style={{ gap: space.md }}>
           <WalletCard showLink={false} />
+          <ChargePacks />
           <Text style={styles.section}>{t('coin.history')}</Text>
           {list.isLoading ? <BlockLoader size="small" /> : null}
           {!list.isLoading && (list.data?.content ?? []).length === 0 ? <Text style={styles.empty}>{t('coin.historyEmpty')}</Text> : null}

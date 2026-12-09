@@ -1114,5 +1114,67 @@
     "blocks": "블록 {{count}}개",
     "unfollow": "그만두기",
     "unfollowA11y": "@{{name}} 팔로우 그만두기"
+  },
+  "crash": {
+    "title": "화면에 문제가 생겼어요",
+    "body": "다시 해 보면 대부분 괜찮아져요. 무슨 일이 있었는지는 운영자에게 저절로 전해졌어요.",
+    "retry": "다시 해 보기",
+    "home": "홈으로"
+  },
+  "cprofile": {
+    "title": "크리에이터 소개",
+    "hint": "크리에이터 페이지에 보여요. 블록을 올리지 않는다면 비워 둬도 괜찮아요.",
+    "changePhoto": "사진 바꾸기",
+    "removePhoto": "사진 지우기",
+    "photoDone": "사진을 바꿨어요",
+    "photoRemoved": "사진을 지웠어요",
+    "bio": "한 줄 소개",
+    "bioPlaceholder": "예: 비 오는 밤마다 창가에서 녹음해요",
+    "links": "링크 (3개까지)",
+    "linkPlaceholder": "youtube.com/@내채널",
+    "save": "소개 저장",
+    "saved": "소개를 저장했어요",
+    "view": "내 크리에이터 페이지 보기",
+    "edit": "소개 꾸미기",
+    "linksA11y": "{{nickname}}님의 링크",
+    "avatarAlt": "{{nickname}}님의 프로필 사진"
+  },
+  "blockSound": {
+    "button": "소리",
+    "position": "들리는 곳",
+    "left": "왼쪽 귀",
+    "center": "양쪽",
+    "right": "오른쪽 귀",
+    "size": "크기",
+    "v40": "아주 작게",
+    "v70": "작게",
+    "v100": "보통",
+    "v130": "크게",
+    "note": "왼쪽·오른쪽은 저장한 뒤 완성본에서 들려요. 이어폰으로 들어 보세요.",
+    "badgeA11y": "들리는 곳·크기: {{badge}}"
+  },
+  "push": {
+    "title": "휴대폰으로도 받기",
+    "hint": "새 소식을 휴대폰 알림으로 조용히 알려 드려요. 소리·진동은 없어요.",
+    "unsupported": "설치용 앱에서 켤 수 있어요.",
+    "channel": "새 소식",
+    "deniedTitle": "알림이 꺼져 있어요",
+    "deniedBody": "휴대폰 설정에서 ASMR Block 알림을 허락하면 켤 수 있어요.",
+    "openSettings": "설정 열기",
+    "failed": "휴대폰 알림을 켜지 못했어요. 잠시 뒤에 다시 해 주세요."
+  },
+  "charge": {
+    "title": "코인 충전",
+    "buy": "충전",
+    "doneTitle": "충전했어요",
+    "done": "{{count}}코인이 들어왔어요.",
+    "already": "이미 충전된 결제예요. 내 코인을 확인해 보세요.",
+    "pendingTitle": "결제를 기다리고 있어요",
+    "pending": "결제가 끝나면 코인이 저절로 들어와요. 내 코인을 다시 열어 확인해 주세요.",
+    "failed": "충전하지 못했어요",
+    "failedBody": "결제가 됐다면 내 코인을 다시 열 때 들어와요. 끝내 안 들어오면 결제는 스토어에서 저절로 환불돼요.",
+    "noteAndroid": "결제는 구글 플레이에서 해요. 충전 코인은 유료 블록을 사는 데 쓰여요.",
+    "noteIos": "결제는 App Store에서 해요. 충전 코인은 유료 블록을 사는 데 쓰여요.",
+    "open": "코인 내역 화면에서 충전할 수 있어요."
   }
 }

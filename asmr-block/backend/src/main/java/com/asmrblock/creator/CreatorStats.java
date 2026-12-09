@@ -11,6 +11,10 @@ import java.time.LocalDateTime;
 public class CreatorStats {
     private Long id;
     private String nickname;
+    private String bio;
+    private String links;
+    private String avatarKey;
+    private String profileImage;
     private LocalDateTime createdAt;
     private long blockCount;
     private long collectorCount;
