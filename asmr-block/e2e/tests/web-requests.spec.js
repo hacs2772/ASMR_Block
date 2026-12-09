@@ -97,8 +97,11 @@ test('블록 찜하기 → 내 정보 찜한 블록, 공유받은 블록 아래 
   const admin = await adminToken(request);
   const creator = await newUser(request, 'wishc');
   const creatorId = await meId(request, creator);
-  const paid = await uploadApproved(request, creator, admin, '찜 검사 블록', 20);
-  const other = await uploadApproved(request, creator, admin, '비슷한 검사 블록');
+  // 비슷한 소리는 많이 들은 블록이 먼저라, 다른 검사가 쓰지 않는 소분류(마지막 묶음의 마지막)에 올림
+  const groups = await api(request, 'GET', '/categories');
+  const quiet = groups[groups.length - 1].children.at(-1).id;
+  const paid = await uploadApproved(request, creator, admin, '찜 검사 블록', 20, quiet);
+  const other = await uploadApproved(request, creator, admin, '비슷한 검사 블록', undefined, quiet);
   const viewer = await newUser(request, 'wisher');
 
   await loginWeb(page, viewer);
