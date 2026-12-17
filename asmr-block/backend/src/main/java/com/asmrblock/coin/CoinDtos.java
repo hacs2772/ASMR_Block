@@ -20,22 +20,27 @@ public final class CoinDtos {
         return time == null ? null : time.atOffset(ZoneOffset.UTC);
     }
 
-    /** 내 코인: balance = 쓸 수 있는 코인 전부, paid = 충전한 코인, bonus = 받은 코인(먼저 씀) */
-    public record WalletResponse(int balance, int paid, int bonus) {
+    /**
+     * 내 코인: balance = 쓸 수 있는 코인 전부, paid = 충전한 코인, bonus = 받은 코인(먼저 씀),
+     * debt = 갚을 코인 (V31, 환불된 충전 코인을 이미 써서 못 뺀 만큼. 다음에 들어오는 코인으로 먼저 갚음)
+     */
+    public record WalletResponse(int balance, int paid, int bonus, int debt) {
         static WalletResponse of(Wallet wallet) {
-            return new WalletResponse(wallet.balance(), wallet.getCoinPaid(), wallet.getCoinBonus());
+            return new WalletResponse(wallet.balance(), wallet.getCoinPaid(), wallet.getCoinBonus(), wallet.getCoinDebt());
         }
     }
 
     /**
      * 코인 내역 한 줄. amount = 바뀐 코인(+ 늘어남 / - 줄어듦) = paidAmount + bonusAmount.
-     * PURCHASE면 blockId·blockTitle(지금 화면 언어), GRANT면 note = 관리자가 적은 이유
+     * PURCHASE면 blockId·blockTitle(지금 화면 언어), GRANT면 note = 관리자가 적은 이유, CHARGE·REFUND면 note = 스토어 이름.
+     * debtAmount = 갚을 코인 변화 (V31, REFUND + 생김 / DEBT - 갚음)
      */
     public record TransactionResponse(Long id, CoinTransactionType type, int amount, int paidAmount, int bonusAmount,
-                                      int balanceAfter, Long blockId, String blockTitle, String note, OffsetDateTime at) {
+                                      int debtAmount, int balanceAfter, Long blockId, String blockTitle, String note,
+                                      OffsetDateTime at) {
         static TransactionResponse from(CoinTransaction t) {
             return new TransactionResponse(t.getId(), t.getType(), t.getPaidAmount() + t.getBonusAmount(),
-                    t.getPaidAmount(), t.getBonusAmount(), t.getBalanceAfter(), t.getBlockId(),
+                    t.getPaidAmount(), t.getBonusAmount(), t.getDebtAmount(), t.getBalanceAfter(), t.getBlockId(),
                     Lang.pick(t.getBlockTitle(), t.getBlockTitleEn()), t.getNote(), utc(t.getCreatedAt()));
         }
     }
@@ -65,10 +70,10 @@ public final class CoinDtos {
     // ---- 관리자 ----
 
     /** 관리자 코인 화면의 사람 한 줄 */
-    public record UserCoinResponse(Long id, String email, String nickname, int paid, int bonus, int balance) {
+    public record UserCoinResponse(Long id, String email, String nickname, int paid, int bonus, int balance, int debt) {
         static UserCoinResponse from(UserCoins u) {
             return new UserCoinResponse(u.getId(), u.getEmail(), u.getNickname(), u.getCoinPaid(), u.getCoinBonus(),
-                    u.getCoinPaid() + u.getCoinBonus());
+                    u.getCoinPaid() + u.getCoinBonus(), u.getCoinDebt());
         }
     }
 

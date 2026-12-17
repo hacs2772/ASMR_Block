@@ -29,6 +29,9 @@ export function notificationText(n: Pick<NotificationItem, 'type' | 'message' | 
       return n.actor ? i18n.t('notif.msg.COIN_INVITED', { ...values, coins: n.title }) : i18n.t('notif.msg.invitedSomeone', { coins: n.title });
     case 'COIN_INVITE_FRIEND':
       return n.actor ? i18n.t('notif.msg.COIN_INVITE_FRIEND', { ...values, coins: n.title }) : i18n.t('notif.msg.friendSomeone', { coins: n.title });
+    // 스토어 환불로 코인이 빠짐 (V31): title = 빠진 코인 수
+    case 'COIN_REFUNDED':
+      return i18n.t('notif.msg.COIN_REFUNDED', { coins: n.title });
     default:
       return n.message;
   }

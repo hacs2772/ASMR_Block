@@ -137,6 +137,12 @@ public class NotificationService {
         notificationMapper.insert(n);
     }
 
+    /** 스토어에서 환불된 충전이라 코인을 뺌 (V31, 끌 수 없음). title = 환불된 코인 수(글자) */
+    @Transactional
+    public void coinsRefunded(Long userId, int coins) {
+        coinsReceived(userId, NotificationType.COIN_REFUNDED, coins, null);
+    }
+
     private boolean wants(Long userId, NotificationType type) {
         NotifySettings s = notificationMapper.findSettings(userId);
         if (s == null) {
@@ -213,6 +219,7 @@ public class NotificationService {
             case COIN_INVITED -> (actor == null ? "초대" : actor + "의 초대") + "로 코인 " + n.getTitle() + "개를 받았어요";
             case COIN_INVITE_FRIEND -> (actor == null ? "친구" : actor) + "이 초대로 들어와서 코인 " + n.getTitle() + "개를 받았어요";
             case NEW_BLOCK -> (actor == null ? "팔로우한 크리에이터가 새 블록을 올렸어요: " : actor + "이 새 블록을 올렸어요: ") + title;
+            case COIN_REFUNDED -> "스토어에서 환불된 결제라 코인 " + n.getTitle() + "개가 빠졌어요";
         };
         Target target = switch (n.getType()) {
             case BLOCK_APPROVED, BLOCK_COLLECTED -> n.getBlockId() == null ? new Target("UPLOADS", null) : new Target("BLOCK", n.getBlockId());
@@ -220,7 +227,7 @@ public class NotificationService {
             case COMBO_COLLECTED -> n.getPlaylistId() == null ? null : new Target("COMBO", n.getPlaylistId());
             case REQUEST_ANSWERED, NEW_BLOCK -> n.getBlockId() == null || n.getBlockOwnerId() == null ? null
                     : new Target("CREATOR_BLOCK", n.getBlockId(), n.getBlockOwnerId());
-            case COIN_WELCOME, COIN_INVITED, COIN_INVITE_FRIEND -> new Target("COINS", null);
+            case COIN_WELCOME, COIN_INVITED, COIN_INVITE_FRIEND, COIN_REFUNDED -> new Target("COINS", null);
         };
         // 돌려보낸 이유도 서버가 적은 문장("신고로 내려졌어요: …")이면 영어로
         return new NotificationResponse(n.getId(), n.getType(), message, Messages.tr(n.getNote()), target, n.isRead(),
@@ -243,6 +250,7 @@ public class NotificationService {
             case COIN_INVITED -> "You got " + n.getTitle() + " coins from " + (actor == null ? "an invite" : actor + "'s invite");
             case COIN_INVITE_FRIEND -> (actor == null ? "A friend" : actor) + " joined with your invite. You got " + n.getTitle() + " coins";
             case NEW_BLOCK -> (actor == null ? "A creator you follow posted a new block: " : actor + " posted a new block: ") + title;
+            case COIN_REFUNDED -> n.getTitle() + " coins were removed because the store refunded the purchase";
         };
     }
 

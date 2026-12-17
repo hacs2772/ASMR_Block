@@ -19,13 +19,16 @@ import java.nio.file.Path;
 import java.security.PrivateKey;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
  * 구글 플레이 결제 확인 (Google Play Developer API, purchases.products.get).
  * 서비스 계정 키(JSON)로 JWT를 만들어 접근 토큰을 받고 → 결제 토큰으로 주문을 조회 → purchaseState 0(결제 완료)만 인정.
- * 소모(consume)는 앱이 finishTransaction으로 함
+ * 소모(consume)는 앱이 finishTransaction으로 함.
+ * 환불 확인(V31): 무효화된 구매 목록(purchases.voidedpurchases.list, 최근 30일) — 서비스 계정에 "재무 데이터 보기" 권한이 있어야 함
  */
 @Slf4j
 @Component
@@ -33,6 +36,12 @@ class GooglePlayVerifier {
 
     private static final String SCOPE = "https://www.googleapis.com/auth/androidpublisher";
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
+    /** 무효화된 구매 목록을 몇 쪽까지 읽을지 (한 쪽 1000개) */
+    private static final int MAX_VOIDED_PAGES = 20;
+
+    /** 무효화된 구매 한 건 (환불·차지백·취소). orderId가 없을 수도 있음 */
+    record Voided(String orderId, String purchaseToken) {
+    }
 
     private final AppProperties.Iap.Google config;
     private final JsonMapper jsonMapper;
@@ -74,6 +83,32 @@ class GooglePlayVerifier {
         String externalId = "google:" + (orderId.isBlank() ? purchaseToken : orderId);
         boolean test = purchase.has("purchaseType") && purchase.path("purchaseType").asInt(-1) == 0;
         return new StoreReceipt(externalId, productId, test);
+    }
+
+    /** 최근 30일 동안 무효화된(환불·차지백·취소된) 일회성 구매 전부 */
+    List<Voided> voidedPurchases() {
+        List<Voided> all = new ArrayList<>();
+        String base = trimSlash(config.apiBaseUrl()) + "/androidpublisher/v3/applications/" + enc(config.packageName())
+                + "/purchases/voidedpurchases?maxResults=1000";
+        String pageToken = "";
+        for (int page = 0; page < MAX_VOIDED_PAGES; page++) {
+            String url = pageToken.isBlank() ? base : base + "&token=" + enc(pageToken);
+            HttpResponse<String> response = send(HttpRequest.newBuilder(URI.create(url))
+                    .timeout(TIMEOUT).header("Authorization", "Bearer " + accessToken()).GET().build());
+            if (response.statusCode() != 200) {
+                log.warn("구글 플레이 환불 목록 받기 실패: {} {}", response.statusCode(), abbreviate(response.body()));
+                throw storeDown();
+            }
+            JsonNode body = jsonMapper.readTree(response.body());
+            for (JsonNode v : body.path("voidedPurchases")) {
+                all.add(new Voided(v.path("orderId").asString(""), v.path("purchaseToken").asString("")));
+            }
+            pageToken = body.path("tokenPagination").path("nextPageToken").asString("");
+            if (pageToken.isBlank()) {
+                break;
+            }
+        }
+        return all;
     }
 
     /** 접근 토큰 (만료 1분 전까지 다시 씀) */

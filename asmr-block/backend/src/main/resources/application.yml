@@ -163,9 +163,12 @@ app:
         coins: 330
       - product-id: coins_1000
         coins: 1150
+    # 스토어 환불 → 코인 회수 (V31): 구글 환불 목록을 이만큼마다 확인 (애플은 서버 알림으로 바로 옴)
+    refund-check-interval: ${APP_IAP_REFUND_CHECK_INTERVAL:PT1H}
+    refund-check-delay: PT3M
     google:
       package-name: ${APP_IAP_GOOGLE_PACKAGE:com.asmrblock.app}
-      # 구글 클라우드 서비스 계정 키(JSON) 파일 경로 (플레이 콘솔에서 "주문 보기" 권한을 준 계정). ⚠ 저장소에 올리지 마세요
+      # 구글 클라우드 서비스 계정 키(JSON) 파일 경로 (플레이 콘솔에서 "주문 보기"·"재무 데이터 보기" 권한을 준 계정). ⚠ 저장소에 올리지 마세요
       service-account-file: ${APP_IAP_GOOGLE_SERVICE_ACCOUNT_FILE:}
       token-url: ${APP_IAP_GOOGLE_TOKEN_URL:https://oauth2.googleapis.com/token}
       api-base-url: ${APP_IAP_GOOGLE_API_URL:https://androidpublisher.googleapis.com}

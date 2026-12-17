@@ -500,7 +500,8 @@
       "COIN_INVITE_FRIEND": "@{{actor}} joined with your invite. You got {{coins}} coins",
       "friendSomeone": "A friend joined with your invite. You got {{coins}} coins",
       "NEW_BLOCK": "@{{actor}} posted a new block: ‘{{title}}’",
-      "newBlockSomeone": "A creator you follow posted a new block: ‘{{title}}’"
+      "newBlockSomeone": "A creator you follow posted a new block: ‘{{title}}’",
+      "COIN_REFUNDED": "{{coins}} coins were removed because the store refunded the purchase"
     },
     "changeFailed": "Couldn't change it",
     "offAll": "Notifications are off",
@@ -835,7 +836,8 @@
       "CHARGE": "Coins bought",
       "REFUND": "Refund",
       "WELCOME": "Welcome coins",
-      "INVITE": "Friend invite"
+      "INVITE": "Friend invite",
+      "DEBT": "Repaid"
     },
     "txBlock": "Bought · {{title}}",
     "buy_one": "Buy · {{count}} coin",
@@ -861,7 +863,10 @@
     "walletFailed": "Couldn't load your coins",
     "boughtTitle": "Bought",
     "bought": "‘{{title}}’ is now in your blocks.",
-    "buyFailed": "Couldn't buy it"
+    "buyFailed": "Couldn't buy it",
+    "debt": "Coins owed: {{count}}",
+    "debtHelp": "You had already spent coins from a purchase the store refunded. Coins you get or buy next will pay this back first.",
+    "debtAdded": "Coins owed: +{{count}}"
   },
   "earn": {
     "title": "My sales",

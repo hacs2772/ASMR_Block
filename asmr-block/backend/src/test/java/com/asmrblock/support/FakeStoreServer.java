@@ -16,8 +16,10 @@ import java.security.PublicKey;
 import java.security.Signature;
 import java.security.spec.ECGenParameterSpec;
 import java.util.Base64;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -26,6 +28,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * <ul>
  *   <li>POST /google/token: 서비스 계정 JWT(RS256) 서명을 진짜로 확인하고 접근 토큰을 줌</li>
  *   <li>GET /google/androidpublisher/v3/applications/{pkg}/purchases/products/{id}/tokens/{token}: googlePurchases에 넣은 결제</li>
+ *   <li>GET /google/androidpublisher/v3/applications/{pkg}/purchases/voidedpurchases: googleVoided에 넣은 무효화된 구매 (한 쪽 2개씩 넘겨 쪽 넘기기도 검사)</li>
  *   <li>GET /apple/inApps/v1/transactions/{id} · /apple-sandbox/…: ES256 토큰 서명·aud·bid를 확인하고 appleTransactions에 넣은 거래</li>
  * </ul>
  * 키는 만들 때 새로 만들어 임시 파일로 (googleKeyFile · appleKeyFile)
@@ -46,6 +49,12 @@ public final class FakeStoreServer implements AutoCloseable {
     public final Map<String, String> appleTransactions = new ConcurrentHashMap<>();
     public final Map<String, String> appleSandboxTransactions = new ConcurrentHashMap<>();
     public final AtomicInteger tokenRequests = new AtomicInteger();
+    /** 구글 무효화된 구매 목록에 나올 것 (JSON 객체 하나씩) */
+    public final List<String> googleVoided = new CopyOnWriteArrayList<>();
+    /** 애플 거래 조회 횟수 (가짜 알림이면 애플에 묻지도 않는지) */
+    public final AtomicInteger appleLookups = new AtomicInteger();
+    /** true면 구글 무효화 목록이 500 */
+    public volatile boolean googleVoidedDown;
 
     public FakeStoreServer() throws Exception {
         KeyPairGenerator rsa = KeyPairGenerator.getInstance("RSA");
@@ -104,8 +113,8 @@ public final class FakeStoreServer implements AutoCloseable {
         return appleKeyFile;
     }
 
-    /** 애플 응답 모양: signedTransactionInfo = JWS (서명 부분은 가짜) */
-    private static String signed(String json) {
+    /** 애플 응답·알림 모양: JWS (서명 부분은 가짜) */
+    public static String signed(String json) {
         Base64.Encoder url = Base64.getUrlEncoder().withoutPadding();
         return url.encodeToString("{\"alg\":\"ES256\",\"x5c\":[]}".getBytes(StandardCharsets.UTF_8)) + "."
                 + url.encodeToString(json.getBytes(StandardCharsets.UTF_8)) + ".c2ln";
@@ -128,6 +137,23 @@ public final class FakeStoreServer implements AutoCloseable {
                 return;
             }
             String auth = ex.getRequestHeaders().getFirst("Authorization");
+            if (path.equals("/google/androidpublisher/v3/applications/" + PACKAGE + "/purchases/voidedpurchases")) {
+                if (!("Bearer " + ACCESS_TOKEN).equals(auth)) {
+                    reply(ex, 401, "{}");
+                    return;
+                }
+                if (googleVoidedDown) {
+                    reply(ex, 500, "{}");
+                    return;
+                }
+                String query = ex.getRequestURI().getRawQuery() == null ? "" : ex.getRequestURI().getRawQuery();
+                int start = query.matches(".*token=\\d+.*") ? Integer.parseInt(query.replaceAll(".*token=(\\d+).*", "$1")) : 0;
+                int end = Math.min(start + 2, googleVoided.size());
+                String items = String.join(",", googleVoided.subList(Math.min(start, end), end));
+                String next = end < googleVoided.size() ? ",\"tokenPagination\":{\"nextPageToken\":\"" + end + "\"}" : "";
+                reply(ex, 200, "{\"voidedPurchases\":[" + items + "]" + next + "}");
+                return;
+            }
             String prefix = "/google/androidpublisher/v3/applications/" + PACKAGE + "/purchases/products/";
             if (path.startsWith(prefix)) {
                 if (!("Bearer " + ACCESS_TOKEN).equals(auth)) {
@@ -155,6 +181,7 @@ public final class FakeStoreServer implements AutoCloseable {
                     reply(ex, 401, "{}");
                     return;
                 }
+                appleLookups.incrementAndGet();
                 String id = path.substring(path.lastIndexOf('/') + 1);
                 String info = (sandbox ? appleSandboxTransactions : appleTransactions).get(id);
                 if (info == null) {

@@ -9,7 +9,10 @@ import { storeOpen } from '@/lib/coins';
 import { colors, plate, radius, space, fonts } from '@/theme';
 import { useTranslation } from 'react-i18next';
 
-/** 내 정보 "내 코인": 지금 코인(받은·충전) + 충전 안내 + 코인 내역 보기 (웹 WalletCard와 같은 내용). 내역 화면 안에서는 showLink={false} */
+/**
+ * 내 정보 "내 코인": 지금 코인(받은·충전) + 갚을 코인(스토어 환불, V31) + 충전 안내 + 코인 내역 보기 (웹 WalletCard와 같은 내용).
+ * 내역 화면 안에서는 showLink={false}
+ */
 export function WalletCard({ showLink = true }: { showLink?: boolean }) {
   const { t } = useTranslation();
   const wallet = useQuery({ queryKey: ['wallet'], queryFn: coinApi.wallet });
@@ -24,6 +27,12 @@ export function WalletCard({ showLink = true }: { showLink?: boolean }) {
         <Text style={styles.balance} testID="wallet-balance">{w ? t('common.coins', { count: w.balance }) : '…'}</Text>
       </View>
       {w ? <Text style={styles.split}>{t('coin.split', { bonus: w.bonus, paid: w.paid })}</Text> : null}
+      {w && w.debt > 0 ? (
+        <View style={styles.debt} testID="wallet-debt">
+          <Text style={styles.debtTitle}>{t('coin.debt', { count: w.debt })}</Text>
+          <Text style={styles.debtHelp}>{t('coin.debtHelp')}</Text>
+        </View>
+      ) : null}
       {open ? (showLink ? <Text style={styles.note}>{t('charge.open')}</Text> : null) : <Text style={styles.note}>{t('coin.chargeSoon')}</Text>}
       {showLink ? (
         <Pressable accessibilityRole="button" onPress={() => router.push('/coins')} style={styles.link} testID="open-coins">
@@ -41,6 +50,9 @@ const styles = StyleSheet.create({
   title: { flex: 1, color: colors.text, fontSize: 18, fontFamily: fonts.display },
   balance: { color: colors.text, fontSize: 20, fontFamily: fonts.display },
   split: { color: colors.faint, fontSize: 12, textAlign: 'right' },
+  debt: { borderWidth: 1, borderColor: colors.warn, borderRadius: radius.md, padding: space.sm, gap: 2 },
+  debtTitle: { color: colors.warn, fontSize: 14, fontWeight: '700' },
+  debtHelp: { color: colors.muted, fontSize: 12, lineHeight: 18 },
   note: { color: colors.muted, fontSize: 12, lineHeight: 18, backgroundColor: colors.bg, borderRadius: radius.md, padding: space.sm },
   link: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 2, paddingTop: 2 },
   linkText: { color: colors.primaryText, fontSize: 13, fontWeight: '700' },

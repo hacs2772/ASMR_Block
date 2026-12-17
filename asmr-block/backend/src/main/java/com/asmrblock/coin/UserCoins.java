@@ -15,4 +15,5 @@ public class UserCoins {
     private String nickname;
     private int coinPaid;
     private int coinBonus;
+    private int coinDebt;
 }

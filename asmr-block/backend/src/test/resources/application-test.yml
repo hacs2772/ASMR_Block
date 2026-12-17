@@ -21,3 +21,6 @@ app:
   # 휴대폰 알림은 PushApiTest만 가짜 Expo 서버로 켬
   push:
     enabled: false
+  # 구글 환불 목록 자동 확인은 테스트 도중에 저절로 돌지 않게 (IapRefundApiTest가 관리자 버튼으로 확인)
+  iap:
+    refund-check-delay: PT24H

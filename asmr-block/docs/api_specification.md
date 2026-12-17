@@ -621,6 +621,7 @@
 - `REQUEST_ANSWERED`(V23): 내가 요청했거나 "나도"를 누른 요청에 답한 블록이 **승인됐을 때**(→ `CREATOR_BLOCK` = 그 크리에이터 페이지의 그 블록, `creatorId` 같이). 설정 `request`로 끄기. 블록을 올린 본인은 빼고
 - `NEW_BLOCK`(V26): 내가 팔로우한 크리에이터의 블록이 **처음 승인됐을 때**(→ `CREATOR_BLOCK`, `creatorId` 같이, 상점에서 내린 블록은 안 보냄). 설정 `follow`로 끄기, 그 크리에이터를 숨겼거나 같은 블록으로 요청 답변 알림을 이미 받았으면 빼고, 돌려보냈다가 다시 승인해도 한 번만
 - `COIN_WELCOME` 첫 조합 환영 코인 · `COIN_INVITED` 초대받아서 · `COIN_INVITE_FRIEND` 내가 초대한 친구 덕분에 (V24, 끌 수 없음, → `COINS` 내 코인). `title` = 받은 코인 수, `actor` = 상대 닉네임
+- `COIN_REFUNDED`(V31, 끌 수 없음, → `COINS`): 스토어에서 환불된 결제라 코인이 빠짐 `"스토어에서 환불된 결제라 코인 100개가 빠졌어요"`, `title` = 빠진 코인 수
 - 담김 소식은 **읽기 전까지 한 줄로 묶음**: `"@닉네임님 외 2명이 ‘원목 탭핑’ 블록을 담았어요"`
 - `at` = 마지막으로 바뀐 때, UTC(`…Z`). 90일 지난 알림은 매일 새벽 지움
 
@@ -695,7 +696,7 @@ V16. 유료 블록(`price` > 0)은 **코인**으로 사요. 코인은 두 가지
 
 | Method | URL | 인증 | 설명 |
 |------|------|------|------|
-| GET | `/me/wallet` | 필요 | 내 코인 `{ "balance": 40, "paid": 30, "bonus": 10 }` |
+| GET | `/me/wallet` | 필요 | 내 코인 `{ "balance": 40, "paid": 30, "bonus": 10, "debt": 0 }` (`debt` = 갚을 코인, 아래 "스토어 환불") |
 | GET | `/me/wallet/transactions?page=&size=` | 필요 | 코인 내역 (최근 것부터, 페이지) |
 | POST | `/blocks/{blockId}/purchase` | 필요 | **유료 블록 사기** → 내 블록함(뺄 수 없음). 응답 `{ "block": BlockResponse(owned·fileUrl), "wallet": {...} }` |
 | GET | `/me/earnings` | 필요 | **내 판매 수익** (크리에이터) |
@@ -708,10 +709,11 @@ V16. 유료 블록(`price` > 0)은 **코인**으로 사요. 코인은 두 가지
 
 **내역 한 줄** (`TransactionResponse`)
 ```json
-{ "id": 9, "type": "PURCHASE", "amount": -30, "paidAmount": -10, "bonusAmount": -20, "balanceAfter": 40,
+{ "id": 9, "type": "PURCHASE", "amount": -30, "paidAmount": -10, "bonusAmount": -20, "debtAmount": 0, "balanceAfter": 40,
   "blockId": 31, "blockTitle": "빗소리", "note": null, "at": "2026-11-16T14:39:35Z" }
 ```
-- `type`: `GRANT` 관리자가 줌(`amount` < 0이면 회수) · `PURCHASE` 블록 구매 · `CHARGE` 충전 · `REFUND` 환불(아직 없음) · `WELCOME` 첫 조합 환영 코인 · `INVITE` 친구 초대 코인 (V24, 둘 다 받은 코인). `note` = 관리자가 적은 이유 (초대면 `@상대 닉네임`)
+- `type`: `GRANT` 관리자가 줌(`amount` < 0이면 회수) · `PURCHASE` 블록 구매 · `CHARGE` 충전 · `REFUND` 스토어 환불로 뺌(V31, `note` = `Google Play · refund`·`App Store · refund`, 모자라서 갚을 코인이 생기면 `debtAmount` > 0) · `DEBT` 갚을 코인을 갚음(V31, `amount` < 0, `debtAmount` < 0) · `WELCOME` 첫 조합 환영 코인 · `INVITE` 친구 초대 코인 (V24, 둘 다 받은 코인). `note` = 관리자가 적은 이유 (초대면 `@상대 닉네임`)
+- `amount` = `paidAmount + bonusAmount` (지금 코인이 바뀐 만큼), `debtAmount` = 갚을 코인이 바뀐 만큼
 
 **내 판매 수익** `GET /me/earnings`
 ```json
@@ -733,11 +735,24 @@ V16. 유료 블록(`price` > 0)은 **코인**으로 사요. 코인은 두 가지
 - 앱은 서버가 충전한 뒤에만 결제를 마무리(소모)함. 마무리 안 된 결제는 "내 코인"을 열 때 다시 보내고, 끝내 안 되면 스토어가 저절로 환불
 - 내역 `CHARGE`의 `note` = `Google Play`·`App Store` (테스트 결제면 ` · test`). 상품·코인 수는 설정 `app.iap.packs` (코인 = 충전 코인, 크리에이터 정산 대상)
 
+**스토어 환불 → 코인 회수 (V31)**
+
+| Method | URL | 인증 | 설명 |
+|------|------|------|------|
+| POST | `/iap/apple/notifications` | - | **애플 서버 알림**(App Store Server Notifications V2) `{ "signedPayload": "…" }` → 200. App Store Connect에 넣는 주소 |
+| POST | `/admin/iap/refunds/check` | ADMIN | 구글 플레이 환불 목록을 지금 확인 → `{ "voided": 3, "refunded": 1 }` (보통은 서버가 한 시간마다 저절로) |
+
+- 구글: 서버가 `app.iap.refund-check-interval`(기본 1시간)마다 Google Play Developer API `purchases.voidedpurchases.list`(최근 30일)를 읽고, 그 주문번호·결제 토큰으로 충전해 준 결제를 찾음. 스토어에 못 닿으면 관리자 버튼은 **502** `STORE_UNAVAILABLE`, 충전이 꺼졌거나 구글 키가 없으면 400
+- 애플: 알림의 `notificationType`이 `REFUND`·`REVOKE`이고 그 거래로 충전해 준 적이 있을 때만, **알림 내용은 믿지 않고** App Store Server API로 거래를 다시 읽어 `revocationDate`가 있을 때만 뺌. 다른 종류·모르는 거래·환불 안 된 거래는 그냥 200, 본문이 깨졌으면 400. 접속 주소마다 1시간 600번
+- 빼는 순서: 충전 코인 → 받은 코인 → 모자라면 **갚을 코인**(`users.coin_debt`). 갚을 코인은 다음에 들어오는 코인(충전·환영·초대·관리자 지급)으로 먼저 갚음(받은 코인부터, 내역 `DEBT`)
+- 이미 써 버린 충전 코인만큼 그 충전 뒤에 산 블록의 **아직 정산 안 한 크리에이터 몫**을 최근 구매부터 줄임(`block_purchase.refunded_coins`·`creator_share`, 블록은 그대로 내 블록함). 이미 정산한 구매는 서버 기록만
+- 같은 결제는 한 번만 (내역 `external_id` = `refund:충전 내역 id`), 빠지면 알림 `COIN_REFUNDED`
+
 ### 관리자: 코인·정산 (ADMIN)
 
 | Method | URL | 설명 |
 |------|------|------|
-| GET | `/admin/coins/users?q=` | 사람 찾기(이메일·닉네임 일부, 비우면 최근 가입 20명) `[{ id, email, nickname, paid, bonus, balance }]` |
+| GET | `/admin/coins/users?q=` | 사람 찾기(이메일·닉네임 일부, 비우면 최근 가입 20명) `[{ id, email, nickname, paid, bonus, balance, debt }]` (`debt` = 스토어 환불로 생긴 갚을 코인) |
 | POST | `/admin/coins/grant` | 코인 주기 `{ "userId": 12, "amount": 100, "note": "베타 감사" }` → 받은 코인으로. `amount` < 0이면 회수(받은 코인에서만, 모자라면 400). 0이나 `app.coins.grant-max`(10만) 넘으면 400 |
 | GET | `/admin/earnings` | 판매가 있는 크리에이터 (정산 대기가 많은 순) `[{ creatorId, nickname, email, salesCount, soldCoins, bonusSoldCoins, earnedCoins, pendingCoins, pendingKrw, settledCoins }]` |
 | POST | `/admin/earnings/{creatorId}/settle` | **정산 완료로 표시** `{ "note": "11월 송금" }` → 정산 대기 몫 전부를 정산 기록(`creator_settlement`)으로. 송금은 직접 하고 누름. 대기가 0이면 400. 응답 = 바뀐 목록, 메시지 `"7코인(700원)을 정산 완료로 표시했어요."` |

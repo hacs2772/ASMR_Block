@@ -7,7 +7,10 @@ import { currentLang } from '../../locales';
 import useWalletStore from '../../store/walletStore';
 import BlockLoader from '../brand/BlockLoader';
 
-/** 내 정보 "내 코인": 지금 코인(받은 코인·충전 코인) + 쓴 내역 (충전은 앱에서, 서버가 열었을 때) */
+/**
+ * 내 정보 "내 코인": 지금 코인(받은 코인·충전 코인) + 쓴 내역 (충전은 앱에서, 서버가 열었을 때).
+ * 스토어에서 환불된 결제의 코인을 이미 썼으면 "갚을 코인" (다음에 들어오는 코인으로 먼저 갚음, V31)
+ */
 function WalletCard() {
   const { t } = useTranslation();
   const wallet = useWalletStore((s) => s.wallet);
@@ -38,6 +41,12 @@ function WalletCard() {
         <p className="text-xl font-black" data-testid="wallet-balance">{wallet ? t('common.coins', { count: wallet.balance }) : '…'}</p>
       </div>
       {wallet && <p className="mt-1 text-right text-xs text-faint">{t('coin.split', { bonus: wallet.bonus, paid: wallet.paid })}</p>}
+      {wallet?.debt > 0 && (
+        <div className="mt-3 rounded-xl border border-warn/40 px-3 py-2.5" data-testid="wallet-debt">
+          <p className="text-sm font-bold text-warn">{t('coin.debt', { count: wallet.debt })}</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-muted">{t('coin.debtHelp')}</p>
+        </div>
+      )}
       <p className="mt-3 rounded-xl bg-night px-3 py-2.5 text-xs leading-relaxed text-muted">{chargeOpen ? t('coin.chargeInApp') : t('coin.chargeSoon')}</p>
 
       <p className="mt-5 text-sm font-bold">{t('coin.history')}</p>
@@ -49,7 +58,7 @@ function WalletCard() {
             <li key={x.id} className="flex items-center gap-3 py-2.5" data-testid={`coin-tx-${x.type}`}>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{txLabel(t, x)}</p>
-                <p className="truncate text-xs text-faint">{[x.note, ago(x.at, Date.now(), currentLang())].filter(Boolean).join(' · ')}</p>
+                <p className="truncate text-xs text-faint">{[x.note, x.type === 'REFUND' && x.debtAmount > 0 ? t('coin.debtAdded', { count: x.debtAmount }) : null, ago(x.at, Date.now(), currentLang())].filter(Boolean).join(' · ')}</p>
               </div>
               <span className={`shrink-0 text-sm font-extrabold ${x.amount > 0 ? 'text-success' : 'text-ink'}`}>
                 {x.amount > 0 ? '+' : ''}{x.amount}
@@ -63,7 +72,7 @@ function WalletCard() {
   );
 }
 
-/** 내역 한 줄 이름: 블록 구매면 블록 이름까지, 관리자가 뺀 코인은 "회수" */
+/** 내역 한 줄 이름: 블록 구매면 블록 이름까지, 관리자가 뺀 코인은 "회수", 갚을 코인을 갚았으면 DEBT */
 function txLabel(t, x) {
   if (x.type === 'PURCHASE') return x.blockTitle ? t('coin.txBlock', { title: x.blockTitle }) : t('coin.tx.PURCHASE');
   if (x.type === 'GRANT' && x.amount < 0) return t('coin.tx.REVOKE');

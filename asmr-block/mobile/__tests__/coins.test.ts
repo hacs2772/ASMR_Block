@@ -1,4 +1,6 @@
-import { buyPlan, chargeBody, signed, storeOpen, txKey } from '@/lib/coins';
+import { buyPlan, chargeBody, signed, storeOpen, txKey, txMeta } from '@/lib/coins';
+import ko from '@/locales/ko.json';
+import en from '@/locales/en.json';
 
 describe('코인 계산 (웹 BuyModal·WalletCard와 같은 규칙)', () => {
   it('사기 전: 남는 코인 또는 모자란 코인', () => {
@@ -16,6 +18,19 @@ describe('코인 계산 (웹 BuyModal·WalletCard와 같은 규칙)', () => {
     expect(signed(20)).toBe('+20');
     expect(signed(-30)).toBe('-30');
     expect(signed(0)).toBe('0');
+  });
+});
+
+describe('스토어 환불 (V31)', () => {
+  it('환불로 갚을 코인이 생기면 내역 아래에 그 수, 갚은 줄은 DEBT', () => {
+    expect(txMeta({ type: 'REFUND', note: 'App Store · refund', debtAmount: 50 })).toEqual({ note: 'App Store · refund', debtAdded: 50 });
+    expect(txMeta({ type: 'REFUND', note: 'Google Play · refund', debtAmount: 0 })).toEqual({ note: 'Google Play · refund', debtAdded: 0 });
+    expect(txMeta({ type: 'DEBT', note: null, debtAmount: -20 })).toEqual({ note: null, debtAdded: 0 });
+    expect(txKey({ type: 'DEBT', amount: -20, blockTitle: null })).toEqual({ key: 'coin.tx.DEBT' });
+    expect(ko.coin.tx.DEBT).toBeTruthy();
+    expect(en.coin.tx.DEBT).toBeTruthy();
+    expect(ko.notif.msg.COIN_REFUNDED).toContain('{{coins}}');
+    expect(en.notif.msg.COIN_REFUNDED).toContain('{{coins}}');
   });
 });
 

@@ -50,7 +50,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/auth/signup", "/api/v1/auth/login",
                     "/api/v1/auth/refresh", "/api/v1/auth/logout",
                     "/api/v1/auth/beta", "/api/v1/auth/beta-login",
-                    "/api/v1/feedback", "/api/v1/reports", "/api/v1/client-errors").permitAll()
+                    "/api/v1/feedback", "/api/v1/reports", "/api/v1/client-errors",
+                    "/api/v1/iap/apple/notifications").permitAll()          // 애플 서버 알림 (환불, 애플에 다시 확인)
                 .requestMatchers(HttpMethod.GET,
                     "/api/v1/categories", "/api/v1/tags", "/api/v1/stickers",
                     "/api/v1/blocks", "/api/v1/blocks/*",

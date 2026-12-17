@@ -1,19 +1,47 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { IoCash, IoSearch, IoWallet } from 'react-icons/io5';
+import { IoCash, IoReturnDownBack, IoSearch, IoWallet } from 'react-icons/io5';
 import { toast } from 'react-toastify';
 import { adminApi, errorMessage } from '../../api/api';
 import BlockLoader from '../brand/BlockLoader';
 
 /**
  * 코인 관리: 사람을 찾아 코인 주기(+)·회수(-) — 받은 코인(이벤트 코인)으로 들어감, 정산 안 됨.
- * 크리에이터 정산: 충전 코인으로 팔린 몫(정산 대기)을 실제로 송금한 뒤 "정산 완료로 표시"
+ * 크리에이터 정산: 충전 코인으로 팔린 몫(정산 대기)을 실제로 송금한 뒤 "정산 완료로 표시".
+ * 스토어 환불(V31): 환불된 결제의 코인은 저절로 빠짐 (구글 한 시간마다 · 애플 서버 알림), 여기서 구글은 바로 확인도
  */
 function CoinManager() {
   return (
     <div className="space-y-10">
       <GrantPanel />
       <EarningsPanel />
+      <RefundPanel />
     </div>
+  );
+}
+
+function RefundPanel() {
+  const [busy, setBusy] = useState(false);
+  const check = () => {
+    setBusy(true);
+    adminApi.checkRefunds()
+      .then((r) => toast.success(`무효화된 구매 ${r.voided}건 중 ${r.refunded}건의 코인을 새로 뺐어요.`))
+      .catch((e) => toast.error(errorMessage(e)))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <section>
+      <div className="flex items-center gap-2">
+        <IoReturnDownBack className="text-pink-text" />
+        <h2 className="text-lg font-extrabold">스토어 환불</h2>
+      </div>
+      <p className="mt-1 text-sm text-muted">
+        스토어에서 환불된 결제의 코인은 저절로 빠져요(구글은 한 시간마다, 애플은 알림이 오면 바로). 이미 써 버렸으면
+        그 사람에게 <b className="text-ink">갚을 코인</b>으로 남고, 그 코인으로 산 블록의 정산 안 한 크리에이터 몫도 빠져요.
+      </p>
+      <button type="button" className="btn-line btn-sm mt-3" disabled={busy} onClick={check} data-testid="refund-check">
+        {busy ? '확인하는 중…' : '구글 플레이 환불 지금 확인'}
+      </button>
+    </section>
   );
 }
 
@@ -53,6 +81,7 @@ function GrantPanel() {
                     <p className="truncate text-xs text-faint">{u.email} · #{u.id}</p>
                   </div>
                   <p className="text-xs text-muted">받은 {u.bonus} · 충전 {u.paid}</p>
+                  {u.debt > 0 && <p className="text-xs font-bold text-warn" data-testid={`coin-debt-${u.id}`} title="스토어 환불로 생긴 갚을 코인 (다음에 들어오는 코인으로 먼저 갚음)">갚을 {u.debt}</p>}
                   <p className="w-20 text-right font-extrabold" data-testid={`coin-balance-${u.id}`}>{u.balance}코인</p>
                   <button type="button" className="btn-line btn-sm" onClick={() => setOpen(open === u.id ? null : u.id)}>코인 주기</button>
                 </div>

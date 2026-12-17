@@ -492,7 +492,8 @@
       "COIN_INVITE_FRIEND": "@{{actor}}님이 초대로 들어와서 코인 {{coins}}개를 받았어요",
       "friendSomeone": "친구가 초대로 들어와서 코인 {{coins}}개를 받았어요",
       "NEW_BLOCK": "@{{actor}}님이 새 블록을 올렸어요: ‘{{title}}’",
-      "newBlockSomeone": "팔로우한 크리에이터가 새 블록을 올렸어요: ‘{{title}}’"
+      "newBlockSomeone": "팔로우한 크리에이터가 새 블록을 올렸어요: ‘{{title}}’",
+      "COIN_REFUNDED": "스토어에서 환불된 결제라 코인 {{coins}}개가 빠졌어요"
     },
     "changeFailed": "바꾸지 못했어요",
     "offAll": "알림을 꺼 두었어요",
@@ -822,7 +823,8 @@
       "CHARGE": "충전",
       "REFUND": "환불",
       "WELCOME": "환영 코인",
-      "INVITE": "친구 초대"
+      "INVITE": "친구 초대",
+      "DEBT": "갚은 코인"
     },
     "txBlock": "블록 구매 · {{title}}",
     "buy": "{{count}}코인으로 사기",
@@ -840,7 +842,10 @@
     "walletFailed": "내 코인을 불러오지 못했어요",
     "boughtTitle": "샀어요",
     "bought": "‘{{title}}’ 블록이 내 블록함에 담겼어요.",
-    "buyFailed": "사지 못했어요"
+    "buyFailed": "사지 못했어요",
+    "debt": "갚을 코인 {{count}}",
+    "debtHelp": "스토어에서 환불된 결제의 코인을 이미 써서 생긴 코인이에요. 다음에 받거나 충전하는 코인으로 먼저 갚아요.",
+    "debtAdded": "갚을 코인 {{count}}개 생김"
   },
   "earn": {
     "title": "내 판매 수익",

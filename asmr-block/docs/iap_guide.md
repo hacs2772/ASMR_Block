@@ -13,6 +13,7 @@
 - 같은 결제는 한 번만 들어가요 (다른 계정이 같은 결제를 쓰려 하면 막음)
 - 앱이 결제 뒤 꺼졌거나 서버가 잠시 안 됐으면, 다음에 "내 코인"을 열 때 다시 보내요. 끝내 확인이 안 되면 **스토어가 3일 안에 저절로 환불**해요 (구글 기준)
 - 충전 코인으로 산 블록은 크리에이터 정산 대상이에요 (내 몫 70%, 관리자 페이지 코인 탭)
+- **스토어에서 환불되면 그 결제로 들어간 코인이 저절로 빠져요** (아래 "환불되면")
 - 웹사이트에서는 충전하지 않아요 (스토어 규칙). 웹 "내 코인"에는 "휴대폰 앱에서 충전" 안내만
 
 ## 상품과 코인 수
@@ -30,7 +31,7 @@
 
 ## 켜는 순서 (돈 관련이라 직접 해 주세요)
 
-**먼저 할 것**: 사업자 등록 · 판매자(결제) 계정 · 개인정보 처리방침과 이용약관의 "코인·유료 블록" 고치기 (지금은 "아직 결제 기능은 없어요"라고 적혀 있어요).
+**먼저 할 것**: 사업자 등록 · 판매자(결제) 계정 · 개인정보 처리방침과 이용약관의 "코인·유료 블록" 고치기 (지금은 "아직 결제 기능은 없어요"라고 적혀 있어요. "스토어에서 환불받으면 그 결제로 충전한 코인을 빼고, 이미 썼으면 갚을 코인으로 남아 다음 코인으로 먼저 갚아요"도 같이 적기).
 스토어 심사의 "디지털 상품 구매" 답도 **예**로 바꿔요 (`docs/store/console_answers.md`).
 
 ### 1) 구글 플레이
@@ -62,6 +63,9 @@ IAP_APPLE_KEY_FILE=/run/secrets/asmrblock/apple-iap.p8
 ```
 → `start-public.bat` 다시 실행. 키가 있는 스토어에서만 충전 버튼이 보여요 (구글만 넣으면 안드로이드만).
 
+**애플만 하나 더**: App Store Connect → 앱 → **앱 정보 → App Store 서버 알림** → **운영 서버 URL**과 **샌드박스 서버 URL** 둘 다
+`https://asmrblock.com/api/v1/iap/apple/notifications` 넣고 **버전 2** 고르기. 환불 소식을 애플이 여기로 알려 줘요.
+
 끄려면 `IAP_ENABLED=false`로 바꾸고 다시 실행하면 돼요. 이미 들어간 코인은 그대로예요.
 
 ## 잘 되는지 보기
@@ -73,12 +77,24 @@ IAP_APPLE_KEY_FILE=/run/secrets/asmrblock/apple-iap.p8
 안 되면 서버 기록(`docker compose … logs backend`)에서 "구글 플레이" 또는 "App Store"가 들어간 줄을 알려 주세요.
 흔한 이유: 서비스 계정 권한을 준 지 얼마 안 됨(최대 하루 걸려요) · 상품이 활성화 안 됨 · 패키지 이름이 `com.asmrblock.app`이 아님.
 
+## 환불되면
+
+사용자가 스토어에 환불을 받으면 (구글은 플레이 콘솔·구글 고객센터, 애플은 "문제 신고") **그 결제로 충전한 코인이 저절로 빠져요**.
+
+- **구글**: 서버가 **한 시간마다** 구글에 "최근 30일 환불된 결제" 목록을 물어봐요 (서비스 계정의 "재무 데이터 보기" 권한이 필요해요, 위 1-3번). 관리자 페이지 코인 탭 맨 아래 **"구글 플레이 환불 지금 확인"** 으로 바로 확인도 돼요
+- **애플**: 애플이 서버로 알려 주면(위 "App Store 서버 알림") 서버가 **애플에 다시 물어서** 정말 환불됐을 때만 코인을 빼요 (가짜 알림은 무시)
+- 남은 코인에서 먼저 빼요 (충전 코인 → 받은 코인). **이미 써 버렸으면 "갚을 코인"** 으로 남아요. 그 사람이 다음에 받거나 충전하는 코인으로 먼저 갚아요 (코인 내역 "갚은 코인"). 갚을 코인이 남아 있으면 지금 코인이 0이라 유료 블록을 못 사요
+- 환불된 코인으로 산 블록의 **크리에이터 몫도 빠져요** (아직 정산 안 한 것만, 블록은 그 사람 블록함에 그대로). 이미 정산(송금)한 몫은 저절로 못 빼서 서버 기록에 "이미 정산한 구매" 줄로 남아요
+- 사용자에게 알림 "스토어에서 환불된 결제라 코인 N개가 빠졌어요", 관리자 페이지 코인 탭에서 사람마다 "갚을 N"
+- 같은 결제는 한 번만 빠져요
+
 ## 아직 안 한 것
 
-- **스토어 환불 → 코인 회수**: 환불된 결제의 코인을 저절로 빼는 일 (구글 "무효화된 구매" API · 애플 서버 알림). 지금은 관리자 페이지 코인 탭에서 직접 회수
 - 구독
+- 애플이 환불을 되돌린 경우(REFUND_REVERSED)는 저절로 안 돌려줘요. 서버 기록을 보고 관리자 페이지 코인 탭에서 직접 주기
 
 ## 개발자 메모
 
 - 서버 `iap` 패키지: `GET /api/v1/coins/packs`(로그인 없이) · `POST /api/v1/me/coins/charge` → `GooglePlayVerifier`(서비스 계정 RS256 JWT → 접근 토큰 → `purchases.products.get`, `purchaseState` 0만) · `AppStoreVerifier`(ES256 JWT → `GET /inApps/v1/transactions/{id}`, 없으면 샌드박스, 번들·상품·환불 확인) → `CoinService.charge`(영수증 번호 `google:주문번호`·`apple:거래번호` UNIQUE). 검사 `IapApiTest`(가짜 구글·애플 서버가 서명까지 진짜로 확인) · `IapClosedApiTest`
+- 환불(V31): `iap/IapRefundService` — 구글 `GooglePlayVerifier.voidedPurchases()`(`purchases.voidedpurchases.list`, 한 쪽 1000개·20쪽까지, `@Scheduled` `app.iap.refund-check-interval` 기본 1시간) · 애플 `POST /api/v1/iap/apple/notifications`(로그인 없이, `REFUND`·`REVOKE`만, 우리가 충전한 거래일 때만 `AppStoreVerifier.revoked()`로 `revocationDate` 확인) · 관리자 `POST /api/v1/admin/iap/refunds/check` → `CoinService.refundCharge`(내역 `REFUND` external_id `refund:충전 내역 id`로 한 번만, `users.coin_debt` 갚을 코인 · `block_purchase.refunded_coins`·`creator_share` 줄임, 들어오는 코인은 `repayDebt` → 내역 `DEBT`) + 알림 `COIN_REFUNDED`. 검사 `IapRefundApiTest`
 - 앱: `lib/coinStore.ts`(expo-iap를 충전이 열렸을 때만 불러옴, 서버가 충전한 뒤에만 `finishTransaction(isConsumable)`, "내 코인"을 열 때 `getAvailablePurchases`로 못 끝낸 결제를 다시 보냄) · `components/coin/ChargePacks.tsx` · 계산 `lib/coins.ts`(`storeOpen`·`chargeBody`, jest)

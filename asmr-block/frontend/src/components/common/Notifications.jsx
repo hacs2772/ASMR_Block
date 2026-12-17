@@ -21,6 +21,7 @@ const ICON = {
   COIN_WELCOME: { icon: IoGift, cls: 'text-success' },
   COIN_INVITED: { icon: IoGift, cls: 'text-success' },
   COIN_INVITE_FRIEND: { icon: IoGift, cls: 'text-success' },
+  COIN_REFUNDED: { icon: IoReturnDownBack, cls: 'text-warn' },
 };
 
 /** 알림 설정 칸 (끄면 아예 만들지 않음). 받은 코인 알림은 끌 수 없음 */
@@ -51,6 +52,8 @@ export function notificationText(n) {
       return n.actor ? t('notif.msg.COIN_INVITED', { ...values, coins: n.title }) : t('notif.msg.invitedSomeone', { coins: n.title });
     case 'COIN_INVITE_FRIEND':
       return n.actor ? t('notif.msg.COIN_INVITE_FRIEND', { ...values, coins: n.title }) : t('notif.msg.friendSomeone', { coins: n.title });
+    case 'COIN_REFUNDED':
+      return t('notif.msg.COIN_REFUNDED', { coins: n.title });
     default:
       return n.message;
   }

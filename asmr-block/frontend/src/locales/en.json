@@ -252,7 +252,8 @@
       "COIN_INVITE_FRIEND": "@{{actor}} joined with your invite. You got {{coins}} coins",
       "friendSomeone": "A friend joined with your invite. You got {{coins}} coins",
       "NEW_BLOCK": "@{{actor}} posted a new block: ‘{{title}}’",
-      "newBlockSomeone": "A creator you follow posted a new block: ‘{{title}}’"
+      "newBlockSomeone": "A creator you follow posted a new block: ‘{{title}}’",
+      "COIN_REFUNDED": "{{coins}} coins were removed because the store refunded the purchase"
     },
     "request": "Sound requests",
     "requestHint": "When a sound you asked for or backed is posted",
@@ -847,7 +848,8 @@
       "CHARGE": "Coins bought",
       "REFUND": "Refund",
       "WELCOME": "Welcome coins",
-      "INVITE": "Friend invite"
+      "INVITE": "Friend invite",
+      "DEBT": "Repaid"
     },
     "txBlock": "Bought · {{title}}",
     "buy_one": "Buy · {{count}} coin",
@@ -869,7 +871,10 @@
     "myWallet": "My coins",
     "bought": "Bought ‘{{title}}’. It's in your blocks.",
     "comboBought": "Blocks bought and combo saved.",
-    "chargeInApp": "You can top up coins in My coins in the phone app."
+    "chargeInApp": "You can top up coins in My coins in the phone app.",
+    "debt": "Coins owed: {{count}}",
+    "debtHelp": "You had already spent coins from a purchase the store refunded. Coins you get or buy next will pay this back first.",
+    "debtAdded": "Coins owed: +{{count}}"
   },
   "earn": {
     "title": "My sales",

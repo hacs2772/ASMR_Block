@@ -7,7 +7,7 @@ import { BlockLoader } from '@/components/BlockLoader';
 import { ChargePacks } from '@/components/coin/ChargePacks';
 import { WalletCard } from '@/components/coin/WalletCard';
 import { LoginNeeded } from '@/components/LoginNeeded';
-import { signed, txKey } from '@/lib/coins';
+import { signed, txKey, txMeta } from '@/lib/coins';
 import { ago } from '@/lib/time';
 import { currentLang } from '@/locales';
 import { useAuth } from '@/store/auth';
@@ -24,6 +24,10 @@ export default function CoinsScreen() {
   const label = (x: CoinTransaction) => {
     const k = txKey(x);
     return t(k.key, { title: k.title, defaultValue: x.type });
+  };
+  const meta = (x: CoinTransaction) => {
+    const m = txMeta(x);
+    return [m.note, m.debtAdded > 0 ? t('coin.debtAdded', { count: m.debtAdded }) : null, ago(x.at, undefined, currentLang())].filter(Boolean).join(' · ');
   };
   if (guest) return <LoginNeeded />;
   return (
@@ -46,7 +50,7 @@ export default function CoinsScreen() {
         <View style={styles.row} testID={`coin-tx-${item.type}`}>
           <View style={{ flex: 1 }}>
             <Text style={styles.label} numberOfLines={1}>{label(item)}</Text>
-            <Text style={styles.meta} numberOfLines={1}>{[item.note, ago(item.at, undefined, currentLang())].filter(Boolean).join(' · ')}</Text>
+            <Text style={styles.meta} numberOfLines={1}>{meta(item)}</Text>
           </View>
           <Text style={[styles.amount, item.amount > 0 && { color: colors.success }]}>{signed(item.amount)}</Text>
         </View>

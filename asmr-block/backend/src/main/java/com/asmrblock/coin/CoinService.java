@@ -18,6 +18,7 @@ import com.asmrblock.library.LibraryMapper;
 import com.asmrblock.library.LibrarySource;
 import com.asmrblock.notification.NotificationService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,14 +27,17 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /**
  * 코인: 내 코인·내역, 블록 구매, 크리에이터 수익, 관리자 지급·정산.
  * 코인은 두 가지 — 충전 코인(paid, 돈 낸 것)과 받은 코인(bonus, 관리자 지급·이벤트). 쓸 때는 받은 코인부터.
  * 크리에이터 몫은 충전 코인으로 팔린 부분 × app.coins.creator-share-percent (받은 코인은 진짜 돈이 아니라 정산 안 됨).
- * 코인을 바꿀 때는 그 사람 줄을 잠가서(FOR UPDATE) 동시에 두 번 눌러도 두 번 빠지지 않게
+ * 코인을 바꿀 때는 그 사람 줄을 잠가서(FOR UPDATE) 동시에 두 번 눌러도 두 번 빠지지 않게.
+ * 스토어 환불(V31): 그 충전의 코인을 빼고, 이미 써서 모자라면 갚을 코인(debt)으로 → 다음에 들어오는 코인으로 먼저 갚음
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CoinService {
@@ -49,6 +53,13 @@ public class CoinService {
 
     /** 블록 하나 산 결과. alreadyOwned = 이미 내 블록함에 있어서 코인을 안 씀 */
     public record PurchaseResult(PurchaseResponse response, boolean alreadyOwned) {
+    }
+
+    /**
+     * 환불 결과 (V31). coins = 환불된 충전 코인, takenPaid·takenBonus = 실제로 뺀 충전·받은 코인,
+     * debt = 모자라서 새로 생긴 갚을 코인, creatorCut = 크리에이터 몫(아직 정산 안 한 것)에서 뺀 코인
+     */
+    public record RefundResult(Long userId, int coins, int takenPaid, int takenBonus, int debt, int creatorCut) {
     }
 
     @Transactional(readOnly = true)
@@ -114,7 +125,7 @@ public class CoinService {
                     .build());
             notificationService.blockCollected(block, userId);
         }
-        coinMapper.updateWallet(userId, wallet.getCoinPaid(), wallet.getCoinBonus());
+        coinMapper.updateWallet(userId, wallet);
         return toBuy.size();
     }
 
@@ -132,12 +143,95 @@ public class CoinService {
             return WalletResponse.of(wallet);
         }
         wallet.setCoinPaid(wallet.getCoinPaid() + coins);
-        coinMapper.updateWallet(userId, wallet.getCoinPaid(), wallet.getCoinBonus());
+        coinMapper.updateWallet(userId, wallet);
         coinMapper.insertTransaction(CoinTransaction.builder()
                 .userId(userId).type(CoinTransactionType.CHARGE).paidAmount(coins).balanceAfter(wallet.balance())
                 .externalId(externalId).note(note)
                 .build());
+        repayDebt(userId, wallet);
         return WalletResponse.of(wallet);
+    }
+
+    /**
+     * 스토어 환불 (iap/IapRefundService): 그 결제로 충전한 코인을 뺌. 같은 충전은 한 번만 (내역 external_id "refund:충전 내역 id").
+     * 충전 코인 → 받은 코인 순으로 빼고 모자라면 갚을 코인으로 남김. 이미 써 버린 충전 코인만큼은 그 충전 이후 구매의
+     * 아직 정산 안 한 크리에이터 몫을 최근 구매부터 뺌 (환불된 돈으로 크리에이터에게 주지 않게).
+     * 그 결제로 충전한 적이 없거나 이미 처리했으면 empty
+     */
+    @Transactional
+    public Optional<RefundResult> refundCharge(String externalId, String note) {
+        CoinTransaction charge = coinMapper.findCharge(externalId).orElse(null);
+        if (charge == null || charge.getPaidAmount() <= 0) {
+            return Optional.empty();
+        }
+        Long userId = charge.getUserId();
+        Wallet wallet = coinMapper.lockWalletAny(userId).orElse(null);
+        String refundId = "refund:" + charge.getId();
+        if (wallet == null || coinMapper.existsExternalId(refundId)) {
+            return Optional.empty();
+        }
+        int coins = charge.getPaidAmount();
+        int fromPaid = Math.min(coins, wallet.getCoinPaid());
+        int fromBonus = Math.min(coins - fromPaid, wallet.getCoinBonus());
+        int debt = coins - fromPaid - fromBonus;
+        wallet.setCoinPaid(wallet.getCoinPaid() - fromPaid);
+        wallet.setCoinBonus(wallet.getCoinBonus() - fromBonus);
+        wallet.setCoinDebt(wallet.getCoinDebt() + debt);
+        coinMapper.updateWallet(userId, wallet);
+        coinMapper.insertTransaction(CoinTransaction.builder()
+                .userId(userId).type(CoinTransactionType.REFUND)
+                .paidAmount(-fromPaid).bonusAmount(-fromBonus).debtAmount(debt).balanceAfter(wallet.balance())
+                .externalId(refundId).note(note)
+                .build());
+        int creatorCut = cutCreatorShares(userId, charge, coins - fromPaid);
+        return Optional.of(new RefundResult(userId, coins, fromPaid, fromBonus, debt, creatorCut));
+    }
+
+    /**
+     * 환불된 충전 코인 중 이미 쓴 만큼(spentPaid) 그 충전 이후 구매의 크리에이터 몫을 뺌 (최근 구매부터, 정산 안 한 것만).
+     * 몫은 남은 충전 코인에 비례해서 줄임 → 뺀 몫 합계
+     */
+    private int cutCreatorShares(Long userId, CoinTransaction charge, int spentPaid) {
+        if (spentPaid <= 0) {
+            return 0;
+        }
+        int remaining = spentPaid;
+        int cut = 0;
+        for (BlockPurchase p : coinMapper.lockRefundablePurchases(userId, charge.getCreatedAt())) {
+            if (remaining <= 0) {
+                break;
+            }
+            int left = p.getPaidCoins() - p.getRefundedCoins();
+            int take = Math.min(left, remaining);
+            int refunded = p.getRefundedCoins() + take;
+            int share = (int) ((long) p.getCreatorShare() * (p.getPaidCoins() - refunded) / left);
+            coinMapper.updatePurchaseRefund(p.getId(), refunded, share);
+            cut += p.getCreatorShare() - share;
+            remaining -= take;
+        }
+        if (remaining > 0) {
+            // 이미 정산(송금)한 구매에 쓴 코인: 자동으로는 못 뺌 (관리자가 확인)
+            log.warn("환불: 사용자 {}의 충전 {}에서 {}코인은 이미 정산한 구매에 쓰여서 크리에이터 몫을 빼지 못했어요", userId, charge.getId(), remaining);
+        }
+        return cut;
+    }
+
+    /** 갚을 코인이 있으면 지금 있는 코인으로 먼저 갚음 (받은 코인부터) → 내역 DEBT. wallet은 잠근 것 */
+    private void repayDebt(Long userId, Wallet wallet) {
+        int repay = Math.min(wallet.getCoinDebt(), wallet.balance());
+        if (repay <= 0) {
+            return;
+        }
+        int fromBonus = Math.min(repay, wallet.getCoinBonus());
+        int fromPaid = repay - fromBonus;
+        wallet.setCoinBonus(wallet.getCoinBonus() - fromBonus);
+        wallet.setCoinPaid(wallet.getCoinPaid() - fromPaid);
+        wallet.setCoinDebt(wallet.getCoinDebt() - repay);
+        coinMapper.updateWallet(userId, wallet);
+        coinMapper.insertTransaction(CoinTransaction.builder()
+                .userId(userId).type(CoinTransactionType.DEBT)
+                .paidAmount(-fromPaid).bonusAmount(-fromBonus).debtAmount(-repay).balanceAfter(wallet.balance())
+                .build());
     }
 
     /**
@@ -154,10 +248,11 @@ public class CoinService {
             return false;
         }
         wallet.setCoinBonus(wallet.getCoinBonus() + coins);
-        coinMapper.updateWallet(userId, wallet.getCoinPaid(), wallet.getCoinBonus());
+        coinMapper.updateWallet(userId, wallet);
         coinMapper.insertTransaction(CoinTransaction.builder()
                 .userId(userId).type(type).bonusAmount(coins).balanceAfter(wallet.balance()).note(note)
                 .build());
+        repayDebt(userId, wallet);
         return true;
     }
 
@@ -180,7 +275,7 @@ public class CoinService {
         return coinMapper.searchUsers(query, SEARCH_LIMIT).stream().map(UserCoinResponse::from).toList();
     }
 
-    /** 코인 주기(+) · 회수(-): 받은 코인(bonus)으로만. 그 사람 내역에 note와 함께 남음 */
+    /** 코인 주기(+) · 회수(-): 받은 코인(bonus)으로만. 그 사람 내역에 note와 함께 남음. 갚을 코인이 있으면 준 코인으로 먼저 갚음 */
     @Transactional
     public UserCoinResponse grant(GrantRequest request) {
         int amount = request.amount();
@@ -194,12 +289,13 @@ public class CoinService {
             throw ApiException.badRequest("회수할 받은 코인이 모자라요. 지금 받은 코인은 %d개예요.".formatted(wallet.getCoinBonus()));
         }
         wallet.setCoinBonus(wallet.getCoinBonus() + amount);
-        coinMapper.updateWallet(request.userId(), wallet.getCoinPaid(), wallet.getCoinBonus());
+        coinMapper.updateWallet(request.userId(), wallet);
         String note = request.note() == null || request.note().isBlank() ? null : request.note().trim();
         coinMapper.insertTransaction(CoinTransaction.builder()
                 .userId(request.userId()).type(CoinTransactionType.GRANT).bonusAmount(amount)
                 .balanceAfter(wallet.balance()).note(note)
                 .build());
+        repayDebt(request.userId(), wallet);
         return coinMapper.findUserCoins(request.userId()).map(UserCoinResponse::from)
                 .orElseThrow(() -> ApiException.notFound("사용자를 찾을 수 없습니다."));
     }

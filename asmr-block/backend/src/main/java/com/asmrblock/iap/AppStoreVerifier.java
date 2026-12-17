@@ -18,17 +18,24 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * 애플 결제 확인 (App Store Server API, Get Transaction Info).
  * 앱 내 구입 키(.p8)로 ES256 JWT를 만들어 거래 번호를 조회 → 실제 서버에 없으면 샌드박스(테스트 결제)에서 다시.
- * 애플 서버에서 직접 받은 거래라 내용(signedTransactionInfo의 가운데)을 그대로 믿고, 번들 id·상품 id·환불 여부를 확인
+ * 애플 서버에서 직접 받은 거래라 내용(signedTransactionInfo의 가운데)을 그대로 믿고, 번들 id·상품 id·환불 여부를 확인.
+ * 환불 확인(V31)도 같은 조회로: 애플이 보낸 알림 내용은 믿지 않고 거래를 다시 읽어 revocationDate가 있는지 봄
  */
 @Slf4j
 @Component
 class AppStoreVerifier {
 
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
+    private static final Pattern TRANSACTION_ID = Pattern.compile("^[0-9]{1,40}$");
+
+    /** 애플 서버에서 읽은 거래 내용 + 샌드박스(테스트 결제)였는지 */
+    private record Lookup(JsonNode info, boolean sandbox) {
+    }
 
     private final AppProperties.Iap.Apple config;
     private final JsonMapper jsonMapper;
@@ -47,28 +54,12 @@ class AppStoreVerifier {
         if (transactionId == null || transactionId.isBlank()) {
             throw ApiException.badRequest("거래 번호가 비어 있어요.");
         }
-        String token = bearer();
-        boolean sandbox = false;
-        HttpResponse<String> response = get(config.apiBaseUrl(), transactionId, token);
-        if (response.statusCode() == 404) {
-            sandbox = true;
-            response = get(config.sandboxApiBaseUrl(), transactionId, token);
-        }
-        if (response.statusCode() == 400 || response.statusCode() == 404) {
+        Lookup found = lookup(transactionId);
+        if (found == null) {
             throw ApiException.badRequest("결제를 확인하지 못했어요. 결제 정보가 맞지 않아요.");
         }
-        if (response.statusCode() != 200) {
-            log.warn("App Store 결제 확인 실패: {} {}", response.statusCode(), GooglePlayVerifier.abbreviate(response.body()));
-            throw GooglePlayVerifier.storeDown();
-        }
-        JsonNode info;
-        try {
-            String signed = jsonMapper.readTree(response.body()).path("signedTransactionInfo").asString("");
-            info = jsonMapper.readTree(StoreKeys.payload(signed));
-        } catch (Exception e) {
-            log.warn("App Store 거래 내용을 읽지 못했어요: {}", e.toString());
-            throw GooglePlayVerifier.storeDown();
-        }
+        JsonNode info = found.info();
+        boolean sandbox = found.sandbox();
         if (!config.bundleId().equals(info.path("bundleId").asString(""))) {
             throw ApiException.badRequest("이 앱의 결제가 아니에요.");
         }
@@ -81,6 +72,45 @@ class AppStoreVerifier {
         String id = info.path("transactionId").asString(transactionId);
         boolean test = sandbox || "Sandbox".equalsIgnoreCase(info.path("environment").asString(""));
         return new StoreReceipt("apple:" + id, productId, test);
+    }
+
+    /**
+     * 환불 확인 (V31): 애플 서버에서 그 거래를 다시 읽어 이 앱의 거래이고 환불(revocationDate)됐는지.
+     * 없는 거래·다른 앱의 거래면 false, 애플 서버에 못 닿으면 502 (알림을 나중에 다시 받음)
+     */
+    boolean revoked(String transactionId) {
+        if (transactionId == null || !TRANSACTION_ID.matcher(transactionId).matches()) {
+            return false;
+        }
+        Lookup found = lookup(transactionId);
+        return found != null
+                && config.bundleId().equals(found.info().path("bundleId").asString(""))
+                && found.info().hasNonNull("revocationDate");
+    }
+
+    /** 거래 읽기: 실제 서버 → 없으면 샌드박스. 둘 다 없거나 잘못된 번호면 null */
+    private Lookup lookup(String transactionId) {
+        String token = bearer();
+        boolean sandbox = false;
+        HttpResponse<String> response = get(config.apiBaseUrl(), transactionId, token);
+        if (response.statusCode() == 404) {
+            sandbox = true;
+            response = get(config.sandboxApiBaseUrl(), transactionId, token);
+        }
+        if (response.statusCode() == 400 || response.statusCode() == 404) {
+            return null;
+        }
+        if (response.statusCode() != 200) {
+            log.warn("App Store 결제 확인 실패: {} {}", response.statusCode(), GooglePlayVerifier.abbreviate(response.body()));
+            throw GooglePlayVerifier.storeDown();
+        }
+        try {
+            String signed = jsonMapper.readTree(response.body()).path("signedTransactionInfo").asString("");
+            return new Lookup(jsonMapper.readTree(StoreKeys.payload(signed)), sandbox);
+        } catch (Exception e) {
+            log.warn("App Store 거래 내용을 읽지 못했어요: {}", e.toString());
+            throw GooglePlayVerifier.storeDown();
+        }
     }
 
     private HttpResponse<String> get(String baseUrl, String transactionId, String token) {

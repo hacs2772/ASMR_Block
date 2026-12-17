@@ -17,6 +17,11 @@ export function txKey(tx: Pick<CoinTransaction, 'type' | 'amount' | 'blockTitle'
   return { key: `coin.tx.${tx.type}` };
 }
 
+/** 코인 내역 한 줄 아래 작은 글: 스토어 이름·이유(note) + 환불로 갚을 코인이 생겼으면 그 수 (웹 WalletCard와 같음) */
+export function txMeta(tx: Pick<CoinTransaction, 'type' | 'note' | 'debtAmount'>): { note: string | null; debtAdded: number } {
+  return { note: tx.note, debtAdded: tx.type === 'REFUND' && tx.debtAmount > 0 ? tx.debtAmount : 0 };
+}
+
 /** "+20" · "-30" */
 export const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 

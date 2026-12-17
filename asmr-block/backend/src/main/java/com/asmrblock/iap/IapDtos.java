@@ -36,4 +36,12 @@ public final class IapDtos {
     /** coins = 이번에 들어간 코인 (이미 충전된 결제면 0), duplicate = 같은 결제를 다시 보냄 */
     public record ChargeResponse(int coins, boolean duplicate, WalletResponse wallet) {
     }
+
+    /** 애플 서버 알림(App Store Server Notifications V2) 본문 */
+    public record AppleNotificationRequest(@NotBlank @Size(max = 20000) String signedPayload) {
+    }
+
+    /** 관리자 환불 확인: voided = 스토어가 알려 준 무효화된 구매 수, refunded = 이번에 코인을 회수한 수 */
+    public record RefundCheckResponse(int voided, int refunded) {
+    }
 }

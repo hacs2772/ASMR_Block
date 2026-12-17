@@ -14,7 +14,11 @@ public interface CoinMapper {
     /** 코인을 바꾸기 전에 그 사람 줄을 잠금 (같은 사람이 동시에 두 번 사도 차례대로) */
     Optional<Wallet> lockWallet(Long userId);
 
-    void updateWallet(@Param("userId") Long userId, @Param("paid") int paid, @Param("bonus") int bonus);
+    /** 탈퇴한 사람도 잠금 (환불 때, V31) */
+    Optional<Wallet> lockWalletAny(Long userId);
+
+    /** 충전·받은·갚을 코인을 한 번에 저장 */
+    void updateWallet(@Param("userId") Long userId, @Param("w") Wallet wallet);
 
     void insertTransaction(CoinTransaction tx);
 
@@ -27,6 +31,14 @@ public interface CoinMapper {
 
     /** 이 결제 번호로 충전한 사람 (없으면 null) */
     Long findExternalOwner(String externalId);
+
+    /** 이 결제 번호의 충전 내역 (환불할 때, V31) */
+    Optional<CoinTransaction> findCharge(String externalId);
+
+    /** 그 충전 이후의 구매 중 아직 정산 안 했고 환불 안 된 충전 코인이 남은 것 (최근 것부터, 잠금) */
+    List<BlockPurchase> lockRefundablePurchases(@Param("userId") Long userId, @Param("since") java.time.LocalDateTime since);
+
+    void updatePurchaseRefund(@Param("id") Long id, @Param("refundedCoins") int refundedCoins, @Param("creatorShare") int creatorShare);
 
     void insertPurchase(BlockPurchase purchase);
 

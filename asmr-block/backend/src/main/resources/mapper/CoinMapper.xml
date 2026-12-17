@@ -1,24 +1,29 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
-<!-- 코인 (V16): 지갑(users.coin_paid·coin_bonus) · 내역 · 블록 구매 · 크리에이터 수익 · 정산 -->
+<!-- 코인 (V16): 지갑(users.coin_paid·coin_bonus, V31 coin_debt 갚을 코인) · 내역 · 블록 구매 · 크리에이터 수익 · 정산 · 환불(V31) -->
 <mapper namespace="com.asmrblock.coin.CoinMapper">
 
     <select id="findWallet" resultType="com.asmrblock.coin.Wallet">
-        SELECT coin_paid, coin_bonus FROM users WHERE id = #{userId} AND is_active = true
+        SELECT coin_paid, coin_bonus, coin_debt FROM users WHERE id = #{userId} AND is_active = true
     </select>
 
     <select id="lockWallet" resultType="com.asmrblock.coin.Wallet">
-        SELECT coin_paid, coin_bonus FROM users WHERE id = #{userId} AND is_active = true FOR UPDATE
+        SELECT coin_paid, coin_bonus, coin_debt FROM users WHERE id = #{userId} AND is_active = true FOR UPDATE
+    </select>
+
+    <!-- 환불은 탈퇴한 사람도 (갚을 코인만 남음) -->
+    <select id="lockWalletAny" resultType="com.asmrblock.coin.Wallet">
+        SELECT coin_paid, coin_bonus, coin_debt FROM users WHERE id = #{userId} FOR UPDATE
     </select>
 
     <update id="updateWallet">
-        UPDATE users SET coin_paid = #{paid}, coin_bonus = #{bonus} WHERE id = #{userId}
+        UPDATE users SET coin_paid = #{w.coinPaid}, coin_bonus = #{w.coinBonus}, coin_debt = #{w.coinDebt} WHERE id = #{userId}
     </update>
 
     <insert id="insertTransaction" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO coin_transaction (user_id, type, paid_amount, bonus_amount, balance_after, block_id, purchase_id, note, external_id)
-        VALUES (#{userId}, #{type}, #{paidAmount}, #{bonusAmount}, #{balanceAfter}, #{blockId}, #{purchaseId}, #{note}, #{externalId})
+        INSERT INTO coin_transaction (user_id, type, paid_amount, bonus_amount, debt_amount, balance_after, block_id, purchase_id, note, external_id)
+        VALUES (#{userId}, #{type}, #{paidAmount}, #{bonusAmount}, #{debtAmount}, #{balanceAfter}, #{blockId}, #{purchaseId}, #{note}, #{externalId})
     </insert>
 
     <select id="findTransactions" resultType="com.asmrblock.coin.CoinTransaction">
@@ -41,6 +46,23 @@
     <select id="findExternalOwner" resultType="java.lang.Long">
         SELECT user_id FROM coin_transaction WHERE external_id = #{externalId} LIMIT 1
     </select>
+
+    <!-- 이 결제 번호의 충전 한 줄 (환불할 때) -->
+    <select id="findCharge" resultType="com.asmrblock.coin.CoinTransaction">
+        SELECT * FROM coin_transaction WHERE external_id = #{externalId} AND type = 'CHARGE'
+    </select>
+
+    <!-- 환불된 코인을 쓴 구매 찾기: 그 충전 이후, 아직 정산 안 했고 환불 안 된 충전 코인이 남은 구매 (최근 것부터) -->
+    <select id="lockRefundablePurchases" resultType="com.asmrblock.coin.BlockPurchase">
+        SELECT * FROM block_purchase
+        WHERE buyer_id = #{userId} AND created_at &gt;= #{since} AND settlement_id IS NULL AND paid_coins &gt; refunded_coins
+        ORDER BY created_at DESC, id DESC
+        FOR UPDATE
+    </select>
+
+    <update id="updatePurchaseRefund">
+        UPDATE block_purchase SET refunded_coins = #{refundedCoins}, creator_share = #{creatorShare} WHERE id = #{id}
+    </update>
 
     <insert id="insertPurchase" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO block_purchase (buyer_id, block_id, creator_id, price, bonus_coins, paid_coins, creator_share)
@@ -101,18 +123,18 @@
     </select>
 
     <select id="searchUsers" resultType="com.asmrblock.coin.UserCoins">
-        SELECT id, email, nickname, coin_paid, coin_bonus
+        SELECT id, email, nickname, coin_paid, coin_bonus, coin_debt
         FROM users
         WHERE is_active = true
         <if test="q != null">
             AND (email ILIKE '%' || #{q} || '%' OR nickname ILIKE '%' || #{q} || '%')
         </if>
-        ORDER BY (coin_paid + coin_bonus) > 0 DESC, created_at DESC, id DESC
+        ORDER BY (coin_paid + coin_bonus + coin_debt) > 0 DESC, created_at DESC, id DESC
         LIMIT #{limit}
     </select>
 
     <select id="findUserCoins" resultType="com.asmrblock.coin.UserCoins">
-        SELECT id, email, nickname, coin_paid, coin_bonus FROM users WHERE id = #{userId} AND is_active = true
+        SELECT id, email, nickname, coin_paid, coin_bonus, coin_debt FROM users WHERE id = #{userId} AND is_active = true
     </select>
 
 </mapper>

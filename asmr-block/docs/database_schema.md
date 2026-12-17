@@ -164,7 +164,7 @@ audio_render                           완성본 (구성 해시로 재사용, �
 | 테이블·컬럼 | 설명 |
 |------|------|
 | `users.coin_paid` / `coin_bonus` | 충전 코인(돈 낸 것) / 받은 코인(관리자 지급·이벤트, 먼저 씀). 둘 다 0 이상 (CHECK) |
-| `coin_transaction` | 코인 내역: `type`(GRANT·PURCHASE·CHARGE·REFUND), `paid_amount`·`bonus_amount`(+ 늘어남 / - 줄어듦), `balance_after`, `block_id`·`purchase_id`, `note`(관리자 이유), `external_id`(스토어 영수증 번호, UNIQUE → 같은 결제를 두 번 안 넣음) |
+| `coin_transaction` | 코인 내역: `type`(GRANT·PURCHASE·CHARGE·REFUND·WELCOME·INVITE·DEBT), `paid_amount`·`bonus_amount`(+ 늘어남 / - 줄어듦), `debt_amount`(V31), `balance_after`, `block_id`·`purchase_id`, `note`(관리자 이유), `external_id`(스토어 영수증 번호, UNIQUE → 같은 결제를 두 번 안 넣음) |
 | `block_purchase` | 블록 구매: `buyer_id`·`block_id`·`creator_id`, `price` = `bonus_coins` + `paid_coins`, `creator_share` = 충전 코인 × 비율(내림), `settlement_id`(정산했으면). (buyer_id, block_id) UNIQUE |
 | `creator_settlement` | 관리자가 "정산 완료로 표시"한 기록: `creator_id`, `coins`, `krw`, `note` |
 
@@ -269,6 +269,16 @@ audio_render                           완성본 (구성 해시로 재사용, �
 | `notification.pushed_at` | 휴대폰으로 보낼 차례를 잡은 시각 (NULL = 아직). 색인 `idx_notification_unpushed (id) WHERE pushed_at IS NULL`. V30 전에 있던 알림은 `created_at`으로 채워 보내지 않음 |
 
 - 코인 충전(인앱결제)은 새 표 없이 `coin_transaction` (`type = CHARGE`, `external_id` = `google:주문번호`·`apple:거래번호` UNIQUE로 한 결제 한 번)
+
+## 스토어 환불 → 코인 회수 (V31)
+
+| 테이블·컬럼 | 설명 |
+|------|------|
+| `users.coin_debt` | 갚을 코인: 스토어에서 환불된 결제의 코인을 이미 써서 못 뺀 만큼 (0 이상 CHECK). 다음에 들어오는 코인으로 먼저 갚음 |
+| `coin_transaction.debt_amount` | 갚을 코인이 바뀐 만큼 (`REFUND`면 + 생김, `DEBT`면 - 갚음). `type`에 `DEBT` 추가. 환불 줄은 `external_id` = `refund:충전 내역 id` (한 충전 한 번) |
+| `block_purchase.refunded_coins` | 이 구매에 쓴 충전 코인 중 환불된 결제의 것 (0 ~ `paid_coins` CHECK). 그만큼 `creator_share`를 줄임 (정산 안 한 구매만) |
+
+- 알림 종류에 `COIN_REFUNDED`
 
 ## 찾아보기 색인 (V19)
 

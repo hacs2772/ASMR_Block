@@ -29,6 +29,7 @@ const ICON: Record<NotificationType, { name: keyof typeof Ionicons.glyphMap; col
   COIN_WELCOME: { name: 'gift', color: colors.success },
   COIN_INVITED: { name: 'gift', color: colors.success },
   COIN_INVITE_FRIEND: { name: 'gift', color: colors.success },
+  COIN_REFUNDED: { name: 'return-down-back', color: colors.warn },
 };
 const FALLBACK_ICON = { name: 'notifications' as const, color: colors.muted };
 

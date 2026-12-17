@@ -100,7 +100,7 @@ export type Block = {
 };
 
 export type NotificationType = 'BLOCK_APPROVED' | 'BLOCK_REJECTED' | 'BLOCK_COLLECTED' | 'COMBO_COLLECTED'
-  | 'REQUEST_ANSWERED' | 'COIN_WELCOME' | 'COIN_INVITED' | 'COIN_INVITE_FRIEND' | 'NEW_BLOCK';
+  | 'REQUEST_ANSWERED' | 'COIN_WELCOME' | 'COIN_INVITED' | 'COIN_INVITE_FRIEND' | 'NEW_BLOCK' | 'COIN_REFUNDED';
 
 /** 알림 한 줄. target = 누르면 갈 곳 (BLOCK 내 크리에이터 페이지의 그 블록 / UPLOADS 내가 올린 블록 / COMBO 그 조합) */
 export type NotificationItem = {
@@ -230,7 +230,8 @@ export type TonightResult = {
 };
 
 /** 내 코인 (V16): balance = 쓸 수 있는 전부, paid = 충전한 코인, bonus = 받은 코인(먼저 씀) */
-export type Wallet = { balance: number; paid: number; bonus: number };
+/** debt = 갚을 코인 (스토어에서 환불된 결제의 코인을 이미 썼을 때, 다음에 들어오는 코인으로 먼저 갚음 · V31) */
+export type Wallet = { balance: number; paid: number; bonus: number; debt: number };
 
 /** 코인 충전 상품 (인앱결제). enabled=false면 충전 버튼을 숨김, android·ios = 그 스토어가 준비됐는지 */
 export type CoinPacks = { enabled: boolean; android: boolean; ios: boolean; packs: { productId: string; coins: number }[] };
@@ -244,10 +245,12 @@ export type ChargeResult = { coins: number; duplicate: boolean; wallet: Wallet }
 /** 코인 내역 한 줄 (amount: + 늘어남 / - 줄어듦) */
 export type CoinTransaction = {
   id: number;
-  type: 'GRANT' | 'PURCHASE' | 'CHARGE' | 'REFUND';
+  type: 'GRANT' | 'PURCHASE' | 'CHARGE' | 'REFUND' | 'WELCOME' | 'INVITE' | 'DEBT';
   amount: number;
   paidAmount: number;
   bonusAmount: number;
+  /** 갚을 코인이 바뀐 만큼 (REFUND면 +생김, DEBT면 -갚음) */
+  debtAmount: number;
   balanceAfter: number;
   blockId: number | null;
   blockTitle: string | null;

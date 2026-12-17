@@ -24,6 +24,8 @@ public class BlockPurchase {
     private int bonusCoins;
     private int paidCoins;
     private int creatorShare;
+    /** 이 구매에 쓴 충전 코인 중 환불된 결제에서 온 것 (V31) */
+    private int refundedCoins;
     private Long settlementId;
     private LocalDateTime createdAt;
 
