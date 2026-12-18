@@ -113,16 +113,16 @@ class CoinApiTest extends IntegrationTest {
                 .andExpect(jsonPath("$.data.content[2].note").value("베타 감사 코인"))
                 .andExpect(jsonPath("$.data.content[2].at").value(containsString("Z")));
 
-        // 크리에이터: 충전 코인 10 × 70% = 7코인(700원)이 정산 대기, 받은 코인 20으로 팔린 건 정산 안 됨 + 담김 알림
+        // 크리에이터: 충전 코인 10 × 70% = 7코인(70원)이 정산 대기, 받은 코인 20으로 팔린 건 정산 안 됨 + 담김 알림
         getWithToken("/api/v1/me/earnings", creator)
                 .andExpect(jsonPath("$.data.sharePercent").value(70))
-                .andExpect(jsonPath("$.data.krwPerCoin").value(100))
+                .andExpect(jsonPath("$.data.krwPerCoin").value(10))
                 .andExpect(jsonPath("$.data.salesCount").value(1))
                 .andExpect(jsonPath("$.data.soldCoins").value(30))
                 .andExpect(jsonPath("$.data.bonusSoldCoins").value(20))
                 .andExpect(jsonPath("$.data.earnedCoins").value(7))
                 .andExpect(jsonPath("$.data.pendingCoins").value(7))
-                .andExpect(jsonPath("$.data.pendingKrw").value(700))
+                .andExpect(jsonPath("$.data.pendingKrw").value(70))
                 .andExpect(jsonPath("$.data.recent[0].title").value("유료 톤 660"))
                 .andExpect(jsonPath("$.data.recent[0].share").value(7));
         getWithToken("/api/v1/me/notifications", creator)
@@ -184,7 +184,7 @@ class CoinApiTest extends IntegrationTest {
         postJson("/api/v1/admin/earnings/" + creatorId + "/settle", "{\"note\":\"11월 송금\"}", buyer).andExpect(status().isForbidden());
         postJson("/api/v1/admin/earnings/" + creatorId + "/settle", "{\"note\":\"11월 송금\"}", admin)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("7코인(700원)을 정산 완료로 표시했어요."));
+                .andExpect(jsonPath("$.message").value("7코인(70원)을 정산 완료로 표시했어요."));
         getWithToken("/api/v1/me/earnings", creator)
                 .andExpect(jsonPath("$.data.pendingCoins").value(0))
                 .andExpect(jsonPath("$.data.settledCoins").value(7));

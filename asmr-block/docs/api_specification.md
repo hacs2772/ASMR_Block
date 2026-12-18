@@ -719,8 +719,8 @@ V16. 유료 블록(`price` > 0)은 **코인**으로 사요. 코인은 두 가지
 
 **내 판매 수익** `GET /me/earnings`
 ```json
-{ "sharePercent": 70, "krwPerCoin": 100, "salesCount": 3, "soldCoins": 90, "bonusSoldCoins": 60,
-  "earnedCoins": 21, "pendingCoins": 21, "pendingKrw": 2100, "settledCoins": 0,
+{ "sharePercent": 70, "krwPerCoin": 10, "salesCount": 3, "soldCoins": 90, "bonusSoldCoins": 60,
+  "earnedCoins": 21, "pendingCoins": 21, "pendingKrw": 210, "settledCoins": 0,
   "recent": [ { "blockId": 31, "title": "빗소리", "price": 30, "paidCoins": 30, "share": 21, "at": "...Z" } ] }
 ```
 - `bonusSoldCoins`: 받은 코인으로 팔린 몫(정산 안 됨), `earnedCoins` = 내 몫 합계 = `pendingCoins`(정산 대기) + `settledCoins`(정산 받음), `pendingKrw` = 대기 × `krwPerCoin`(설정 `app.coins.krw-per-coin`)
@@ -771,7 +771,7 @@ V16. 유료 블록(`price` > 0)은 **코인**으로 사요. 코인은 두 가지
 | GET | `/admin/coins/users?q=` | 사람 찾기(이메일·닉네임 일부, 비우면 최근 가입 20명) `[{ id, email, nickname, paid, bonus, balance, debt }]` (`debt` = 스토어 환불로 생긴 갚을 코인) |
 | POST | `/admin/coins/grant` | 코인 주기 `{ "userId": 12, "amount": 100, "note": "베타 감사" }` → 받은 코인으로. `amount` < 0이면 회수(받은 코인에서만, 모자라면 400). 0이나 `app.coins.grant-max`(10만) 넘으면 400 |
 | GET | `/admin/earnings` | 판매가 있는 크리에이터 (정산 대기가 많은 순) `[{ creatorId, nickname, email, salesCount, soldCoins, bonusSoldCoins, earnedCoins, pendingCoins, pendingKrw, settledCoins }]` |
-| POST | `/admin/earnings/{creatorId}/settle` | **정산 완료로 표시** `{ "note": "11월 송금" }` → 정산 대기 몫 전부를 정산 기록(`creator_settlement`)으로. 송금은 직접 하고 누름. 대기가 0이면 400. 응답 = 바뀐 목록, 메시지 `"7코인(700원)을 정산 완료로 표시했어요."` |
+| POST | `/admin/earnings/{creatorId}/settle` | **정산 완료로 표시** `{ "note": "11월 송금" }` → 정산 대기 몫 전부를 정산 기록(`creator_settlement`)으로. 송금은 직접 하고 누름. 대기가 0이면 400. 응답 = 바뀐 목록, 메시지 `"7코인(70원)을 정산 완료로 표시했어요."` |
 
 ---
 

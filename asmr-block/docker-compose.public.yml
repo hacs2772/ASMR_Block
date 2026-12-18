@@ -72,6 +72,9 @@ services:
       APP_IAP_APPLE_ISSUER_ID: ${IAP_APPLE_ISSUER_ID:-}
       APP_IAP_APPLE_KEY_ID: ${IAP_APPLE_KEY_ID:-}
       APP_IAP_APPLE_PRIVATE_KEY_FILE: ${IAP_APPLE_KEY_FILE:-}
+      # 크리에이터 정산: 1코인 = 몇 원 · 크리에이터 몫(%) (docs/iap_guide.md "코인 1개 값과 크리에이터 정산")
+      APP_COINS_KRW_PER_COIN: ${COINS_KRW_PER_COIN:-10}
+      APP_COINS_CREATOR_SHARE_PERCENT: ${COINS_CREATOR_SHARE_PERCENT:-70}
       # 앱 광고(구글 AdMob): 기본은 꺼짐. 켜려면 .env.public 에 ADS_ENABLED=true + ADS_TEST=false + 광고 단위 id (docs/ads_guide.md)
       APP_ADS_ENABLED: ${ADS_ENABLED:-false}
       APP_ADS_TEST: ${ADS_TEST:-true}

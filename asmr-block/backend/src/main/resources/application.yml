@@ -82,8 +82,8 @@ app:
   coins:
     # 크리에이터 몫(%): 블록이 "충전 코인"으로 팔리면 그 코인의 이만큼이 크리에이터에게 (받은 코인으로 팔린 건 정산 안 됨)
     creator-share-percent: ${APP_COINS_CREATOR_SHARE_PERCENT:70}
-    # 1코인 = 몇 원 (크리에이터 정산 금액 계산용)
-    krw-per-coin: ${APP_COINS_KRW_PER_COIN:100}
+    # 1코인 = 몇 원 (크리에이터 정산 금액 계산용). 충전 가격이 1코인 ≈ 10원이라 10 (docs/iap_guide.md "코인 1개 값")
+    krw-per-coin: ${APP_COINS_KRW_PER_COIN:10}
     # 관리자가 한 번에 주거나 회수할 수 있는 최대 코인
     grant-max: 100000
     # 첫 조합을 만들면 주는 환영 코인 (받은 코인, 0이면 끔)
@@ -155,7 +155,7 @@ app:
   iap:
     # 코인 충전(인앱결제). 스토어에 상품을 만들고 아래 키를 넣은 뒤 true (docs/iap_guide.md). false면 앱에 충전 버튼이 안 보임
     enabled: ${APP_IAP_ENABLED:false}
-    # 스토어 콘솔에 만든 "소모성 상품" id → 들어갈 충전 코인 (가격은 스토어에서 정함, 1코인 ≈ 100원)
+    # 스토어 콘솔에 만든 "소모성 상품" id → 들어갈 충전 코인 (가격은 스토어에서 정함, 1코인 ≈ 10원)
     packs:
       - product-id: coins_100
         coins: 100
