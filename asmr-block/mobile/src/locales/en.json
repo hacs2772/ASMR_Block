@@ -464,7 +464,7 @@
   },
   "profile": {
     "leaveTitle": "Delete account",
-    "leaveConfirm": "Delete your account? All your combos will be deleted and this can't be undone.",
+    "leaveConfirm": "Delete your account? All your combos will be deleted and this can't be undone. If you have a Coin Pass, cancel it in Google Play or the App Store first.",
     "leaveOk": "Delete",
     "left": "Your account has been deleted.",
     "leaveFailed": "Couldn't delete your account",
@@ -502,7 +502,8 @@
       "friendSomeone": "A friend joined with your invite. You got {{coins}} coins",
       "NEW_BLOCK": "@{{actor}} posted a new block: ‘{{title}}’",
       "newBlockSomeone": "A creator you follow posted a new block: ‘{{title}}’",
-      "COIN_REFUNDED": "{{coins}} coins were removed because the store refunded the purchase"
+      "COIN_REFUNDED": "{{coins}} coins were removed because the store refunded the purchase",
+      "COIN_PASS": "Your Coin Pass renewed. You got {{coins}} coins"
     },
     "changeFailed": "Couldn't change it",
     "offAll": "Notifications are off",
@@ -838,7 +839,8 @@
       "REFUND": "Refund",
       "WELCOME": "Welcome coins",
       "INVITE": "Friend invite",
-      "DEBT": "Repaid"
+      "DEBT": "Repaid",
+      "SUBSCRIPTION": "Coin Pass"
     },
     "txBlock": "Bought · {{title}}",
     "buy_one": "Buy · {{count}} coin",
@@ -1219,5 +1221,28 @@
     "noteAndroid": "Payment goes through Google Play. Coins you buy are used for paid blocks.",
     "noteIos": "Payment goes through the App Store. Coins you buy are used for paid blocks.",
     "open": "You can top up on the coin history screen."
+  },
+  "pass": {
+    "title": "Coin Pass",
+    "perMonth": "{{count}} coins every month",
+    "price": "{{price}} / month",
+    "subscribe": "Subscribe",
+    "auto": "Renews automatically every month. Cancel anytime in {{store}} and keep it until the end of the month. These coins work like coins you buy.",
+    "storeAndroid": "Google Play",
+    "storeIos": "the App Store",
+    "links": "<terms>Terms</terms> · <privacy>Privacy Policy</privacy>",
+    "activeTitle": "Coin Pass is on",
+    "renews": "Renews on {{date}} with another {{count}} coins.",
+    "canceled": "Canceled. You can use it until {{date}}.",
+    "problem": "There's a problem with your payment. Check your payment method in the store.",
+    "pending": "Waiting for payment. Coins arrive once it goes through.",
+    "manage": "Manage",
+    "otherStore": "You subscribed in another store. Manage it there.",
+    "doneTitle": "Coin Pass started",
+    "done": "{{count}} coins were added. More arrive every time it renews.",
+    "already": "This subscription was already verified. Check My coins.",
+    "pendingTitle": "Waiting for payment",
+    "failed": "Couldn't subscribe",
+    "failedBody": "If you were charged, it will be confirmed the next time you open My coins."
   }
 }

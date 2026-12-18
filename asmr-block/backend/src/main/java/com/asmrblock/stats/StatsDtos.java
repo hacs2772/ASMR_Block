@@ -12,11 +12,12 @@ public final class StatsDtos {
 
     /**
      * 관리자: 베타 반응 한눈에 (샘플 계정·관리자·탈퇴한 사람은 사람 수에서 뺌, 날짜는 한국 시간)
-     * days: 최근 14일 하루하루 (가입, 새 조합, 재생)
+     * days: 최근 14일 하루하루 (가입, 새 조합, 재생), coinPass: 지금 코인 패스(구독)를 쓰는 사람 수 (테스트 결제 빼고, V32)
      */
     public record StatsResponse(People people, Activity activity, Content content, long newFeedback, List<Day> days,
                                 Funnel funnel, Disk disk, long openReports, StorageInfo storage,
-                                com.asmrblock.tonight.AiUsageService.AiStats ai, com.asmrblock.sleep.SleepStats sleep) {
+                                com.asmrblock.tonight.AiUsageService.AiStats ai, com.asmrblock.sleep.SleepStats sleep,
+                                long coinPass) {
     }
 
     /**

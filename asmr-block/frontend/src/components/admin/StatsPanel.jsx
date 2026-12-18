@@ -47,6 +47,9 @@ function StatsPanel({ onOpenFeedback, onOpenReports }) {
       {stats.disk && <DiskBar disk={stats.disk} onCleaned={() => adminApi.stats(funnelDays).then(setStats).catch(() => {})} />}
       {stats.storage && <StorageLine storage={stats.storage} />}
       {stats.ai && <AiLine ai={stats.ai} />}
+      <p className="mt-1 px-1 text-xs text-muted" data-testid="coin-pass-line">
+        <b className="text-ink">코인 패스</b> 지금 구독 {stats.coinPass ?? 0}명 (테스트 결제 빼고, 켜는 법은 docs/iap_guide.md)
+      </p>
       {stats.sleep && (
         <p className="mt-1 px-1 text-xs text-muted" data-testid="sleep-line">
           <b className="text-ink">잠 기록</b> 최근 14일 {stats.sleep.rated}번 · 😴 잘 잤어요 {stats.sleep.good} · 😐 그저 그래요 {stats.sleep.okay} · 😣 못 잤어요 {stats.sleep.bad}

@@ -180,7 +180,9 @@ public record AppProperties(
      * 코인 충전 인앱결제. enabled = 앱에 충전 버튼을 보일지(스토어 상품·키를 다 넣은 뒤 true), packs = 스토어 "소모성 상품" id → 충전 코인,
      * google = 구글 플레이 영수증 확인(서비스 계정 키 파일), apple = 앱스토어 거래 확인(App Store Connect API 키). 주소는 테스트에서 가짜 서버로
      */
-    public record Iap(boolean enabled, List<@Valid Pack> packs, @Valid @NotNull Google google, @Valid @NotNull Apple apple) {
+    /** subscriptions = 코인 패스(자동 갱신 구독) 상품 → 기간(한 달)마다 들어갈 충전 코인 (V32) */
+    public record Iap(boolean enabled, List<@Valid Pack> packs, List<@Valid Pack> subscriptions,
+                      @Valid @NotNull Google google, @Valid @NotNull Apple apple) {
 
         public record Pack(@NotBlank String productId, @Min(1) int coins) {
         }
@@ -201,6 +203,11 @@ public record AppProperties(
 
         public java.util.Optional<Pack> pack(String productId) {
             return packs == null ? java.util.Optional.empty() : packs.stream().filter(p -> p.productId().equals(productId)).findFirst();
+        }
+
+        public java.util.Optional<Pack> subscription(String productId) {
+            return subscriptions == null ? java.util.Optional.empty()
+                    : subscriptions.stream().filter(p -> p.productId().equals(productId)).findFirst();
         }
     }
 

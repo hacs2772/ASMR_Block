@@ -1,4 +1,4 @@
-import { buyPlan, chargeBody, signed, storeOpen, txKey, txMeta } from '@/lib/coins';
+import { buyPlan, chargeBody, passDate, passOpen, passView, pickOfferToken, signed, storeOpen, txKey, txMeta } from '@/lib/coins';
 import ko from '@/locales/ko.json';
 import en from '@/locales/en.json';
 
@@ -54,5 +54,58 @@ describe('코인 충전 (인앱결제)', () => {
       .toEqual({ platform: 'ios', productId: 'coins_100', transactionId: '2000000000000001' });
     expect(chargeBody('ios', { productId: 'coins_100', id: 'not-a-number' })).toBeNull();
     expect(chargeBody('web', { productId: 'coins_100', id: '1' })).toBeNull();
+  });
+});
+
+describe('코인 패스 (구독, V32)', () => {
+  const packs = {
+    enabled: true, android: true, ios: false,
+    packs: [{ productId: 'coins_100', coins: 100 }],
+    subscriptions: [{ productId: 'coin_pass_monthly', coins: 400 }],
+  };
+
+  it('서버가 열었고 그 휴대폰 스토어가 준비됐고 구독 상품이 있을 때만 구독 버튼', () => {
+    expect(passOpen(packs, 'android')).toBe(true);
+    expect(passOpen(packs, 'ios')).toBe(false);
+    expect(passOpen(packs, 'web')).toBe(false);
+    expect(passOpen({ ...packs, subscriptions: [] }, 'android')).toBe(false);
+    expect(passOpen({ ...packs, subscriptions: undefined }, 'android')).toBe(false);
+    expect(passOpen({ ...packs, enabled: false }, 'android')).toBe(false);
+    expect(passOpen(undefined, 'android')).toBe(false);
+  });
+
+  it('카드 모양: 구독 중이면 스토어가 닫혀도 상태를 보여 주고, 끝났으면 구독 버튼(열렸을 때만)', () => {
+    expect(passView(true, null)).toBe('offer');
+    expect(passView(false, undefined)).toBe('hidden');
+    expect(passView(false, { status: 'ACTIVE' })).toBe('active');
+    expect(passView(true, { status: 'CANCELED' })).toBe('canceled');
+    expect(passView(true, { status: 'GRACE' })).toBe('problem');
+    expect(passView(true, { status: 'ON_HOLD' })).toBe('problem');
+    expect(passView(true, { status: 'PENDING' })).toBe('pending');
+    expect(passView(true, { status: 'EXPIRED' })).toBe('offer');
+    expect(passView(false, { status: 'REVOKED' })).toBe('hidden');
+  });
+
+  it('구글 구독은 offer 토큰이 있는 첫 요금제, 갱신일은 화면 언어로', () => {
+    expect(pickOfferToken([{ offerTokenAndroid: null }, { offerTokenAndroid: 'tok-base' }, { offerTokenAndroid: 'tok-2' }])).toBe('tok-base');
+    expect(pickOfferToken([])).toBeNull();
+    expect(pickOfferToken(null)).toBeNull();
+    expect(passDate('2027-01-18T03:00:00Z', 'ko')).toBe('1월 18일');
+    expect(passDate('2027-01-18T03:00:00Z', 'en')).toBe('January 18');
+    expect(passDate(null, 'ko')).toBe('');
+  });
+
+  it('내역 이름·갱신 알림 문장 (웹과 같음)', () => {
+    expect(txKey({ type: 'SUBSCRIPTION', amount: 400, blockTitle: null })).toEqual({ key: 'coin.tx.SUBSCRIPTION' });
+    expect(ko.coin.tx.SUBSCRIPTION).toBe('코인 패스');
+    expect(en.coin.tx.SUBSCRIPTION).toBe('Coin Pass');
+    expect(ko.notif.msg.COIN_PASS).toContain('{{coins}}');
+    expect(en.notif.msg.COIN_PASS).toContain('{{coins}}');
+    for (const dict of [ko, en]) {
+      expect(dict.pass.price).toContain('{{price}}');
+      expect(dict.pass.auto).toContain('{{store}}');
+      expect(dict.pass.links).toContain('<terms>');
+      expect(dict.pass.links).toContain('<privacy>');
+    }
   });
 });

@@ -7,7 +7,7 @@ import { coinApi } from '@/api/endpoints';
 import { Button } from '@/components/ui';
 import { notify } from '@/lib/dialog';
 import { storeOpen } from '@/lib/coins';
-import { buyCoins, recoverPurchases, storePrices } from '@/lib/coinStore';
+import { buyCoins, recoverPurchases, rememberSubscriptions, storePrices } from '@/lib/coinStore';
 import { colors, plate, space, fonts } from '@/theme';
 import { useTranslation } from 'react-i18next';
 
@@ -29,6 +29,7 @@ export function ChargePacks() {
   const open = storeOpen(packs.data, Platform.OS);
   const ids = (packs.data?.packs ?? []).map((p) => p.productId);
   const idsKey = ids.join(',');
+  const subsKey = (packs.data?.subscriptions ?? []).map((p) => p.productId).join(',');
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -40,11 +41,13 @@ export function ChargePacks() {
   useEffect(() => {
     if (!open) return;
     let alive = true;
+    // 코인 패스 결제가 먼저 도착해도 충전으로 잘못 보내지 않게 (lib/coinStore.ts)
+    if (subsKey) rememberSubscriptions(subsKey.split(','));
     const list = idsKey.split(',');
     void storePrices(list).then((p) => { if (alive) setPrices(p); });
     void recoverPurchases(list).then(() => { if (alive) void queryClient.invalidateQueries({ queryKey: ['wallet'] }); });
     return () => { alive = false; };
-  }, [open, idsKey, queryClient]);
+  }, [open, idsKey, subsKey, queryClient]);
 
   if (!open || !packs.data) return null;
 

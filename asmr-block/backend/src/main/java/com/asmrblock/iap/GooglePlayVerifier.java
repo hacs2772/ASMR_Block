@@ -28,7 +28,8 @@ import java.util.Map;
  * 구글 플레이 결제 확인 (Google Play Developer API, purchases.products.get).
  * 서비스 계정 키(JSON)로 JWT를 만들어 접근 토큰을 받고 → 결제 토큰으로 주문을 조회 → purchaseState 0(결제 완료)만 인정.
  * 소모(consume)는 앱이 finishTransaction으로 함.
- * 환불 확인(V31): 무효화된 구매 목록(purchases.voidedpurchases.list, 최근 30일) — 서비스 계정에 "재무 데이터 보기" 권한이 있어야 함
+ * 환불 확인(V31): 무효화된 구매 목록(purchases.voidedpurchases.list, 최근 30일, 구독 갱신 주문도) — 서비스 계정에 "재무 데이터 보기" 권한이 있어야 함.
+ * 코인 패스 구독(V32): purchases.subscriptionsv2.get으로 지금 상태·이번 기간 주문번호를 읽고, 서버가 "받았어요"(acknowledge)도 알림
  */
 @Slf4j
 @Component
@@ -85,11 +86,81 @@ class GooglePlayVerifier {
         return new StoreReceipt(externalId, productId, test);
     }
 
-    /** 최근 30일 동안 무효화된(환불·차지백·취소된) 일회성 구매 전부 */
+    /**
+     * 코인 패스 구독 상태 (V32). 없는 토큰·오래돼서 사라진 토큰이면 null, 다른 상품의 토큰이면 400, 스토어에 못 닿으면 502.
+     * 상태 이름: https://developer.android.com/google/play/billing/subscriptions 의 SUBSCRIPTION_STATE_*
+     */
+    StoreSubscription subscription(String productId, String purchaseToken) {
+        if (purchaseToken == null || purchaseToken.isBlank()) {
+            throw ApiException.badRequest("결제 토큰이 비어 있어요.");
+        }
+        String url = trimSlash(config.apiBaseUrl()) + "/androidpublisher/v3/applications/" + enc(config.packageName())
+                + "/purchases/subscriptionsv2/tokens/" + enc(purchaseToken);
+        HttpResponse<String> response = send(HttpRequest.newBuilder(URI.create(url))
+                .timeout(TIMEOUT).header("Authorization", "Bearer " + accessToken()).GET().build());
+        if (response.statusCode() == 400 || response.statusCode() == 404 || response.statusCode() == 410) {
+            return null;
+        }
+        if (response.statusCode() != 200) {
+            log.warn("구글 플레이 구독 확인 실패: {} {}", response.statusCode(), abbreviate(response.body()));
+            throw storeDown();
+        }
+        JsonNode sub = jsonMapper.readTree(response.body());
+        JsonNode item = null;
+        for (JsonNode line : sub.path("lineItems")) {
+            if (productId.equals(line.path("productId").asString(""))) {
+                item = line;
+            }
+        }
+        if (item == null) {
+            throw ApiException.badRequest("구독한 상품이 맞지 않아요.");
+        }
+        SubscriptionStatus status = switch (sub.path("subscriptionState").asString("")) {
+            case "SUBSCRIPTION_STATE_ACTIVE" -> SubscriptionStatus.ACTIVE;
+            case "SUBSCRIPTION_STATE_CANCELED" -> SubscriptionStatus.CANCELED;
+            case "SUBSCRIPTION_STATE_IN_GRACE_PERIOD" -> SubscriptionStatus.GRACE;
+            case "SUBSCRIPTION_STATE_ON_HOLD", "SUBSCRIPTION_STATE_PAUSED" -> SubscriptionStatus.ON_HOLD;
+            case "SUBSCRIPTION_STATE_PENDING" -> SubscriptionStatus.PENDING;
+            default -> SubscriptionStatus.EXPIRED;  // EXPIRED · PENDING_PURCHASE_CANCELED · 모르는 상태
+        };
+        Instant expires = null;
+        try {
+            String text = item.path("expiryTime").asString("");
+            expires = text.isBlank() ? null : Instant.parse(text);
+        } catch (Exception e) {
+            log.warn("구글 구독 끝나는 때를 읽지 못했어요: {}", item.path("expiryTime"));
+        }
+        boolean autoRenew = item.path("autoRenewingPlan").path("autoRenewEnabled").asBoolean(false);
+        String linked = sub.path("linkedPurchaseToken").asString("");
+        return new StoreSubscription(purchaseToken, productId, sub.path("latestOrderId").asString(""), status, autoRenew, expires,
+                sub.hasNonNull("testPurchase"), linked.isBlank() ? null : linked,
+                "ACKNOWLEDGEMENT_STATE_PENDING".equals(sub.path("acknowledgementState").asString("")));
+    }
+
+    /**
+     * 구글에 "구독을 받았어요"(acknowledge) 알림. 3일 안에 안 하면 구글이 저절로 환불함.
+     * 앱도 결제를 마무리하면서 알리지만, 앱이 꺼져도 되게 서버가 먼저. 실패해도 멈추지 않음 (다음 확인 때 다시)
+     */
+    void acknowledge(String productId, String purchaseToken) {
+        String url = trimSlash(config.apiBaseUrl()) + "/androidpublisher/v3/applications/" + enc(config.packageName())
+                + "/purchases/subscriptions/" + enc(productId) + "/tokens/" + enc(purchaseToken) + ":acknowledge";
+        try {
+            HttpResponse<String> response = send(HttpRequest.newBuilder(URI.create(url))
+                    .timeout(TIMEOUT).header("Authorization", "Bearer " + accessToken())
+                    .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString("{}")).build());
+            if (response.statusCode() / 100 != 2) {
+                log.warn("구글 구독 받음 알림 실패: {} {}", response.statusCode(), abbreviate(response.body()));
+            }
+        } catch (ApiException e) {
+            log.warn("구글 구독 받음 알림 실패 (다음에 다시): {}", e.getMessage());
+        }
+    }
+
+    /** 최근 30일 동안 무효화된(환불·차지백·취소된) 구매 전부 (type=1: 일회성 상품 + 구독 갱신 주문) */
     List<Voided> voidedPurchases() {
         List<Voided> all = new ArrayList<>();
         String base = trimSlash(config.apiBaseUrl()) + "/androidpublisher/v3/applications/" + enc(config.packageName())
-                + "/purchases/voidedpurchases?maxResults=1000";
+                + "/purchases/voidedpurchases?maxResults=1000&type=1";
         String pageToken = "";
         for (int page = 0; page < MAX_VOIDED_PAGES; page++) {
             String url = pageToken.isBlank() ? base : base + "&token=" + enc(pageToken);

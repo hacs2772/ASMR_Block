@@ -458,7 +458,7 @@
   },
   "profile": {
     "leaveTitle": "회원 탈퇴",
-    "leaveConfirm": "정말 탈퇴할까요? 내 조합이 모두 삭제되고 되돌릴 수 없어요.",
+    "leaveConfirm": "정말 탈퇴할까요? 내 조합이 모두 삭제되고 되돌릴 수 없어요. 코인 패스를 구독 중이면 스토어(구글 플레이·App Store)에서 먼저 해지해 주세요.",
     "leaveOk": "탈퇴",
     "left": "탈퇴 처리되었어요.",
     "leaveFailed": "탈퇴하지 못했어요",
@@ -494,7 +494,8 @@
       "friendSomeone": "친구가 초대로 들어와서 코인 {{coins}}개를 받았어요",
       "NEW_BLOCK": "@{{actor}}님이 새 블록을 올렸어요: ‘{{title}}’",
       "newBlockSomeone": "팔로우한 크리에이터가 새 블록을 올렸어요: ‘{{title}}’",
-      "COIN_REFUNDED": "스토어에서 환불된 결제라 코인 {{coins}}개가 빠졌어요"
+      "COIN_REFUNDED": "스토어에서 환불된 결제라 코인 {{coins}}개가 빠졌어요",
+      "COIN_PASS": "코인 패스가 갱신돼서 코인 {{coins}}개가 들어왔어요"
     },
     "changeFailed": "바꾸지 못했어요",
     "offAll": "알림을 꺼 두었어요",
@@ -825,7 +826,8 @@
       "REFUND": "환불",
       "WELCOME": "환영 코인",
       "INVITE": "친구 초대",
-      "DEBT": "갚은 코인"
+      "DEBT": "갚은 코인",
+      "SUBSCRIPTION": "코인 패스"
     },
     "txBlock": "블록 구매 · {{title}}",
     "buy": "{{count}}코인으로 사기",
@@ -1182,5 +1184,28 @@
     "noteAndroid": "결제는 구글 플레이에서 해요. 충전 코인은 유료 블록을 사는 데 쓰여요.",
     "noteIos": "결제는 App Store에서 해요. 충전 코인은 유료 블록을 사는 데 쓰여요.",
     "open": "코인 내역 화면에서 충전할 수 있어요."
+  },
+  "pass": {
+    "title": "코인 패스",
+    "perMonth": "매달 {{count}}코인이 들어와요",
+    "price": "{{price}} / 한 달",
+    "subscribe": "구독하기",
+    "auto": "한 달마다 자동으로 갱신되고, {{store}}에서 언제든 해지할 수 있어요. 해지해도 이번 달 끝까지 쓸 수 있고, 들어온 코인은 충전 코인과 같아요.",
+    "storeAndroid": "구글 플레이",
+    "storeIos": "App Store",
+    "links": "<terms>이용약관</terms> · <privacy>개인정보 처리방침</privacy>",
+    "activeTitle": "코인 패스 구독 중",
+    "renews": "{{date}}에 갱신되면 {{count}}코인이 또 들어와요.",
+    "canceled": "해지했어요. {{date}}까지 쓸 수 있어요.",
+    "problem": "결제에 문제가 있어요. 스토어에서 결제 수단을 확인해 주세요.",
+    "pending": "결제를 기다리고 있어요. 결제가 끝나면 코인이 들어와요.",
+    "manage": "구독 관리",
+    "otherStore": "다른 스토어에서 구독했어요. 그 스토어에서 관리해 주세요.",
+    "doneTitle": "코인 패스를 시작했어요",
+    "done": "{{count}}코인이 들어왔어요. 갱신될 때마다 또 들어와요.",
+    "already": "이미 확인된 구독이에요. 내 코인을 확인해 보세요.",
+    "pendingTitle": "결제를 기다리고 있어요",
+    "failed": "구독하지 못했어요",
+    "failedBody": "결제가 됐다면 내 코인을 다시 열 때 확인돼요."
   }
 }

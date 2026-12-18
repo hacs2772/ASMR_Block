@@ -163,6 +163,13 @@ app:
         coins: 330
       - product-id: coins_1000
         coins: 1150
+    # 코인 패스(V32): 스토어 콘솔에 만든 "자동 갱신 구독"(한 달) id → 기간마다 들어갈 충전 코인 (가격은 스토어에서, docs/iap_guide.md)
+    subscriptions:
+      - product-id: coin_pass_monthly
+        coins: 400
+    # 갱신될 때가 된 구독을 스토어에 이만큼마다 다시 물어봄 (애플은 서버 알림으로도 바로)
+    subscription-check-interval: ${APP_IAP_SUBSCRIPTION_CHECK_INTERVAL:PT1H}
+    subscription-check-delay: PT4M
     # 스토어 환불 → 코인 회수 (V31): 구글 환불 목록을 이만큼마다 확인 (애플은 서버 알림으로 바로 옴)
     refund-check-interval: ${APP_IAP_REFUND_CHECK_INTERVAL:PT1H}
     refund-check-delay: PT3M

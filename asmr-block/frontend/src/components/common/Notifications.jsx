@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { IoChatbubbleEllipses, IoCheckmarkCircle, IoClose, IoCube, IoGift, IoLayers, IoNotifications, IoNotificationsOffOutline, IoPersonAdd, IoReturnDownBack } from 'react-icons/io5';
+import { IoChatbubbleEllipses, IoCheckmarkCircle, IoClose, IoCube, IoGift, IoLayers, IoNotifications, IoNotificationsOffOutline, IoPersonAdd, IoReturnDownBack, IoTicket } from 'react-icons/io5';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../locales';
@@ -22,6 +22,7 @@ const ICON = {
   COIN_INVITED: { icon: IoGift, cls: 'text-success' },
   COIN_INVITE_FRIEND: { icon: IoGift, cls: 'text-success' },
   COIN_REFUNDED: { icon: IoReturnDownBack, cls: 'text-warn' },
+  COIN_PASS: { icon: IoTicket, cls: 'text-success' },
 };
 
 /** 알림 설정 칸 (끄면 아예 만들지 않음). 받은 코인 알림은 끌 수 없음 */
@@ -54,6 +55,8 @@ export function notificationText(n) {
       return n.actor ? t('notif.msg.COIN_INVITE_FRIEND', { ...values, coins: n.title }) : t('notif.msg.friendSomeone', { coins: n.title });
     case 'COIN_REFUNDED':
       return t('notif.msg.COIN_REFUNDED', { coins: n.title });
+    case 'COIN_PASS':
+      return t('notif.msg.COIN_PASS', { coins: n.title });
     default:
       return n.message;
   }

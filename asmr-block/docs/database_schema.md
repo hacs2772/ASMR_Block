@@ -164,7 +164,7 @@ audio_render                           완성본 (구성 해시로 재사용, �
 | 테이블·컬럼 | 설명 |
 |------|------|
 | `users.coin_paid` / `coin_bonus` | 충전 코인(돈 낸 것) / 받은 코인(관리자 지급·이벤트, 먼저 씀). 둘 다 0 이상 (CHECK) |
-| `coin_transaction` | 코인 내역: `type`(GRANT·PURCHASE·CHARGE·REFUND·WELCOME·INVITE·DEBT), `paid_amount`·`bonus_amount`(+ 늘어남 / - 줄어듦), `debt_amount`(V31), `balance_after`, `block_id`·`purchase_id`, `note`(관리자 이유), `external_id`(스토어 영수증 번호, UNIQUE → 같은 결제를 두 번 안 넣음) |
+| `coin_transaction` | 코인 내역: `type`(GRANT·PURCHASE·CHARGE·REFUND·WELCOME·INVITE·DEBT·SUBSCRIPTION), `paid_amount`·`bonus_amount`(+ 늘어남 / - 줄어듦), `debt_amount`(V31), `balance_after`, `block_id`·`purchase_id`, `note`(관리자 이유), `external_id`(스토어 영수증 번호, UNIQUE → 같은 결제를 두 번 안 넣음) |
 | `block_purchase` | 블록 구매: `buyer_id`·`block_id`·`creator_id`, `price` = `bonus_coins` + `paid_coins`, `creator_share` = 충전 코인 × 비율(내림), `settlement_id`(정산했으면). (buyer_id, block_id) UNIQUE |
 | `creator_settlement` | 관리자가 "정산 완료로 표시"한 기록: `creator_id`, `coins`, `krw`, `note` |
 
@@ -279,6 +279,16 @@ audio_render                           완성본 (구성 해시로 재사용, �
 | `block_purchase.refunded_coins` | 이 구매에 쓴 충전 코인 중 환불된 결제의 것 (0 ~ `paid_coins` CHECK). 그만큼 `creator_share`를 줄임 (정산 안 한 구매만) |
 
 - 알림 종류에 `COIN_REFUNDED`
+
+## 코인 패스 구독 (V32)
+
+| 테이블·컬럼 | 설명 |
+|------|------|
+| `coin_subscription` | 스토어 자동 갱신 구독 하나에 한 줄: `user_id`(탈퇴하면 지움), `platform`(android·ios), `product_id`, `store_ref`(구글 결제 토큰 · 애플 처음 거래번호, `(platform, md5(store_ref))` UNIQUE), `status`(ACTIVE·CANCELED·GRACE·ON_HOLD·PENDING·EXPIRED·REVOKED CHECK), `auto_renew`, `expires_at`(이번 달이 끝나는 때, UTC), `test`(테스트 결제), `checked_at`(스토어에 마지막으로 물어본 때) |
+| `idx_coin_subscription_due` | 끝나지 않은 구독의 `expires_at` (부분 색인) → 한 시간마다 갱신될 때가 된 것만 빨리 찾음 |
+
+- 달마다 코인은 `coin_transaction` `type = SUBSCRIPTION`(충전 코인), `external_id` = 그 달의 주문 `google:주문번호`·`apple:거래번호` → 같은 달 한 번, 환불은 V31 그대로
+- 알림 종류에 `COIN_PASS`
 
 ## 찾아보기 색인 (V19)
 

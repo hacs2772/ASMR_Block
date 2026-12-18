@@ -29,9 +29,34 @@
 가격은 스토어 콘솔에서 정해요 (스토어 수수료 15~30%를 생각해서). 앱은 스토어가 알려 주는 가격을 그대로 보여 줘요.
 상품을 바꾸려면 yml을 고치고 같은 id로 스토어에 만들어 주세요.
 
+## 코인 패스 (구독)
+
+한 달 구독이에요. **결제가 된 달마다 충전 코인 400개**가 들어가요 (`app.iap.subscriptions`). 충전과 똑같이 닫혀 있다가 `IAP_ENABLED=true`면 같이 열려요.
+
+| 상품 id (스토어에 똑같이 만들기) | 달마다 들어가는 코인 | 스토어 가격 예시 |
+|---|---|---|
+| `coin_pass_monthly` | 400 | 한 달 3,900원 (330코인 3,500원보다 조금 더 이득) |
+
+1. 앱 "내 코인" 화면 내 코인 바로 아래 **코인 패스** 카드: 가격·한 달마다 400코인·자동 갱신·스토어에서 해지·약관 링크 + "구독하기" (스토어 심사가 요구하는 글이 다 들어 있어요)
+2. 구독하면 앱이 영수증을 서버로 → **서버가 구글·애플에 직접 물어** 이 앱의 그 구독이고 결제됐을 때만 400코인 (구글은 서버가 "받았어요"도 알려서 3일 뒤 저절로 환불되지 않게 함)
+3. **갱신**: 서버가 한 시간마다 끝날 때가 된 구독을 스토어에 다시 물어봐요. 새 달이 결제됐으면 400코인 + 알림 "코인 패스가 갱신돼서 코인 400개가 들어왔어요". 애플은 서버 알림(위 "App Store 서버 알림")이 오면 바로 확인해요
+4. 구독 중이면 카드에 "○월 ○일에 갱신되면 400코인이 또 들어와요" + **구독 관리**(스토어 구독 화면으로, 해지·결제 수단). 해지하면 "○월 ○일까지 쓸 수 있어요", 결제 문제면 안내
+
+- 같은 달은 한 번만 들어가요. 다른 계정이 같은 구독을 쓰려 하면 막아요
+- 코인 패스 코인은 **충전 코인**이라 그 코인으로 산 블록은 크리에이터 정산 대상이에요 (코인 내역 "코인 패스 +400 · Google Play · Coin Pass")
+- **환불**: 환불된 달의 코인은 충전 환불과 똑같이 빠져요 (아래 "환불되면", 구글 환불 목록에 갱신 주문도 나와요)
+- 탈퇴하면 구독 기록을 지워요. **스토어 구독은 저절로 해지되지 않아서** 탈퇴 확인 창·계정 삭제 안내에 "먼저 스토어에서 해지"를 적어 뒀어요
+- 서버가 한 달 넘게 꺼져 있으면 그 사이 지나간 달은 못 줘요 (스토어가 가장 최근 달만 알려 줘요). 그럴 땐 관리자 페이지 코인 탭에서 직접 주기
+- 관리자 통계에 "코인 패스 지금 구독 N명" (테스트 결제 빼고)
+
+**스토어에 만들기** (충전 상품과 같은 때에):
+- 구글: 플레이 콘솔 → 수익 창출 → **정기 결제** → 상품 id `coin_pass_monthly` → **기본 요금제** 하나(자동 갱신, 1개월) 만들고 활성화. 무료 체험·할인 제안은 만들지 않기 (서버는 결제된 달에만 코인을 줘요)
+- 애플: App Store Connect → 앱 → **구독** → 구독 그룹 "코인 패스" → 상품 id `coin_pass_monthly`, 기간 1개월. 심사용 스크린샷·설명 필요
+- 가격이나 코인 수를 바꾸려면: 가격은 스토어에서, 코인 수는 yml `app.iap.subscriptions`에서
+
 ## 켜는 순서 (돈 관련이라 직접 해 주세요)
 
-**먼저 할 것**: 사업자 등록 · 판매자(결제) 계정 · 개인정보 처리방침과 이용약관의 "코인·유료 블록" 고치기 (지금은 "아직 결제 기능은 없어요"라고 적혀 있어요. "스토어에서 환불받으면 그 결제로 충전한 코인을 빼고, 이미 썼으면 갚을 코인으로 남아 다음 코인으로 먼저 갚아요"도 같이 적기).
+**먼저 할 것**: 사업자 등록 · 판매자(결제) 계정 · 개인정보 처리방침과 이용약관의 "코인·유료 블록" 고치기 (지금은 "아직 결제 기능은 없어요"라고 적혀 있어요. "스토어에서 환불받으면 그 결제로 충전한 코인을 빼고, 이미 썼으면 갚을 코인으로 남아 다음 코인으로 먼저 갚아요"도 같이 적기. 코인 패스 조항은 "코인 패스(열리면)"로 미리 적어 뒀으니 "(열리면)"만 빼면 돼요).
 스토어 심사의 "디지털 상품 구매" 답도 **예**로 바꿔요 (`docs/store/console_answers.md`).
 
 ### 1) 구글 플레이
@@ -64,7 +89,7 @@ IAP_APPLE_KEY_FILE=/run/secrets/asmrblock/apple-iap.p8
 → `start-public.bat` 다시 실행. 키가 있는 스토어에서만 충전 버튼이 보여요 (구글만 넣으면 안드로이드만).
 
 **애플만 하나 더**: App Store Connect → 앱 → **앱 정보 → App Store 서버 알림** → **운영 서버 URL**과 **샌드박스 서버 URL** 둘 다
-`https://asmrblock.com/api/v1/iap/apple/notifications` 넣고 **버전 2** 고르기. 환불 소식을 애플이 여기로 알려 줘요.
+`https://asmrblock.com/api/v1/iap/apple/notifications` 넣고 **버전 2** 고르기. 환불·코인 패스 갱신 소식을 애플이 여기로 알려 줘요.
 
 끄려면 `IAP_ENABLED=false`로 바꾸고 다시 실행하면 돼요. 이미 들어간 코인은 그대로예요.
 
@@ -90,7 +115,6 @@ IAP_APPLE_KEY_FILE=/run/secrets/asmrblock/apple-iap.p8
 
 ## 아직 안 한 것
 
-- 구독
 - 애플이 환불을 되돌린 경우(REFUND_REVERSED)는 저절로 안 돌려줘요. 서버 기록을 보고 관리자 페이지 코인 탭에서 직접 주기
 
 ## 개발자 메모
@@ -98,3 +122,5 @@ IAP_APPLE_KEY_FILE=/run/secrets/asmrblock/apple-iap.p8
 - 서버 `iap` 패키지: `GET /api/v1/coins/packs`(로그인 없이) · `POST /api/v1/me/coins/charge` → `GooglePlayVerifier`(서비스 계정 RS256 JWT → 접근 토큰 → `purchases.products.get`, `purchaseState` 0만) · `AppStoreVerifier`(ES256 JWT → `GET /inApps/v1/transactions/{id}`, 없으면 샌드박스, 번들·상품·환불 확인) → `CoinService.charge`(영수증 번호 `google:주문번호`·`apple:거래번호` UNIQUE). 검사 `IapApiTest`(가짜 구글·애플 서버가 서명까지 진짜로 확인) · `IapClosedApiTest`
 - 환불(V31): `iap/IapRefundService` — 구글 `GooglePlayVerifier.voidedPurchases()`(`purchases.voidedpurchases.list`, 한 쪽 1000개·20쪽까지, `@Scheduled` `app.iap.refund-check-interval` 기본 1시간) · 애플 `POST /api/v1/iap/apple/notifications`(로그인 없이, `REFUND`·`REVOKE`만, 우리가 충전한 거래일 때만 `AppStoreVerifier.revoked()`로 `revocationDate` 확인) · 관리자 `POST /api/v1/admin/iap/refunds/check` → `CoinService.refundCharge`(내역 `REFUND` external_id `refund:충전 내역 id`로 한 번만, `users.coin_debt` 갚을 코인 · `block_purchase.refunded_coins`·`creator_share` 줄임, 들어오는 코인은 `repayDebt` → 내역 `DEBT`) + 알림 `COIN_REFUNDED`. 검사 `IapRefundApiTest`
 - 앱: `lib/coinStore.ts`(expo-iap를 충전이 열렸을 때만 불러옴, 서버가 충전한 뒤에만 `finishTransaction(isConsumable)`, "내 코인"을 열 때 `getAvailablePurchases`로 못 끝낸 결제를 다시 보냄) · `components/coin/ChargePacks.tsx` · 계산 `lib/coins.ts`(`storeOpen`·`chargeBody`, jest)
+- 코인 패스(V32): `iap/SubscriptionService` — `POST /api/v1/me/coins/subscribe`(모양은 충전과 같음) · `GET /api/v1/me/subscription` → 구글 `GooglePlayVerifier.subscription()`(`purchases.subscriptionsv2.get`, `latestOrderId` = 이번 달 주문, 받음 알림 `acknowledge`) · 애플 `AppStoreVerifier.subscription()`(거래 → 처음 거래번호 → `GET /inApps/v1/subscriptions/{id}`의 `lastTransactions`) → `coin_subscription`(구독마다 한 줄, `store_ref` = 구글 결제 토큰·애플 처음 거래번호, md5 색인) → `CoinService.addSubscriptionCoins`(내역 `SUBSCRIPTION`, external_id `google:주문번호`·`apple:거래번호`라 V31 환불이 그대로 찾음). 갱신은 `@Scheduled` `app.iap.subscription-check-interval`(기본 1시간)이 끝날 때가 됐거나 하루 넘게 안 물어본 줄만 다시 묻고, 애플 서버 알림(DID_RENEW 등)은 우리가 아는 구독일 때만 애플에 다시 물어봄. 구글 `linkedPurchaseToken`(다시 구독)은 같은 사람의 예전 줄로. 알림 `COIN_PASS`. 검사 `SubscriptionApiTest`(가짜 서버 `FakeStoreServer`의 구독 응답)
+- 앱 코인 패스: `components/coin/CoinPass.tsx`(`coin-pass`·`pass-subscribe`·`pass-manage`) · `lib/coinStore.ts` `subscribeCoinPass`(구글은 offer 토큰 필요, `fetchProducts type:'subs'`) · `manageSubscriptions`(`deepLinkToSubscriptions`) · 서버 확인 뒤 `finishTransaction(isConsumable:false)` · 계산 `lib/coins.ts`(`passOpen`·`passView`·`pickOfferToken`·`passDate`, jest)

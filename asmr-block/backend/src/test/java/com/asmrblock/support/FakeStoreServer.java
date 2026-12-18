@@ -29,7 +29,10 @@ import java.util.concurrent.atomic.AtomicInteger;
  *   <li>POST /google/token: 서비스 계정 JWT(RS256) 서명을 진짜로 확인하고 접근 토큰을 줌</li>
  *   <li>GET /google/androidpublisher/v3/applications/{pkg}/purchases/products/{id}/tokens/{token}: googlePurchases에 넣은 결제</li>
  *   <li>GET /google/androidpublisher/v3/applications/{pkg}/purchases/voidedpurchases: googleVoided에 넣은 무효화된 구매 (한 쪽 2개씩 넘겨 쪽 넘기기도 검사)</li>
+ *   <li>GET /google/…/purchases/subscriptionsv2/tokens/{token}: googleSubscriptions에 넣은 코인 패스 구독 (V32)</li>
+ *   <li>POST /google/…/purchases/subscriptions/{id}/tokens/{token}:acknowledge: googleAcks에 토큰을 적음</li>
  *   <li>GET /apple/inApps/v1/transactions/{id} · /apple-sandbox/…: ES256 토큰 서명·aud·bid를 확인하고 appleTransactions에 넣은 거래</li>
+ *   <li>GET /apple/inApps/v1/subscriptions/{처음 거래번호} · /apple-sandbox/…: appleSubscriptions에 넣은 구독 상태 (appleSubscription으로 만듦)</li>
  * </ul>
  * 키는 만들 때 새로 만들어 임시 파일로 (googleKeyFile · appleKeyFile)
  */
@@ -55,6 +58,13 @@ public final class FakeStoreServer implements AutoCloseable {
     public final AtomicInteger appleLookups = new AtomicInteger();
     /** true면 구글 무효화 목록이 500 */
     public volatile boolean googleVoidedDown;
+    /** 구독 결제 토큰 → 구글 subscriptionsv2 JSON ("BOOM"이면 500) */
+    public final Map<String, String> googleSubscriptions = new ConcurrentHashMap<>();
+    /** 구글에 "받았어요"(acknowledge)를 보낸 구독 결제 토큰 */
+    public final List<String> googleAcks = new CopyOnWriteArrayList<>();
+    /** 처음 거래번호 → 애플 구독 상태 응답 JSON (appleSubscription), sandbox면 샌드박스에만 */
+    public final Map<String, String> appleSubscriptions = new ConcurrentHashMap<>();
+    public final Map<String, String> appleSandboxSubscriptions = new ConcurrentHashMap<>();
 
     public FakeStoreServer() throws Exception {
         KeyPairGenerator rsa = KeyPairGenerator.getInstance("RSA");
@@ -120,6 +130,24 @@ public final class FakeStoreServer implements AutoCloseable {
                 + url.encodeToString(json.getBytes(StandardCharsets.UTF_8)) + ".c2ln";
     }
 
+    /**
+     * 애플 GET /inApps/v1/subscriptions/{id} 응답 모양. status: 1 갱신 중 · 2 끝남 · 3 결제 재시도 · 4 유예 · 5 취소,
+     * transaction = 가장 최근 거래 JSON, autoRenew = 다음 달 갱신 켜짐
+     */
+    public static String appleSubscription(String originalTransactionId, int status, String transaction, boolean autoRenew) {
+        String renewal = "{\"originalTransactionId\":\"%s\",\"autoRenewStatus\":%d}".formatted(originalTransactionId, autoRenew ? 1 : 0);
+        return ("{\"environment\":\"Production\",\"bundleId\":\"%s\",\"data\":[{\"subscriptionGroupIdentifier\":\"2100\",\"lastTransactions\":["
+                + "{\"originalTransactionId\":\"%s\",\"status\":%d,\"signedTransactionInfo\":\"%s\",\"signedRenewalInfo\":\"%s\"}]}]}")
+                .formatted(PACKAGE, originalTransactionId, status, signed(transaction), signed(renewal));
+    }
+
+    private boolean appleAuthorized(String auth) {
+        String jwt = auth == null ? "" : auth.replace("Bearer ", "");
+        String claims = claims(jwt);
+        return verify(jwt, apple.getPublic(), "SHA256withECDSAinP1363Format")
+                && claims.contains("\"aud\":\"appstoreconnect-v1\"") && claims.contains("\"bid\":\"" + PACKAGE + "\"");
+    }
+
     private void handle(HttpExchange ex) throws IOException {
         try (ex) {
             String path = ex.getRequestURI().getRawPath();
@@ -154,6 +182,50 @@ public final class FakeStoreServer implements AutoCloseable {
                 reply(ex, 200, "{\"voidedPurchases\":[" + items + "]" + next + "}");
                 return;
             }
+            String subsPrefix = "/google/androidpublisher/v3/applications/" + PACKAGE + "/purchases/subscriptionsv2/tokens/";
+            if (path.startsWith(subsPrefix) && "GET".equals(ex.getRequestMethod())) {
+                if (!("Bearer " + ACCESS_TOKEN).equals(auth)) {
+                    reply(ex, 401, "{}");
+                    return;
+                }
+                String token = URLDecoder.decode(path.substring(subsPrefix.length()), StandardCharsets.UTF_8);
+                String sub = googleSubscriptions.get(token);
+                if (sub == null) {
+                    reply(ex, 404, "{\"error\":{\"code\":404}}");
+                } else if (sub.equals("BOOM")) {
+                    reply(ex, 500, "{}");
+                } else {
+                    reply(ex, 200, sub);
+                }
+                return;
+            }
+            String ackPrefix = "/google/androidpublisher/v3/applications/" + PACKAGE + "/purchases/subscriptions/";
+            if (path.startsWith(ackPrefix) && path.endsWith(":acknowledge") && "POST".equals(ex.getRequestMethod())) {
+                if (!("Bearer " + ACCESS_TOKEN).equals(auth)) {
+                    reply(ex, 401, "{}");
+                    return;
+                }
+                String rest = path.substring(ackPrefix.length(), path.length() - ":acknowledge".length());
+                googleAcks.add(URLDecoder.decode(rest.substring(rest.lastIndexOf('/') + 1), StandardCharsets.UTF_8));
+                reply(ex, 200, "{}");
+                return;
+            }
+            boolean sandboxSubs = path.startsWith("/apple-sandbox/inApps/v1/subscriptions/");
+            if (sandboxSubs || path.startsWith("/apple/inApps/v1/subscriptions/")) {
+                if (!appleAuthorized(auth)) {
+                    reply(ex, 401, "{}");
+                    return;
+                }
+                appleLookups.incrementAndGet();
+                String id = path.substring(path.lastIndexOf('/') + 1);
+                String body = (sandboxSubs ? appleSandboxSubscriptions : appleSubscriptions).get(id);
+                if (body == null) {
+                    reply(ex, 404, "{\"errorCode\":4040005}");
+                } else {
+                    reply(ex, 200, body);
+                }
+                return;
+            }
             String prefix = "/google/androidpublisher/v3/applications/" + PACKAGE + "/purchases/products/";
             if (path.startsWith(prefix)) {
                 if (!("Bearer " + ACCESS_TOKEN).equals(auth)) {
@@ -174,10 +246,7 @@ public final class FakeStoreServer implements AutoCloseable {
             }
             boolean sandbox = path.startsWith("/apple-sandbox/inApps/v1/transactions/");
             if (sandbox || path.startsWith("/apple/inApps/v1/transactions/")) {
-                String jwt = auth == null ? "" : auth.replace("Bearer ", "");
-                String claims = claims(jwt);
-                if (!verify(jwt, apple.getPublic(), "SHA256withECDSAinP1363Format")
-                        || !claims.contains("\"aud\":\"appstoreconnect-v1\"") || !claims.contains("\"bid\":\"" + PACKAGE + "\"")) {
+                if (!appleAuthorized(auth)) {
                     reply(ex, 401, "{}");
                     return;
                 }

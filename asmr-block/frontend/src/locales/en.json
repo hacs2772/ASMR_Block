@@ -253,7 +253,8 @@
       "friendSomeone": "A friend joined with your invite. You got {{coins}} coins",
       "NEW_BLOCK": "@{{actor}} posted a new block: ‘{{title}}’",
       "newBlockSomeone": "A creator you follow posted a new block: ‘{{title}}’",
-      "COIN_REFUNDED": "{{coins}} coins were removed because the store refunded the purchase"
+      "COIN_REFUNDED": "{{coins}} coins were removed because the store refunded the purchase",
+      "COIN_PASS": "Your Coin Pass renewed. You got {{coins}} coins"
     },
     "request": "Sound requests",
     "requestHint": "When a sound you asked for or backed is posted",
@@ -726,7 +727,7 @@
   "profile": {
     "saved": "Saved",
     "saveFailed": "Couldn't save",
-    "confirmLeave": "Delete your account? All your combos will be deleted and this can't be undone.",
+    "confirmLeave": "Delete your account? All your combos will be deleted and this can't be undone. If you have a Coin Pass, cancel it in Google Play or the App Store first.",
     "left": "Your account has been deleted.",
     "myCombos": "My combos",
     "uploads": "My uploads",
@@ -849,7 +850,8 @@
       "REFUND": "Refund",
       "WELCOME": "Welcome coins",
       "INVITE": "Friend invite",
-      "DEBT": "Repaid"
+      "DEBT": "Repaid",
+      "SUBSCRIPTION": "Coin Pass"
     },
     "txBlock": "Bought · {{title}}",
     "buy_one": "Buy · {{count}} coin",
@@ -976,6 +978,7 @@
     "stepApp": "App: My account (top right) → \"Delete account\" at the bottom",
     "stepWeb": "Web: log in → My account → \"Delete account\" at the bottom",
     "stepMail": "Can't log in? Email {{email}} from the address you signed up with, titled \"Account deletion request\". We'll delete it within 7 days and reply.",
+    "stepSubscription": "Deleting your account doesn't cancel a Coin Pass subscription in the store. Cancel it first in Google Play or App Store subscriptions.",
     "goProfile": "Delete from My account",
     "goLogin": "Log in to delete",
     "deletedTitle": "Deleted right away",

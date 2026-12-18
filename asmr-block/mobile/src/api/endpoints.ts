@@ -46,6 +46,8 @@ import type {
   CoinPacks,
   ChargeBody,
   ChargeResult,
+  CoinSubscription,
+  SubscribeResult,
 } from './types';
 
 const query = (params: Record<string, string | number | boolean | undefined | null>) => {
@@ -218,6 +220,10 @@ export const coinApi = {
   packs: () => api<CoinPacks>('/coins/packs'),
   /** 스토어 결제를 서버가 확인하고 충전 (같은 결제는 한 번만) */
   charge: (body: ChargeBody) => api<ChargeResult>('/me/coins/charge', { method: 'POST', body }),
+  /** 코인 패스: 스토어 구독을 서버가 확인하고 이번 달 코인 (같은 기간은 한 번만, 모양은 충전과 같음) */
+  subscribe: (body: ChargeBody) => api<SubscribeResult>('/me/coins/subscribe', { method: 'POST', body }),
+  /** 내 코인 패스 (구독 중인지 · 다음 갱신 날짜) */
+  subscription: () => api<CoinSubscription>('/me/subscription'),
 };
 
 /** 앱 광고 (구글 AdMob): 서버가 켰는지·광고 단위 id (로그인 없이) */

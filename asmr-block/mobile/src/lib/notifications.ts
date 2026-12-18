@@ -32,6 +32,9 @@ export function notificationText(n: Pick<NotificationItem, 'type' | 'message' | 
     // 스토어 환불로 코인이 빠짐 (V31): title = 빠진 코인 수
     case 'COIN_REFUNDED':
       return i18n.t('notif.msg.COIN_REFUNDED', { coins: n.title });
+    // 코인 패스(구독)가 갱신돼서 이번 달 코인이 들어옴 (V32): title = 들어온 코인 수
+    case 'COIN_PASS':
+      return i18n.t('notif.msg.COIN_PASS', { coins: n.title });
     default:
       return n.message;
   }

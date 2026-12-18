@@ -135,21 +135,37 @@ public class CoinService {
      */
     @Transactional
     public WalletResponse charge(Long userId, int coins, String externalId, String note) {
+        Wallet wallet = coinMapper.lockWallet(userId).orElseThrow(() -> ApiException.notFound("사용자를 찾을 수 없습니다."));
+        addPaid(userId, wallet, coins, CoinTransactionType.CHARGE, externalId, note);
+        return WalletResponse.of(wallet);
+    }
+
+    /**
+     * 코인 패스(구독) 기간 코인 (V32, iap/SubscriptionService): 충전 코인으로 들어가고 크리에이터 정산 대상.
+     * externalId = 그 기간의 스토어 주문 (같은 기간은 한 번만). 들어갔으면 true, 이미 줬거나 탈퇴한 사람이면 false
+     */
+    @Transactional
+    public boolean addSubscriptionCoins(Long userId, int coins, String externalId, String note) {
+        Wallet wallet = coinMapper.lockWallet(userId).orElse(null);
+        return wallet != null && addPaid(userId, wallet, coins, CoinTransactionType.SUBSCRIPTION, externalId, note);
+    }
+
+    /** 스토어 결제로 충전 코인을 넣음 (wallet은 잠근 것). 같은 영수증이면 안 넣고 false */
+    private boolean addPaid(Long userId, Wallet wallet, int coins, CoinTransactionType type, String externalId, String note) {
         if (coins <= 0) {
             throw new IllegalArgumentException("충전 코인은 1 이상이어야 해요.");
         }
-        Wallet wallet = coinMapper.lockWallet(userId).orElseThrow(() -> ApiException.notFound("사용자를 찾을 수 없습니다."));
         if (externalId != null && coinMapper.existsExternalId(externalId)) {
-            return WalletResponse.of(wallet);
+            return false;
         }
         wallet.setCoinPaid(wallet.getCoinPaid() + coins);
         coinMapper.updateWallet(userId, wallet);
         coinMapper.insertTransaction(CoinTransaction.builder()
-                .userId(userId).type(CoinTransactionType.CHARGE).paidAmount(coins).balanceAfter(wallet.balance())
+                .userId(userId).type(type).paidAmount(coins).balanceAfter(wallet.balance())
                 .externalId(externalId).note(note)
                 .build());
         repayDebt(userId, wallet);
-        return WalletResponse.of(wallet);
+        return true;
     }
 
     /**

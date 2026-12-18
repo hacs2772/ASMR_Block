@@ -87,6 +87,7 @@ export function DeleteAccountPage() {
         <Section n={1} title={t('deleteAccount.howTitle')}>
           {list(['stepApp', 'stepWeb'])}
           <p className="break-words">{t('deleteAccount.stepMail', { email: CONTACT_EMAIL })}</p>
+          <p className="break-words">{t('deleteAccount.stepSubscription')}</p>
           <Link to={isAuthenticated ? '/profile' : '/login'} state={isAuthenticated ? undefined : { from: '/profile' }}
             className="btn-line mt-2 inline-flex" data-testid="delete-account-go">
             {isAuthenticated ? t('deleteAccount.goProfile') : t('deleteAccount.goLogin')}

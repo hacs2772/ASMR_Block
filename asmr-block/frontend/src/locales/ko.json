@@ -247,7 +247,8 @@
       "friendSomeone": "친구가 초대로 들어와서 코인 {{coins}}개를 받았어요",
       "NEW_BLOCK": "@{{actor}}님이 새 블록을 올렸어요: ‘{{title}}’",
       "newBlockSomeone": "팔로우한 크리에이터가 새 블록을 올렸어요: ‘{{title}}’",
-      "COIN_REFUNDED": "스토어에서 환불된 결제라 코인 {{coins}}개가 빠졌어요"
+      "COIN_REFUNDED": "스토어에서 환불된 결제라 코인 {{coins}}개가 빠졌어요",
+      "COIN_PASS": "코인 패스가 갱신돼서 코인 {{coins}}개가 들어왔어요"
     },
     "request": "요청한 소리",
     "requestHint": "내가 요청하거나 '나도'를 누른 소리가 올라왔을 때",
@@ -716,7 +717,7 @@
   "profile": {
     "saved": "저장했어요",
     "saveFailed": "저장하지 못했어요",
-    "confirmLeave": "정말 탈퇴할까요? 내 조합이 모두 삭제되고 되돌릴 수 없어요.",
+    "confirmLeave": "정말 탈퇴할까요? 내 조합이 모두 삭제되고 되돌릴 수 없어요. 코인 패스를 구독 중이면 스토어(구글 플레이·App Store)에서 먼저 해지해 주세요.",
     "left": "탈퇴 처리되었어요.",
     "myCombos": "내 조합",
     "uploads": "올린 블록",
@@ -839,7 +840,8 @@
       "REFUND": "환불",
       "WELCOME": "환영 코인",
       "INVITE": "친구 초대",
-      "DEBT": "갚은 코인"
+      "DEBT": "갚은 코인",
+      "SUBSCRIPTION": "코인 패스"
     },
     "txBlock": "블록 구매 · {{title}}",
     "buy": "{{count}}코인으로 사기",
@@ -952,6 +954,7 @@
     "stepApp": "앱: 오른쪽 위 내 정보 → 맨 아래 \"회원 탈퇴\"",
     "stepWeb": "웹: 로그인 → 내 정보 → 맨 아래 \"회원 탈퇴\"",
     "stepMail": "로그인이 안 되면: 가입한 이메일로 {{email}} 에 \"계정 삭제 요청\"이라고 보내 주세요. 7일 안에 지우고 답장해요.",
+    "stepSubscription": "코인 패스(구독)는 탈퇴해도 스토어에서 저절로 해지되지 않아요. 구글 플레이·App Store의 구독 관리에서 먼저 해지해 주세요.",
     "goProfile": "내 정보에서 지우기",
     "goLogin": "로그인하고 지우기",
     "deletedTitle": "바로 지워지는 것",

@@ -44,11 +44,13 @@ public class IapService {
 
     public PacksResponse packs() {
         if (!enabled()) {
-            return new PacksResponse(false, false, false, List.of());
+            return new PacksResponse(false, false, false, List.of(), List.of());
         }
-        List<PackResponse> packs = config.packs() == null ? List.of()
-                : config.packs().stream().map(p -> new PackResponse(p.productId(), p.coins())).toList();
-        return new PacksResponse(true, google.configured(), apple.configured(), packs);
+        return new PacksResponse(true, google.configured(), apple.configured(), list(config.packs()), list(config.subscriptions()));
+    }
+
+    private static List<PackResponse> list(List<AppProperties.Iap.Pack> packs) {
+        return packs == null ? List.of() : packs.stream().map(p -> new PackResponse(p.productId(), p.coins())).toList();
     }
 
     public ChargeResponse charge(Long userId, ChargeRequest request) {

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 코인 패스 구독 (V32). store_ref는 길 수 있어 md5 색인으로 찾음 -->
+<mapper namespace="com.asmrblock.iap.SubscriptionMapper">
+
+    <select id="findByRef" resultType="com.asmrblock.iap.CoinSubscription">
+        SELECT * FROM coin_subscription
+        WHERE platform = #{platform} AND md5(store_ref) = md5(#{storeRef}) AND store_ref = #{storeRef}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO coin_subscription (user_id, platform, product_id, store_ref, status, auto_renew, expires_at, test, checked_at, created_at, updated_at)
+        VALUES (#{userId}, #{platform}, #{productId}, #{storeRef}, #{status}, #{autoRenew}, #{expiresAt}, #{test}, #{checkedAt}, #{checkedAt}, #{checkedAt})
+    </insert>
+
+    <update id="updateState">
+        UPDATE coin_subscription
+        SET product_id = #{productId}, status = #{status}, auto_renew = #{autoRenew}, expires_at = #{expiresAt}, test = #{test},
+            checked_at = #{checkedAt}, updated_at = #{checkedAt}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStoreRef">
+        UPDATE coin_subscription SET store_ref = #{storeRef} WHERE id = #{id}
+    </update>
+
+    <select id="findCurrentOf" resultType="com.asmrblock.iap.CoinSubscription">
+        SELECT * FROM coin_subscription
+        WHERE user_id = #{userId}
+        ORDER BY CASE WHEN status IN ('ACTIVE', 'CANCELED', 'GRACE') THEN 0 WHEN status IN ('ON_HOLD', 'PENDING') THEN 1 ELSE 2 END,
+                 updated_at DESC, id DESC
+        LIMIT 1
+    </select>
+
+    <select id="findDue" resultType="com.asmrblock.iap.CoinSubscription">
+        SELECT * FROM coin_subscription
+        WHERE status IN ('ACTIVE', 'CANCELED', 'GRACE', 'ON_HOLD', 'PENDING')
+          AND (expires_at IS NULL OR expires_at &lt;= #{dueBefore} OR checked_at &lt;= #{staleBefore})
+        ORDER BY checked_at, id
+        LIMIT #{limit}
+    </select>
+
+    <select id="countCurrent" resultType="long">
+        SELECT COUNT(DISTINCT user_id) FROM coin_subscription WHERE status IN ('ACTIVE', 'CANCELED', 'GRACE') AND test = false
+    </select>
+
+    <delete id="deleteAllOf">
+        DELETE FROM coin_subscription WHERE user_id = #{userId}
+    </delete>
+</mapper>

@@ -100,7 +100,7 @@ export type Block = {
 };
 
 export type NotificationType = 'BLOCK_APPROVED' | 'BLOCK_REJECTED' | 'BLOCK_COLLECTED' | 'COMBO_COLLECTED'
-  | 'REQUEST_ANSWERED' | 'COIN_WELCOME' | 'COIN_INVITED' | 'COIN_INVITE_FRIEND' | 'NEW_BLOCK' | 'COIN_REFUNDED';
+  | 'REQUEST_ANSWERED' | 'COIN_WELCOME' | 'COIN_INVITED' | 'COIN_INVITE_FRIEND' | 'NEW_BLOCK' | 'COIN_REFUNDED' | 'COIN_PASS';
 
 /** 알림 한 줄. target = 누르면 갈 곳 (BLOCK 내 크리에이터 페이지의 그 블록 / UPLOADS 내가 올린 블록 / COMBO 그 조합) */
 export type NotificationItem = {
@@ -233,8 +233,34 @@ export type TonightResult = {
 /** debt = 갚을 코인 (스토어에서 환불된 결제의 코인을 이미 썼을 때, 다음에 들어오는 코인으로 먼저 갚음 · V31) */
 export type Wallet = { balance: number; paid: number; bonus: number; debt: number };
 
-/** 코인 충전 상품 (인앱결제). enabled=false면 충전 버튼을 숨김, android·ios = 그 스토어가 준비됐는지 */
-export type CoinPacks = { enabled: boolean; android: boolean; ios: boolean; packs: { productId: string; coins: number }[] };
+/**
+ * 코인 충전 상품 (인앱결제). enabled=false면 충전 버튼을 숨김, android·ios = 그 스토어가 준비됐는지,
+ * subscriptions = 코인 패스(자동 갱신 구독, V32) 상품 (coins = 한 달마다 들어갈 코인)
+ */
+export type CoinPacks = {
+  enabled: boolean;
+  android: boolean;
+  ios: boolean;
+  packs: { productId: string; coins: number }[];
+  subscriptions?: { productId: string; coins: number }[];
+};
+
+/** 코인 패스 상태 (V32): ACTIVE 갱신 중 · CANCELED 해지함(이번 기간 남음) · GRACE 결제 문제 유예 · ON_HOLD 결제 문제로 멈춤 · PENDING 결제 대기 · EXPIRED 끝남 · REVOKED 환불됨 */
+export type SubscriptionStatus = 'ACTIVE' | 'CANCELED' | 'GRACE' | 'ON_HOLD' | 'PENDING' | 'EXPIRED' | 'REVOKED';
+
+/** 내 코인 패스. active = 지금 쓰는 중, expiresAt = 이번 기간이 끝나는 때(UTC), 구독한 적 없으면 status null */
+export type CoinSubscription = {
+  active: boolean;
+  productId: string | null;
+  platform: 'android' | 'ios' | null;
+  status: SubscriptionStatus | null;
+  expiresAt: string | null;
+  autoRenew: boolean;
+  coins: number;
+};
+
+/** coins = 이번에 들어간 코인 (이번 기간 코인을 이미 받았거나 결제 전이면 0) */
+export type SubscribeResult = { coins: number; duplicate: boolean; subscription: CoinSubscription; wallet: Wallet };
 
 /** 앱 광고 설정 (구글 AdMob, 로그인 없이). enabled=false면 우리 안내만, test = 구글 시험 광고, 배너 id는 진짜 광고일 때만 */
 export type AdsConfig = { enabled: boolean; test: boolean; androidBanner?: string | null; iosBanner?: string | null };
@@ -248,7 +274,7 @@ export type ChargeResult = { coins: number; duplicate: boolean; wallet: Wallet }
 /** 코인 내역 한 줄 (amount: + 늘어남 / - 줄어듦) */
 export type CoinTransaction = {
   id: number;
-  type: 'GRANT' | 'PURCHASE' | 'CHARGE' | 'REFUND' | 'WELCOME' | 'INVITE' | 'DEBT';
+  type: 'GRANT' | 'PURCHASE' | 'CHARGE' | 'REFUND' | 'WELCOME' | 'INVITE' | 'DEBT' | 'SUBSCRIPTION';
   amount: number;
   paidAmount: number;
   bonusAmount: number;

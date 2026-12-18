@@ -584,7 +584,7 @@
 | POST | `/feedback` | 없어도 됨 | 의견 보내기 `{ "message": "2~2000자", "contact": "답장 받을 곳(선택)", "page": "/create", "client": "web|app" }` → 201. 로그인했으면 누가 보냈는지도 남음. **같은 계정·같은 IP는 10분에 5번까지** (넘으면 429) |
 | GET | `/admin/feedback?done=false` | 관리자 | 의견 목록 (`done` 없으면 전부, false 새 의견, true 확인함). `who`(닉네임, 비로그인 null), `beta`(베타 손님인지), `page`, `client` |
 | PATCH | `/admin/feedback/{id}` | 관리자 | 확인함 `{ "done": true }` |
-| GET | `/admin/stats?funnelDays=14` | 관리자 | 숫자 한눈에: `people`(total = 베타 손님 + 가입 회원, newToday·new7d), `activity`(만든 조합·공개 조합·한 번에 담기·재생 24시간/7일/전체), `content`(승인 블록·샘플·사람들이 올린 블록·승인 대기), `newFeedback`, **`openReports`**(처리 안 한 신고 대상 수, V13), `days`(최근 14일 날짜별 가입·새 조합·재생), **`funnel`**(아래) |
+| GET | `/admin/stats?funnelDays=14` | 관리자 | 숫자 한눈에: `people`(total = 베타 손님 + 가입 회원, newToday·new7d), `activity`(만든 조합·공개 조합·한 번에 담기·재생 24시간/7일/전체), `content`(승인 블록·샘플·사람들이 올린 블록·승인 대기), `newFeedback`, **`openReports`**(처리 안 한 신고 대상 수, V13), `days`(최근 14일 날짜별 가입·새 조합·재생), **`funnel`**(아래), `coinPass`(지금 코인 패스를 쓰는 사람 수, 테스트 결제 빼고, V32) |
 
 | POST | `/admin/cleanup` | 관리자 | **오래된 완성본 지금 정리** → `{ "deleted": 3, "freedMb": 120 }`. `app.cleanup.render-keep-days`(기본 30)일 동안 아무도 안 들은 완성본 파일·오래된 실패 기록을 지움 (매일 새벽 4시 40분에도 저절로). 다시 들으면 상태가 `NOT_REQUESTED`라 앱·웹이 저절로 다시 만듦 |
 | GET | `/admin/samples` | 관리자 | 샘플 상태 `{ "blocks": 20, "listedBlocks": 20, "combos": 5, "publicCombos": 5, "realBlocks": 12, "visible": true }` (공개용 샘플 계정의 블록·조합, `realBlocks` = 상점에 보이는 진짜 블록) |
@@ -623,6 +623,7 @@
 - `NEW_BLOCK`(V26): 내가 팔로우한 크리에이터의 블록이 **처음 승인됐을 때**(→ `CREATOR_BLOCK`, `creatorId` 같이, 상점에서 내린 블록은 안 보냄). 설정 `follow`로 끄기, 그 크리에이터를 숨겼거나 같은 블록으로 요청 답변 알림을 이미 받았으면 빼고, 돌려보냈다가 다시 승인해도 한 번만
 - `COIN_WELCOME` 첫 조합 환영 코인 · `COIN_INVITED` 초대받아서 · `COIN_INVITE_FRIEND` 내가 초대한 친구 덕분에 (V24, 끌 수 없음, → `COINS` 내 코인). `title` = 받은 코인 수, `actor` = 상대 닉네임
 - `COIN_REFUNDED`(V31, 끌 수 없음, → `COINS`): 스토어에서 환불된 결제라 코인이 빠짐 `"스토어에서 환불된 결제라 코인 100개가 빠졌어요"`, `title` = 빠진 코인 수
+- `COIN_PASS`(V32, 끌 수 없음, → `COINS`): 코인 패스가 갱신돼서 이번 달 코인이 들어옴 `"코인 패스가 갱신돼서 코인 400개가 들어왔어요"`, `title` = 들어온 코인 수 (처음 구독할 때는 안 보냄, 앱이 바로 알려 줌)
 - 담김 소식은 **읽기 전까지 한 줄로 묶음**: `"@닉네임님 외 2명이 ‘원목 탭핑’ 블록을 담았어요"`
 - `at` = 마지막으로 바뀐 때, UTC(`…Z`). 90일 지난 알림은 매일 새벽 지움
 
@@ -693,7 +694,7 @@ V16. 유료 블록(`price` > 0)은 **코인**으로 사요. 코인은 두 가지
 | 코인 | 어떻게 생기나 | 쓸 때 | 크리에이터 정산 |
 |------|------|------|------|
 | **받은 코인** `bonus` | 관리자가 줌(베타 테스터·이벤트) | **먼저** 씀 | 안 됨 (진짜 돈이 아니라서) |
-| **충전 코인** `paid` | 스토어 결제(인앱결제, 앱 출시 때 열림) | 받은 코인 다음 | 팔린 코인 × `app.coins.creator-share-percent`(기본 70%, 내림) |
+| **충전 코인** `paid` | 스토어 결제(인앱결제·코인 패스, 앱 출시 때 열림) | 받은 코인 다음 | 팔린 코인 × `app.coins.creator-share-percent`(기본 70%, 내림) |
 
 | Method | URL | 인증 | 설명 |
 |------|------|------|------|
@@ -713,7 +714,7 @@ V16. 유료 블록(`price` > 0)은 **코인**으로 사요. 코인은 두 가지
 { "id": 9, "type": "PURCHASE", "amount": -30, "paidAmount": -10, "bonusAmount": -20, "debtAmount": 0, "balanceAfter": 40,
   "blockId": 31, "blockTitle": "빗소리", "note": null, "at": "2026-11-16T14:39:35Z" }
 ```
-- `type`: `GRANT` 관리자가 줌(`amount` < 0이면 회수) · `PURCHASE` 블록 구매 · `CHARGE` 충전 · `REFUND` 스토어 환불로 뺌(V31, `note` = `Google Play · refund`·`App Store · refund`, 모자라서 갚을 코인이 생기면 `debtAmount` > 0) · `DEBT` 갚을 코인을 갚음(V31, `amount` < 0, `debtAmount` < 0) · `WELCOME` 첫 조합 환영 코인 · `INVITE` 친구 초대 코인 (V24, 둘 다 받은 코인). `note` = 관리자가 적은 이유 (초대면 `@상대 닉네임`)
+- `type`: `GRANT` 관리자가 줌(`amount` < 0이면 회수) · `PURCHASE` 블록 구매 · `CHARGE` 충전 · `REFUND` 스토어 환불로 뺌(V31, `note` = `Google Play · refund`·`App Store · refund`, 모자라서 갚을 코인이 생기면 `debtAmount` > 0) · `DEBT` 갚을 코인을 갚음(V31, `amount` < 0, `debtAmount` < 0) · `WELCOME` 첫 조합 환영 코인 · `INVITE` 친구 초대 코인 (V24, 둘 다 받은 코인) · `SUBSCRIPTION` 코인 패스 달마다 코인(V32, 충전 코인, `note` = `Google Play · Coin Pass`·`App Store · Coin Pass`). `note` = 관리자가 적은 이유 (초대면 `@상대 닉네임`)
 - `amount` = `paidAmount + bonusAmount` (지금 코인이 바뀐 만큼), `debtAmount` = 갚을 코인이 바뀐 만큼
 
 **내 판매 수익** `GET /me/earnings`
@@ -728,13 +729,27 @@ V16. 유료 블록(`price` > 0)은 **코인**으로 사요. 코인은 두 가지
 
 | Method | URL | 인증 | 설명 |
 |------|------|------|------|
-| GET | `/coins/packs` | - | 충전 상품 `{ "enabled": true, "android": true, "ios": false, "packs": [{ "productId": "coins_100", "coins": 100 }] }` (닫혀 있으면 `enabled: false`·빈 목록 → 앱은 충전 버튼을 숨김, `android`·`ios` = 그 스토어 확인 키가 들어 있는지) |
+| GET | `/coins/packs` | - | 충전 상품 `{ "enabled": true, "android": true, "ios": false, "packs": [{ "productId": "coins_100", "coins": 100 }], "subscriptions": [{ "productId": "coin_pass_monthly", "coins": 400 }] }` (닫혀 있으면 `enabled: false`·빈 목록 → 앱은 충전·구독 버튼을 숨김, `android`·`ios` = 그 스토어 확인 키가 들어 있는지, `subscriptions` = 코인 패스 상품과 달마다 코인) |
 | POST | `/me/coins/charge` | 필요 | 스토어 결제를 서버가 확인하고 충전 `{ "platform": "android", "productId": "coins_100", "purchaseToken": "…" }` (아이폰은 `"transactionId": "2000000…"`) → `{ "coins": 100, "duplicate": false, "wallet": {...} }` |
 
 - 안드로이드: 서비스 계정 키로 Google Play Developer API `purchases.products.get` → `purchaseState` 0(결제 완료)만, 영수증 번호 = `google:주문번호`. 아이폰: 앱 내 구입 키(.p8)로 App Store Server API `GET /inApps/v1/transactions/{id}` (없으면 샌드박스) → 번들 id·상품 id가 맞고 환불 안 된 것만, 영수증 번호 = `apple:거래번호`
 - 같은 결제를 다시 보내면 코인은 그대로 `duplicate: true` `"이미 충전된 결제예요."`(응답을 못 받은 앱이 다시 보낼 때), **다른 계정이 이미 쓴 결제면 409**. 대기·취소·환불·다른 앱·다른 상품·없는 결제는 400, 스토어에 닿지 못하면 **502** `STORE_UNAVAILABLE`, 닫혀 있으면 403
 - 앱은 서버가 충전한 뒤에만 결제를 마무리(소모)함. 마무리 안 된 결제는 "내 코인"을 열 때 다시 보내고, 끝내 안 되면 스토어가 저절로 환불
 - 내역 `CHARGE`의 `note` = `Google Play`·`App Store` (테스트 결제면 ` · test`). 상품·코인 수는 설정 `app.iap.packs` (코인 = 충전 코인, 크리에이터 정산 대상)
+
+**코인 패스 (자동 갱신 구독 → 결제된 달마다 충전 코인, V32, 충전과 같이 열림)**
+
+| Method | URL | 인증 | 설명 |
+|------|------|------|------|
+| POST | `/me/coins/subscribe` | 필요 | 스토어 구독을 서버가 확인하고 이번 달 코인. 요청은 충전과 같은 모양 `{ "platform": "android", "productId": "coin_pass_monthly", "purchaseToken": "…" }` (아이폰은 `"transactionId"`, 처음 거래든 갱신 거래든) → `{ "coins": 400, "duplicate": false, "subscription": {...}, "wallet": {...} }` |
+| GET | `/me/subscription` | 필요 | 내 코인 패스 `{ "active": true, "productId": "coin_pass_monthly", "platform": "android", "status": "ACTIVE", "expiresAt": "2027-01-18T03:00:00Z", "autoRenew": true, "coins": 400 }` (구독한 적 없으면 `active: false`·나머지 `null`) |
+
+- `status`: `ACTIVE` 갱신 중 · `CANCELED` 해지함(이번 달 끝까지 `active`) · `GRACE` 결제 문제 유예(`active`) · `ON_HOLD` 결제 문제로 멈춤 · `PENDING` 결제 대기 · `EXPIRED` 끝남 · `REVOKED` 환불·취소됨. `expiresAt` = 이번 달이 끝나는 때(UTC), 갱신되면 다음 달
+- 안드로이드: `purchases.subscriptionsv2.get` → 줄의 상품 id가 맞아야 함(아니면 400 `"구독한 상품이 맞지 않아요."`), 이번 달 = `latestOrderId`, 아직 안 알렸으면 서버가 `acknowledge`. 아이폰: 거래를 읽어 번들·상품 확인 → 처음 거래번호로 `GET /inApps/v1/subscriptions/{id}`의 가장 최근 거래 (샌드박스 거래면 샌드박스)
+- 코인은 `ACTIVE`·`CANCELED`(결제된 달)일 때만, **같은 달은 한 번만** (내역 `SUBSCRIPTION`, `external_id` = `google:주문번호`·`apple:거래번호` → 환불되면 아래 V31이 그대로 뺌). 메시지: 코인이 들어가면 `"코인 패스를 시작했어요."`, 같은 달을 다시 보내면 `duplicate: true` `"이미 확인된 구독이에요."`, 결제 대기면 `"구독을 확인했어요. 결제가 끝나면 코인이 들어와요."`
+- 다른 계정이 이미 쓴 구독이면 **409**, 없는 구독 상품·스토어에 없는 구독은 400, 스토어에 닿지 못하면 **502** `STORE_UNAVAILABLE`, 닫혀 있으면 403
+- **갱신**: 서버가 `app.iap.subscription-check-interval`(기본 1시간)마다 끝날 때가 됐거나(5분 전부터) 하루 넘게 안 물어본 구독을 스토어에 다시 물어 새 달이면 코인 + 알림 `COIN_PASS`. 애플 서버 알림(`SUBSCRIBED`·`DID_RENEW`·`DID_CHANGE_RENEWAL_STATUS`·`DID_FAIL_TO_RENEW`·`EXPIRED`·`GRACE_PERIOD_EXPIRED` 등, 환불 뒤에도)은 우리가 아는 구독일 때만 애플에 다시 물어봄. 구글이 다시 구독에 예전 토큰을 이어 주면(`linkedPurchaseToken`) 같은 사람의 줄을 이어 씀
+- 앱은 서버가 확인한 뒤에만 결제를 마무리(소모하지 않음). 탈퇴하면 구독 기록을 지움 (스토어 구독 해지는 본인이)
 
 **스토어 환불 → 코인 회수 (V31)**
 
@@ -744,7 +759,7 @@ V16. 유료 블록(`price` > 0)은 **코인**으로 사요. 코인은 두 가지
 | POST | `/admin/iap/refunds/check` | ADMIN | 구글 플레이 환불 목록을 지금 확인 → `{ "voided": 3, "refunded": 1 }` (보통은 서버가 한 시간마다 저절로) |
 
 - 구글: 서버가 `app.iap.refund-check-interval`(기본 1시간)마다 Google Play Developer API `purchases.voidedpurchases.list`(최근 30일)를 읽고, 그 주문번호·결제 토큰으로 충전해 준 결제를 찾음. 스토어에 못 닿으면 관리자 버튼은 **502** `STORE_UNAVAILABLE`, 충전이 꺼졌거나 구글 키가 없으면 400
-- 애플: 알림의 `notificationType`이 `REFUND`·`REVOKE`이고 그 거래로 충전해 준 적이 있을 때만, **알림 내용은 믿지 않고** App Store Server API로 거래를 다시 읽어 `revocationDate`가 있을 때만 뺌. 다른 종류·모르는 거래·환불 안 된 거래는 그냥 200, 본문이 깨졌으면 400. 접속 주소마다 1시간 600번
+- 애플: 알림의 `notificationType`이 `REFUND`·`REVOKE`이고 그 거래로 충전(코인 패스 포함)해 준 적이 있을 때만, **알림 내용은 믿지 않고** App Store Server API로 거래를 다시 읽어 `revocationDate`가 있을 때만 뺌. 다른 종류·모르는 거래·환불 안 된 거래는 그냥 200, 본문이 깨졌으면 400. 접속 주소마다 1시간 600번
 - 빼는 순서: 충전 코인 → 받은 코인 → 모자라면 **갚을 코인**(`users.coin_debt`). 갚을 코인은 다음에 들어오는 코인(충전·환영·초대·관리자 지급)으로 먼저 갚음(받은 코인부터, 내역 `DEBT`)
 - 이미 써 버린 충전 코인만큼 그 충전 뒤에 산 블록의 **아직 정산 안 한 크리에이터 몫**을 최근 구매부터 줄임(`block_purchase.refunded_coins`·`creator_share`, 블록은 그대로 내 블록함). 이미 정산한 구매는 서버 기록만
 - 같은 결제는 한 번만 (내역 `external_id` = `refund:충전 내역 id`), 빠지면 알림 `COIN_REFUNDED`
@@ -929,7 +944,7 @@ V16. 유료 블록(`price` > 0)은 **코인**으로 사요. 코인은 두 가지
 ---
 
 ## 향후 추가 예정
-- 코인 충전 실제로 열기(스토어 상품·키 넣기, `docs/iap_guide.md`), 구독
+- 코인 충전·코인 패스 실제로 열기(스토어 상품·키 넣기, `docs/iap_guide.md`)
 - 앱 광고 켜기(AdMob 계정·id 넣고 새로 빌드, `docs/ads_guide.md`)
 - 유료 원본 보호 강화: S3/R2 서명된 URL
 - 저장소 S3/R2 + CDN

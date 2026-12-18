@@ -374,3 +374,10 @@ platform은 android 또는 ios여야 합니다.	platform must be android or ios.
 이미 다른 계정에서 쓴 결제예요.	This purchase was already used by another account.
 이미 충전된 결제예요.	This purchase was already added.
 코인을 충전했어요.	Coins added.
+구독한 상품이 맞지 않아요.	The subscribed product doesn't match.
+없는 구독 상품이에요.	That subscription doesn't exist.
+구독을 확인하지 못했어요. 결제 정보가 맞지 않아요.	We couldn't verify this subscription. The purchase details don't match.
+이미 다른 계정에서 쓴 구독이에요.	This subscription is already used by another account.
+코인 패스를 시작했어요.	Your Coin Pass has started.
+이미 확인된 구독이에요.	This subscription was already verified.
+구독을 확인했어요. 결제가 끝나면 코인이 들어와요.	Subscription verified. Your coins will arrive once the payment goes through.

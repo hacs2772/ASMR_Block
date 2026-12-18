@@ -47,9 +47,9 @@
         SELECT user_id FROM coin_transaction WHERE external_id = #{externalId} LIMIT 1
     </select>
 
-    <!-- 이 결제 번호의 충전 한 줄 (환불할 때) -->
+    <!-- 이 결제 번호의 충전 한 줄 (환불할 때, 코인 패스 기간 코인도 V32) -->
     <select id="findCharge" resultType="com.asmrblock.coin.CoinTransaction">
-        SELECT * FROM coin_transaction WHERE external_id = #{externalId} AND type = 'CHARGE'
+        SELECT * FROM coin_transaction WHERE external_id = #{externalId} AND type IN ('CHARGE', 'SUBSCRIPTION')
     </select>
 
     <!-- 환불된 코인을 쓴 구매 찾기: 그 충전 이후, 아직 정산 안 했고 환불 안 된 충전 코인이 남은 구매 (최근 것부터) -->

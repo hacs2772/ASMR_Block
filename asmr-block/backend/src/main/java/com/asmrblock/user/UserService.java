@@ -8,6 +8,7 @@ import com.asmrblock.common.RateLimiter;
 import com.asmrblock.storage.StorageService;
 import com.asmrblock.follow.FollowService;
 import com.asmrblock.playlist.PlaylistService;
+import com.asmrblock.iap.SubscriptionService;
 import com.asmrblock.push.PushService;
 import com.asmrblock.hide.HiddenCreatorService;
 import com.asmrblock.request.SoundRequestService;
@@ -49,6 +50,7 @@ public class UserService {
     private final FollowService followService;
     private final PushService pushService;
     private final TingleService tingleService;
+    private final SubscriptionService subscriptionService;
 
     @Transactional(readOnly = true)
     public User getActiveUser(Long userId) {
@@ -150,8 +152,8 @@ public class UserService {
 
     /**
      * 회원 탈퇴 (앱스토어 심사 필수 기능).
-     * 내 플레이리스트·잠 기록·숨긴 크리에이터·찜·요청·팔로우(나를 팔로우한 것도)·팅글 찾기 테스트 답·휴대폰 알림 기기 삭제
-     * → 로그인 토큰 전부 폐기 → 개인정보 익명화. ("팅글 왔어요" 표시는 누가 했는지 안 보이는 숫자라 남김)
+     * 내 플레이리스트·잠 기록·숨긴 크리에이터·찜·요청·팔로우(나를 팔로우한 것도)·팅글 찾기 테스트 답·휴대폰 알림 기기·
+     * 코인 패스 구독 기록 삭제 (스토어 구독 해지는 본인이 스토어에서) → 로그인 토큰 전부 폐기 → 개인정보 익명화. ("팅글 왔어요" 표시는 누가 했는지 안 보이는 숫자라 남김)
      */
     @Transactional
     public void delete(Long userId) {
@@ -164,6 +166,7 @@ public class UserService {
         followService.deleteAllOf(userId);
         tingleService.deleteTestOf(userId);
         pushService.deleteAllOf(userId);
+        subscriptionService.deleteAllOf(userId);
         refreshTokenService.revokeAll(userId);
         deleteFile(getActiveUser(userId).getAvatarKey());
         userMapper.anonymize(userId);

@@ -28,6 +28,10 @@ public class IapRefundService {
 
     /** 환불로 보는 애플 알림 종류 (REFUND = 환불, REVOKE = 가족 공유 해제 등으로 권리가 사라짐) */
     private static final Set<String> APPLE_REFUND_TYPES = Set.of("REFUND", "REVOKE");
+    /** 코인 패스(구독)가 바뀌었다는 애플 알림 종류 → 애플에 다시 물어 갱신 코인·상태를 맞춤 (V32) */
+    private static final Set<String> APPLE_SUBSCRIPTION_TYPES = Set.of("SUBSCRIBED", "DID_RENEW", "DID_CHANGE_RENEWAL_STATUS",
+            "DID_CHANGE_RENEWAL_PREF", "DID_FAIL_TO_RENEW", "GRACE_PERIOD_EXPIRED", "EXPIRED", "OFFER_REDEEMED", "RENEWAL_EXTENDED",
+            "REFUND_REVERSED");
 
     private final AppProperties.Iap config;
     private final GooglePlayVerifier google;
@@ -35,16 +39,19 @@ public class IapRefundService {
     private final CoinService coinService;
     private final CoinMapper coinMapper;
     private final NotificationService notificationService;
+    private final SubscriptionService subscriptionService;
     private final JsonMapper jsonMapper;
 
     IapRefundService(AppProperties properties, GooglePlayVerifier google, AppStoreVerifier apple, CoinService coinService,
-                     CoinMapper coinMapper, NotificationService notificationService, JsonMapper jsonMapper) {
+                     CoinMapper coinMapper, NotificationService notificationService, SubscriptionService subscriptionService,
+                     JsonMapper jsonMapper) {
         this.config = properties.iap();
         this.google = google;
         this.apple = apple;
         this.coinService = coinService;
         this.coinMapper = coinMapper;
         this.notificationService = notificationService;
+        this.subscriptionService = subscriptionService;
         this.jsonMapper = jsonMapper;
     }
 
@@ -95,6 +102,7 @@ public class IapRefundService {
             if (done.isPresent()) {
                 refunded++;
             }
+            subscriptionService.googleVoided(v.purchaseToken());  // 코인 패스면 구독 상태도 다시 확인
         }
         return new RefundCheckResponse(voided, refunded);
     }
@@ -102,6 +110,7 @@ public class IapRefundService {
     /**
      * 애플 서버 알림 (App Store Server Notifications V2). 서명된 내용(signedPayload)은 누구나 만들 수 있으니 그대로 믿지 않고
      * 거래 번호만 꺼내서, 우리가 충전해 준 거래면 애플 서버에 직접 물어 환불(revocationDate)됐을 때만 코인을 뺌.
+     * 코인 패스(구독) 알림이면 우리가 아는 구독일 때만 애플에 다시 물어 갱신 코인·상태를 맞춤 (V32, SubscriptionService).
      * 충전이 꺼져 있거나 다른 종류의 알림이면 그냥 받기만 함 (애플이 같은 알림을 계속 다시 보내지 않게 200)
      */
     public void appleNotification(String signedPayload) {
@@ -110,17 +119,27 @@ public class IapRefundService {
         }
         String type;
         String transactionId;
+        String originalTransactionId;
         try {
             JsonNode payload = jsonMapper.readTree(StoreKeys.payload(signedPayload));
             type = payload.path("notificationType").asString("");
-            if (!APPLE_REFUND_TYPES.contains(type)) {
+            if (!APPLE_REFUND_TYPES.contains(type) && !APPLE_SUBSCRIPTION_TYPES.contains(type)) {
                 return;
             }
             String signedTransaction = payload.path("data").path("signedTransactionInfo").asString("");
-            transactionId = jsonMapper.readTree(StoreKeys.payload(signedTransaction)).path("transactionId").asString("");
+            JsonNode transaction = jsonMapper.readTree(StoreKeys.payload(signedTransaction));
+            transactionId = transaction.path("transactionId").asString("");
+            originalTransactionId = transaction.path("originalTransactionId").asString("");
         } catch (Exception e) {
             throw ApiException.badRequest("알림 내용을 읽지 못했어요.");  // i18n-ok
         }
+        if (APPLE_REFUND_TYPES.contains(type)) {
+            refundApple(type, transactionId);
+        }
+        subscriptionService.appleChanged(originalTransactionId);
+    }
+
+    private void refundApple(String type, String transactionId) {
         String externalId = "apple:" + transactionId;
         if (transactionId.isBlank() || !coinMapper.existsExternalId(externalId)) {
             return;  // 우리가 충전해 준 거래가 아님 (애플 서버에 묻지 않음)
