@@ -1243,6 +1243,14 @@
     "already": "This subscription was already verified. Check My coins.",
     "pendingTitle": "Waiting for payment",
     "failed": "Couldn't subscribe",
-    "failedBody": "If you were charged, it will be confirmed the next time you open My coins."
+    "failedBody": "If you were charged, it will be confirmed the next time you open My coins.",
+    "restore": "Restore purchase",
+    "restoredTitle": "Subscription restored",
+    "restored": "{{count}} coins were added for this month.",
+    "restoredSame": "This subscription is already on this account. We refreshed its status.",
+    "restoreEnded": "The Coin Pass in your store account has already ended.",
+    "restoreNone": "No Coin Pass subscription was found for this store account.",
+    "restoreFailed": "Couldn't restore the subscription",
+    "restoreFailedBody": "Please try again in a moment."
   }
 }

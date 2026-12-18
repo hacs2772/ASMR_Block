@@ -75,6 +75,10 @@ services:
       # 크리에이터 정산: 1코인 = 몇 원 · 크리에이터 몫(%) (docs/iap_guide.md "코인 1개 값과 크리에이터 정산")
       APP_COINS_KRW_PER_COIN: ${COINS_KRW_PER_COIN:-10}
       APP_COINS_CREATOR_SHARE_PERCENT: ${COINS_CREATOR_SHARE_PERCENT:-70}
+      # 환영 코인·친구 초대 코인(0이면 끔) · 판매자가 정할 수 있는 최대 가격(코인)
+      APP_COINS_WELCOME_BONUS: ${COINS_WELCOME_BONUS:-30}
+      APP_COINS_INVITE_BONUS: ${COINS_INVITE_BONUS:-30}
+      APP_SHOP_SELLER_MAX_PRICE: ${SELLER_MAX_PRICE:-100}
       # 앱 광고(구글 AdMob): 기본은 꺼짐. 켜려면 .env.public 에 ADS_ENABLED=true + ADS_TEST=false + 광고 단위 id (docs/ads_guide.md)
       APP_ADS_ENABLED: ${ADS_ENABLED:-false}
       APP_ADS_TEST: ${ADS_TEST:-true}

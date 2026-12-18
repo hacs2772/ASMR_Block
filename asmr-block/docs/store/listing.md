@@ -67,6 +67,18 @@ ASMR Block은 탭핑·바스락·귓속말·빗소리 같은 3~4분짜리 ASMR "
 ASMR Block을 처음 선보여요. 써 보시고 ? 도움말의 "의견 보내기"로 마음껏 알려 주세요.
 ```
 
+### 결제를 켤 때 자세한 설명에 더하기 (코인 패스)
+앱스토어는 자동 갱신 구독이 있으면 설명에 구독 이름·기간·받는 것과 이용약관 링크를 적으라고 해요 (구글 플레이도 같은 내용을 권해요).
+`IAP_ENABLED=true`로 켜는 날, 위 자세한 설명의 "문의:" 줄 바로 위에 넣어 주세요. 가격은 스토어가 나라마다 알아서 보여 줘서 적지 않아요.
+앱스토어 커넥트의 "개인정보 처리방침 URL" 칸에는 https://asmrblock.com/privacy 를 넣어요.
+```
+■ 코인 패스 (선택, 자동 갱신 구독)
+• 한 달 구독하면 결제된 달마다 400코인이 들어와요. 코인으로 크리에이터의 유료 블록을 살 수 있어요.
+• 지금 기간이 끝나기 24시간 전까지 자동 갱신을 끄지 않으면 한 달마다 저절로 갱신돼요. 스토어 계정 설정에서 언제든 관리하고 해지할 수 있어요.
+• 해지해도 지금 기간 끝까지 쓸 수 있고, 이미 받은 코인은 그대로예요.
+• 이용약관: https://asmrblock.com/terms
+```
+
 ---
 
 ## English
@@ -127,4 +139,14 @@ Privacy Policy: https://asmrblock.com/privacy?lang=en
 ### What's new (first release)
 ```
 Welcome to ASMR Block! Try it out and tell us what you think with "Send feedback" in Help.
+```
+
+### Add to the full description when payments open (Coin Pass)
+Add this right above the "Contact:" line on the day you set `IAP_ENABLED=true`. In App Store Connect, the Privacy Policy URL is https://asmrblock.com/privacy?lang=en
+```
+■ Coin Pass (optional auto-renewing subscription)
+• Subscribe monthly and get 400 coins for every month you're billed. Use coins to buy creators' paid blocks.
+• Renews automatically each month unless auto-renew is turned off at least 24 hours before the end of the current period. Manage or cancel anytime in your store account settings.
+• If you cancel, you keep it until the end of the current period, and coins you already got stay yours.
+• Terms of Use: https://asmrblock.com/terms?lang=en
 ```

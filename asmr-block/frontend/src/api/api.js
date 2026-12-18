@@ -227,6 +227,8 @@ export const adminApi = {
   resolveReport: (body) => axiosInstance.post('/admin/reports/resolve', body).then((r) => r.data),
   /** 코인: 사람 찾기(이메일·닉네임 일부) · 주기(+)/회수(-) · 크리에이터 정산 목록 · 정산 완료 표시 */
   coinUsers: (q) => data(axiosInstance.get('/admin/coins/users', { params: q ? { q } : {} })),
+  /** 한 사람의 코인 내역 (결제 문의 대응) → { user, subscription, total, transactions[최근 50, externalId = 스토어 결제 번호] } */
+  coinHistory: (userId) => data(axiosInstance.get(`/admin/coins/users/${userId}/history`)),
   grantCoins: (userId, amount, note) => axiosInstance.post('/admin/coins/grant', { userId, amount, note }).then((r) => r.data),
   earnings: () => data(axiosInstance.get('/admin/earnings')),
   settle: (creatorId, note) => axiosInstance.post(`/admin/earnings/${creatorId}/settle`, { note }).then((r) => r.data),

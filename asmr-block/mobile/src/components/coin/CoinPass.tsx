@@ -9,7 +9,9 @@ import { useCoinPacks } from '@/components/coin/ChargePacks';
 import { Button } from '@/components/ui';
 import { notify } from '@/lib/dialog';
 import { passDate, passOpen, passView } from '@/lib/coins';
-import { manageSubscriptions, recoverPurchases, rememberSubscriptions, storeSubscriptionPrices, subscribeCoinPass } from '@/lib/coinStore';
+import {
+  manageSubscriptions, recoverPurchases, rememberSubscriptions, restoreCoinPass, storeSubscriptionPrices, subscribeCoinPass,
+} from '@/lib/coinStore';
 import { privacyUrl, termsUrl } from '@/lib/links';
 import { currentLang } from '@/locales';
 import { useAuth } from '@/store/auth';
@@ -33,6 +35,7 @@ export function CoinPass() {
   const productId = plan?.productId ?? null;
   const [price, setPrice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [restoring, setRestoring] = useState(false);
 
   // 스토어 가격을 받고, 결제는 됐는데 서버 확인이 안 끝난 구독을 다시 보냄
   useEffect(() => {
@@ -69,6 +72,26 @@ export function CoinPass() {
     }
   };
 
+  // 구독 되찾기 (스토어 심사의 구매 복원): 앱을 다시 깔았거나 휴대폰을 바꿨을 때
+  const restore = async () => {
+    if (!productId) return;
+    setRestoring(true);
+    try {
+      const result = await restoreCoinPass(productId);
+      if (result.status === 'ok') {
+        void queryClient.invalidateQueries({ queryKey: ['wallet'] });
+        if (!result.active) notify(t('pass.restoreFailed'), t('pass.restoreEnded'));
+        else notify(t('pass.restoredTitle'), result.coins > 0 ? t('pass.restored', { count: result.coins }) : t('pass.restoredSame'));
+      } else if (result.status === 'none') {
+        notify(t('pass.restoreFailed'), t('pass.restoreNone'));
+      } else {
+        notify(t('pass.restoreFailed'), result.message ?? t('pass.restoreFailedBody'));
+      }
+    } finally {
+      setRestoring(false);
+    }
+  };
+
   const status = {
     active: t('pass.renews', { date, count: coins }),
     canceled: t('pass.canceled', { date }),
@@ -95,6 +118,8 @@ export function CoinPass() {
               privacy: <Text style={styles.link} onPress={() => void Linking.openURL(privacyUrl())} accessibilityRole="link" />,
             }} />
           </Text>
+          <Button variant="ghost" title={t('pass.restore')} onPress={() => void restore()} loading={restoring} disabled={busy}
+            style={styles.restore} testID="pass-restore" />
         </>
       ) : (
         <>
@@ -121,4 +146,5 @@ const styles = StyleSheet.create({
   warn: { color: colors.warn },
   note: { color: colors.faint, fontSize: 12, lineHeight: 17 },
   link: { color: colors.muted, textDecorationLine: 'underline' },
+  restore: { alignSelf: 'flex-start' },
 });

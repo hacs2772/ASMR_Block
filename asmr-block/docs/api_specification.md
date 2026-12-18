@@ -769,6 +769,7 @@ V16. 유료 블록(`price` > 0)은 **코인**으로 사요. 코인은 두 가지
 | Method | URL | 설명 |
 |------|------|------|
 | GET | `/admin/coins/users?q=` | 사람 찾기(이메일·닉네임 일부, 비우면 최근 가입 20명) `[{ id, email, nickname, paid, bonus, balance, debt }]` (`debt` = 스토어 환불로 생긴 갚을 코인) |
+| GET | `/admin/coins/users/{id}/history` | **한 사람의 코인 내역** (결제 문의 대응) `{ user: {위와 같음}, subscription: {코인 패스, `GET /me/subscription`과 같은 모양}, total, transactions: [최근 50줄 { id, type, amount, paidAmount, bonusAmount, debtAmount, balanceAfter, blockId, blockTitle, note, externalId, at }] }` · `externalId` = 스토어 결제 번호(`google:주문번호`·`apple:거래번호`, 환불은 `refund:충전 내역 id`), 없는 사람 404 |
 | POST | `/admin/coins/grant` | 코인 주기 `{ "userId": 12, "amount": 100, "note": "베타 감사" }` → 받은 코인으로. `amount` < 0이면 회수(받은 코인에서만, 모자라면 400). 0이나 `app.coins.grant-max`(10만) 넘으면 400 |
 | GET | `/admin/earnings` | 판매가 있는 크리에이터 (정산 대기가 많은 순) `[{ creatorId, nickname, email, salesCount, soldCoins, bonusSoldCoins, earnedCoins, pendingCoins, pendingKrw, settledCoins }]` |
 | POST | `/admin/earnings/{creatorId}/settle` | **정산 완료로 표시** `{ "note": "11월 송금" }` → 정산 대기 몫 전부를 정산 기록(`creator_settlement`)으로. 송금은 직접 하고 누름. 대기가 0이면 400. 응답 = 바뀐 목록, 메시지 `"7코인(70원)을 정산 완료로 표시했어요."` |

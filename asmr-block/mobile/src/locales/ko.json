@@ -1206,6 +1206,14 @@
     "already": "이미 확인된 구독이에요. 내 코인을 확인해 보세요.",
     "pendingTitle": "결제를 기다리고 있어요",
     "failed": "구독하지 못했어요",
-    "failedBody": "결제가 됐다면 내 코인을 다시 열 때 확인돼요."
+    "failedBody": "결제가 됐다면 내 코인을 다시 열 때 확인돼요.",
+    "restore": "구독 되찾기",
+    "restoredTitle": "구독을 되찾았어요",
+    "restored": "이번 달 {{count}}코인이 들어왔어요.",
+    "restoredSame": "이 계정의 구독이 맞아요. 구독 상태를 새로 받았어요.",
+    "restoreEnded": "스토어에 있는 코인 패스는 이미 끝난 구독이에요.",
+    "restoreNone": "이 스토어 계정에는 코인 패스 구독이 없어요.",
+    "restoreFailed": "구독을 되찾지 못했어요",
+    "restoreFailedBody": "잠시 뒤에 다시 해 주세요."
   }
 }

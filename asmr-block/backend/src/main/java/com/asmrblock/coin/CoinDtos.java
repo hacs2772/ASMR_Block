@@ -2,6 +2,7 @@ package com.asmrblock.coin;
 
 import com.asmrblock.block.BlockDtos.BlockResponse;
 import com.asmrblock.i18n.Lang;
+import com.asmrblock.iap.IapDtos.SubscriptionResponse;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -75,6 +76,25 @@ public final class CoinDtos {
             return new UserCoinResponse(u.getId(), u.getEmail(), u.getNickname(), u.getCoinPaid(), u.getCoinBonus(),
                     u.getCoinPaid() + u.getCoinBonus(), u.getCoinDebt());
         }
+    }
+
+    /**
+     * 관리자: 결제 문의를 받을 때 보는 코인 내역 한 줄. externalId = 스토어 결제 번호
+     * (`google:주문번호`·`apple:거래번호`, 환불은 `refund:충전 내역 id`) → 구글 플레이 콘솔·App Store Connect에서 찾을 때
+     */
+    public record AdminTransactionResponse(Long id, CoinTransactionType type, int amount, int paidAmount, int bonusAmount,
+                                           int debtAmount, int balanceAfter, Long blockId, String blockTitle, String note,
+                                           String externalId, OffsetDateTime at) {
+        static AdminTransactionResponse from(CoinTransaction t) {
+            return new AdminTransactionResponse(t.getId(), t.getType(), t.getPaidAmount() + t.getBonusAmount(),
+                    t.getPaidAmount(), t.getBonusAmount(), t.getDebtAmount(), t.getBalanceAfter(), t.getBlockId(),
+                    t.getBlockTitle(), t.getNote(), t.getExternalId(), utc(t.getCreatedAt()));
+        }
+    }
+
+    /** 관리자: 한 사람의 코인 (지금 코인 + 코인 패스 + 최근 내역 50줄, total = 내역 전체 줄 수) */
+    public record AdminCoinHistoryResponse(UserCoinResponse user, SubscriptionResponse subscription, long total,
+                                           List<AdminTransactionResponse> transactions) {
     }
 
     /** 관리자: 코인 주기(+) · 회수(-, 받은 코인에서만). note = 이유 (그 사람 내역에 보임) */

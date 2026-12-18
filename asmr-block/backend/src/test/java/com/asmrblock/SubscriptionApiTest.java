@@ -261,6 +261,25 @@ class SubscriptionApiTest extends IntegrationTest {
         getWithToken("/api/v1/me/subscription", buyer)
                 .andExpect(jsonPath("$.data.active").value(false))
                 .andExpect(jsonPath("$.data.status").value("EXPIRED"));
+
+        // 관리자 코인 탭의 사람별 내역: 스토어 결제 번호로 문의를 찾을 수 있게
+        String admin = admin().accessToken();
+        long buyerId = userId(buyer);
+        getWithToken("/api/v1/admin/coins/users/" + buyerId + "/history", admin)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.user.id").value(buyerId))
+                .andExpect(jsonPath("$.data.user.paid").value(400))
+                .andExpect(jsonPath("$.data.subscription.status").value("EXPIRED"))
+                .andExpect(jsonPath("$.data.subscription.platform").value("android"))
+                .andExpect(jsonPath("$.data.total").value(3))
+                .andExpect(jsonPath("$.data.transactions[0].type").value("REFUND"))
+                .andExpect(jsonPath("$.data.transactions[0].amount").value(-400))
+                .andExpect(jsonPath("$.data.transactions[0].externalId").value(org.hamcrest.Matchers.startsWith("refund:")))
+                .andExpect(jsonPath("$.data.transactions[1].type").value("SUBSCRIPTION"))
+                .andExpect(jsonPath("$.data.transactions[1].externalId").value("google:GPA.5503-0001..0"))
+                .andExpect(jsonPath("$.data.transactions[2].externalId").value("google:GPA.5503-0001"));
+        getWithToken("/api/v1/admin/coins/users/" + buyerId + "/history", buyer).andExpect(status().isForbidden());
+        getWithToken("/api/v1/admin/coins/users/999999999/history", admin).andExpect(status().isNotFound());
     }
 
     @Test

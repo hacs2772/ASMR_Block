@@ -59,7 +59,8 @@
 1. 앱 "내 코인" 화면 내 코인 바로 아래 **코인 패스** 카드: 가격·한 달마다 400코인·자동 갱신·스토어에서 해지·약관 링크 + "구독하기" (스토어 심사가 요구하는 글이 다 들어 있어요)
 2. 구독하면 앱이 영수증을 서버로 → **서버가 구글·애플에 직접 물어** 이 앱의 그 구독이고 결제됐을 때만 400코인 (구글은 서버가 "받았어요"도 알려서 3일 뒤 저절로 환불되지 않게 함)
 3. **갱신**: 서버가 한 시간마다 끝날 때가 된 구독을 스토어에 다시 물어봐요. 새 달이 결제됐으면 400코인 + 알림 "코인 패스가 갱신돼서 코인 400개가 들어왔어요". 애플은 서버 알림(위 "App Store 서버 알림")이 오면 바로 확인해요
-4. 구독 중이면 카드에 "○월 ○일에 갱신되면 400코인이 또 들어와요" + **구독 관리**(스토어 구독 화면으로, 해지·결제 수단). 해지하면 "○월 ○일까지 쓸 수 있어요", 결제 문제면 안내
+4. 카드 아래 **구독 되찾기**: 앱을 다시 깔았거나 휴대폰을 바꿨을 때 스토어에 있는 구독을 지금 계정으로 다시 확인해요 (애플 심사 3.1.1 "구매 복원"). 다른 계정에서 쓰던 구독이면 "이미 다른 계정에서 쓴 구독이에요"로 막아요 (코인이 두 번 들어가지 않게)
+5. 구독 중이면 카드에 "○월 ○일에 갱신되면 400코인이 또 들어와요" + **구독 관리**(스토어 구독 화면으로, 해지·결제 수단). 해지하면 "○월 ○일까지 쓸 수 있어요", 결제 문제면 안내
 
 - 같은 달은 한 번만 들어가요. 다른 계정이 같은 구독을 쓰려 하면 막아요
 - 코인 패스 코인은 **충전 코인**이라 그 코인으로 산 블록은 크리에이터 정산 대상이에요 (코인 내역 "코인 패스 +400 · Google Play · Coin Pass")
@@ -132,6 +133,16 @@ IAP_APPLE_KEY_FILE=/run/secrets/asmrblock/apple-iap.p8
 - 사용자에게 알림 "스토어에서 환불된 결제라 코인 N개가 빠졌어요", 관리자 페이지 코인 탭에서 사람마다 "갚을 N"
 - 같은 결제는 한 번만 빠져요
 
+## 결제 문의가 오면
+
+"결제했는데 코인이 안 들어왔어요", "구독이 안 보여요" 같은 문의가 오면:
+
+1. 관리자 페이지 → 코인 탭 → 그 사람 이메일·닉네임으로 찾기 → **내역**
+2. 맨 위에 **코인 패스 상태**(구독 중·해지함·결제 문제·끝남, 어느 스토어인지, 다음 갱신일)
+3. 아래에 최근 코인 내역 50줄. **스토어 결제 번호** 칸의 `google:GPA.…`(구글 주문 번호) · `apple:…`(애플 거래 번호)를 플레이 콘솔 "주문 관리"·App Store Connect에서 찾아 맞춰 봐요
+4. 결제가 됐는데 내역에 없으면: 그 사람에게 앱의 "내 코인"을 한 번 열어 달라고 해요 (못 끝낸 결제를 다시 보내요). 코인 패스면 **구독 되찾기**를 눌러 달라고 해요
+5. 그래도 안 되면 서버 기록을 보고, 확인되면 **코인 주기**로 직접 줘요 (이유 칸에 주문 번호를 적어 두면 나중에 찾기 쉬워요)
+
 ## 아직 안 한 것
 
 - 애플이 환불을 되돌린 경우(REFUND_REVERSED)는 저절로 안 돌려줘요. 서버 기록을 보고 관리자 페이지 코인 탭에서 직접 주기
@@ -139,7 +150,8 @@ IAP_APPLE_KEY_FILE=/run/secrets/asmrblock/apple-iap.p8
 ## 개발자 메모
 
 - 서버 `iap` 패키지: `GET /api/v1/coins/packs`(로그인 없이) · `POST /api/v1/me/coins/charge` → `GooglePlayVerifier`(서비스 계정 RS256 JWT → 접근 토큰 → `purchases.products.get`, `purchaseState` 0만) · `AppStoreVerifier`(ES256 JWT → `GET /inApps/v1/transactions/{id}`, 없으면 샌드박스, 번들·상품·환불 확인) → `CoinService.charge`(영수증 번호 `google:주문번호`·`apple:거래번호` UNIQUE). 검사 `IapApiTest`(가짜 구글·애플 서버가 서명까지 진짜로 확인) · `IapClosedApiTest`
+- 관리자 결제 문의: `GET /api/v1/admin/coins/users/{id}/history` → 지금 코인 + 코인 패스 상태 + 최근 내역 50줄(`externalId` = 스토어 결제 번호), 웹 `components/admin/CoinManager.jsx` `CoinHistory`
 - 환불(V31): `iap/IapRefundService` — 구글 `GooglePlayVerifier.voidedPurchases()`(`purchases.voidedpurchases.list`, 한 쪽 1000개·20쪽까지, `@Scheduled` `app.iap.refund-check-interval` 기본 1시간) · 애플 `POST /api/v1/iap/apple/notifications`(로그인 없이, `REFUND`·`REVOKE`만, 우리가 충전한 거래일 때만 `AppStoreVerifier.revoked()`로 `revocationDate` 확인) · 관리자 `POST /api/v1/admin/iap/refunds/check` → `CoinService.refundCharge`(내역 `REFUND` external_id `refund:충전 내역 id`로 한 번만, `users.coin_debt` 갚을 코인 · `block_purchase.refunded_coins`·`creator_share` 줄임, 들어오는 코인은 `repayDebt` → 내역 `DEBT`) + 알림 `COIN_REFUNDED`. 검사 `IapRefundApiTest`
 - 앱: `lib/coinStore.ts`(expo-iap를 충전이 열렸을 때만 불러옴, 서버가 충전한 뒤에만 `finishTransaction(isConsumable)`, "내 코인"을 열 때 `getAvailablePurchases`로 못 끝낸 결제를 다시 보냄) · `components/coin/ChargePacks.tsx` · 계산 `lib/coins.ts`(`storeOpen`·`chargeBody`, jest)
 - 코인 패스(V32): `iap/SubscriptionService` — `POST /api/v1/me/coins/subscribe`(모양은 충전과 같음) · `GET /api/v1/me/subscription` → 구글 `GooglePlayVerifier.subscription()`(`purchases.subscriptionsv2.get`, `latestOrderId` = 이번 달 주문, 받음 알림 `acknowledge`) · 애플 `AppStoreVerifier.subscription()`(거래 → 처음 거래번호 → `GET /inApps/v1/subscriptions/{id}`의 `lastTransactions`) → `coin_subscription`(구독마다 한 줄, `store_ref` = 구글 결제 토큰·애플 처음 거래번호, md5 색인) → `CoinService.addSubscriptionCoins`(내역 `SUBSCRIPTION`, external_id `google:주문번호`·`apple:거래번호`라 V31 환불이 그대로 찾음). 갱신은 `@Scheduled` `app.iap.subscription-check-interval`(기본 1시간)이 끝날 때가 됐거나 하루 넘게 안 물어본 줄만 다시 묻고, 애플 서버 알림(DID_RENEW 등)은 우리가 아는 구독일 때만 애플에 다시 물어봄. 구글 `linkedPurchaseToken`(다시 구독)은 같은 사람의 예전 줄로. 알림 `COIN_PASS`. 검사 `SubscriptionApiTest`(가짜 서버 `FakeStoreServer`의 구독 응답)
-- 앱 코인 패스: `components/coin/CoinPass.tsx`(`coin-pass`·`pass-subscribe`·`pass-manage`) · `lib/coinStore.ts` `subscribeCoinPass`(구글은 offer 토큰 필요, `fetchProducts type:'subs'`) · `manageSubscriptions`(`deepLinkToSubscriptions`) · 서버 확인 뒤 `finishTransaction(isConsumable:false)` · 계산 `lib/coins.ts`(`passOpen`·`passView`·`pickOfferToken`·`passDate`, jest)
+- 앱 코인 패스: `components/coin/CoinPass.tsx`(`coin-pass`·`pass-subscribe`·`pass-manage`·`pass-restore`) · `lib/coinStore.ts` `subscribeCoinPass`(구글은 offer 토큰 필요, `fetchProducts type:'subs'`) · `restoreCoinPass`(`restorePurchases` → `getAvailablePurchases` → `pickRestore` → `POST /me/coins/subscribe`) · `manageSubscriptions`(`deepLinkToSubscriptions`) · 서버 확인 뒤 `finishTransaction(isConsumable:false)` · 계산 `lib/coins.ts`(`passOpen`·`passView`·`pickOfferToken`·`passDate`, jest)

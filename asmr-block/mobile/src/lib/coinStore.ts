@@ -3,7 +3,7 @@ import { Linking, Platform } from 'react-native';
 import type { Purchase as StorePurchase } from 'expo-iap';
 import { coinApi } from '@/api/endpoints';
 import { ApiError } from '@/api/client';
-import { chargeBody, pickOfferToken } from '@/lib/coins';
+import { chargeBody, pickOfferToken, pickRestore } from '@/lib/coins';
 
 /**
  * 코인 충전·코인 패스 (인앱결제, expo-iap). 서버가 열었을 때만(GET /coins/packs) 화면에서 부름.
@@ -150,6 +150,34 @@ export async function subscribeCoinPass(productId: string): Promise<BuyResult> {
       },
       type: 'subs',
     })));
+}
+
+export type RestoreResult =
+  | { status: 'ok'; coins: number; active: boolean }
+  | { status: 'none' }
+  | { status: 'failed'; message?: string };
+
+/**
+ * 코인 패스 "구독 되찾기" (애플 심사 3.1.1 구매 복원): 이 스토어 계정에 있는 코인 패스를 지금 로그인한 계정으로 다시 확인.
+ * 앱을 다시 깔았거나 휴대폰을 바꿨을 때. 다른 계정에서 쓰던 구독이면 서버가 409로 막음 (코인이 두 번 들어가지 않게)
+ */
+export async function restoreCoinPass(productId: string): Promise<RestoreResult> {
+  if (Platform.OS === 'web') return { status: 'none' };
+  rememberSubscriptions([productId]);
+  try {
+    const I = await connect();
+    // 아이폰은 App Store와 다시 맞춰 봄 (애플 계정 로그인 창이 뜰 수 있음). 실패해도 가진 목록으로 계속
+    await I.restorePurchases().catch(() => undefined);
+    const purchase = pickRestore(await I.getAvailablePurchases({ onlyIncludeActiveItemsIOS: true }), productId);
+    if (!purchase) return { status: 'none' };
+    const body = chargeBody(Platform.OS, purchase);
+    if (!body) return { status: 'failed' };
+    const result = await coinApi.subscribe(body);
+    await I.finishTransaction({ purchase, isConsumable: false }).catch(() => undefined);
+    return { status: 'ok', coins: result.coins, active: result.subscription.active };
+  } catch (e) {
+    return { status: 'failed', message: e instanceof ApiError ? e.message : undefined };
+  }
 }
 
 /**

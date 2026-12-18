@@ -1,4 +1,4 @@
-import { buyPlan, chargeBody, passDate, passOpen, passView, pickOfferToken, signed, storeOpen, txKey, txMeta } from '@/lib/coins';
+import { buyPlan, chargeBody, passDate, passOpen, passView, pickOfferToken, pickRestore, signed, storeOpen, txKey, txMeta } from '@/lib/coins';
 import ko from '@/locales/ko.json';
 import en from '@/locales/en.json';
 
@@ -106,6 +106,15 @@ describe('코인 패스 (구독, V32)', () => {
       expect(dict.pass.auto).toContain('{{store}}');
       expect(dict.pass.links).toContain('<terms>');
       expect(dict.pass.links).toContain('<privacy>');
+      expect(dict.pass.restored).toContain('{{count}}');
     }
+  });
+
+  it('구독 되찾기: 이 코인 패스의 가장 최근 결제만, 기다리는 결제는 빼고', () => {
+    const p = (productId: string, transactionDate: number, purchaseState = 'purchased') => ({ productId, transactionDate, purchaseState, id: `${transactionDate}` });
+    expect(pickRestore([p('coins_100', 9), p('coin_pass_monthly', 1), p('coin_pass_monthly', 5)], 'coin_pass_monthly')?.id).toBe('5');
+    expect(pickRestore([p('coin_pass_monthly', 9, 'pending'), p('coin_pass_monthly', 2)], 'coin_pass_monthly')?.id).toBe('2');
+    expect(pickRestore([p('coins_100', 9)], 'coin_pass_monthly')).toBeNull();
+    expect(pickRestore(null, 'coin_pass_monthly')).toBeNull();
   });
 });

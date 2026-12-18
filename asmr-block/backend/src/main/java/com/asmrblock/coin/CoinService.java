@@ -2,6 +2,7 @@ package com.asmrblock.coin;
 
 import com.asmrblock.block.Block;
 import com.asmrblock.block.BlockService;
+import com.asmrblock.coin.CoinDtos.AdminTransactionResponse;
 import com.asmrblock.coin.CoinDtos.CreatorEarningResponse;
 import com.asmrblock.coin.CoinDtos.EarningsResponse;
 import com.asmrblock.coin.CoinDtos.GrantRequest;
@@ -44,6 +45,7 @@ public class CoinService {
 
     private static final int RECENT_SALES = 20;
     private static final int SEARCH_LIMIT = 20;
+    private static final int ADMIN_HISTORY_LIMIT = 50;
 
     private final CoinMapper coinMapper;
     private final LibraryMapper libraryMapper;
@@ -284,6 +286,19 @@ public class CoinService {
     }
 
     // ---- 관리자 ----
+
+    /** 관리자: 한 사람의 지금 코인 + 최근 내역 (스토어 결제 번호까지, 결제 문의 대응) */
+    @Transactional(readOnly = true)
+    public AdminCoinHistory adminHistory(Long userId) {
+        UserCoinResponse user = coinMapper.findUserCoins(userId).map(UserCoinResponse::from)
+                .orElseThrow(() -> ApiException.notFound("사용자를 찾을 수 없습니다."));
+        List<AdminTransactionResponse> rows = coinMapper.findTransactions(userId, 0, ADMIN_HISTORY_LIMIT).stream()
+                .map(AdminTransactionResponse::from).toList();
+        return new AdminCoinHistory(user, coinMapper.countTransactions(userId), rows);
+    }
+
+    public record AdminCoinHistory(UserCoinResponse user, long total, List<AdminTransactionResponse> transactions) {
+    }
 
     @Transactional(readOnly = true)
     public List<UserCoinResponse> searchUsers(String q) {

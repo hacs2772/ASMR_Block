@@ -26,6 +26,13 @@ test('관리자가 코인을 주면 → 상점에서 유료 블록을 사고 →
   await row.getByTestId('coin-grant').click();
   await expect(page.getByTestId(`coin-balance-${buyerId}`)).toHaveText('40코인');
 
+  // 결제 문의 대응: 그 사람 코인 내역 (관리자가 준 코인 + 이유, 코인 패스는 없음)
+  await row.getByTestId(`coin-history-btn-${buyerId}`).click();
+  const history = row.getByTestId(`coin-history-${buyerId}`);
+  await expect(history.getByTestId('coin-history-pass')).toContainText('구독한 적 없음');
+  await expect(history).toContainText('베타 테스터 감사');
+  await expect(history).toContainText('+40');
+
   // 사는 사람: 크리에이터 페이지의 유료 블록 → 확인 창(지금 40 → 남는 10) → 사기
   await page.evaluate(() => { localStorage.removeItem('accessToken'); localStorage.removeItem('refreshToken'); });
   await loginWeb(page, buyer);

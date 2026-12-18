@@ -1,10 +1,12 @@
 package com.asmrblock.coin;
 
+import com.asmrblock.coin.CoinDtos.AdminCoinHistoryResponse;
 import com.asmrblock.coin.CoinDtos.CreatorEarningResponse;
 import com.asmrblock.coin.CoinDtos.GrantRequest;
 import com.asmrblock.coin.CoinDtos.SettleRequest;
 import com.asmrblock.coin.CoinDtos.UserCoinResponse;
 import com.asmrblock.common.ApiResponse;
+import com.asmrblock.iap.SubscriptionService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,11 +24,19 @@ import java.util.List;
 public class AdminCoinController {
 
     private final CoinService coinService;
+    private final SubscriptionService subscriptionService;
 
     /** 사람 찾기 (이메일·닉네임 일부, 비우면 최근 가입한 사람) + 코인 */
     @GetMapping("/api/v1/admin/coins/users")
     public ApiResponse<List<UserCoinResponse>> users(@RequestParam(required = false) String q) {
         return ApiResponse.ok(coinService.searchUsers(q));
+    }
+
+    /** 한 사람의 코인 내역 (결제 문의 대응: 스토어 결제 번호 · 코인 패스 상태 · 최근 50줄) */
+    @GetMapping("/api/v1/admin/coins/users/{userId}/history")
+    public ApiResponse<AdminCoinHistoryResponse> history(@PathVariable Long userId) {
+        CoinService.AdminCoinHistory h = coinService.adminHistory(userId);
+        return ApiResponse.ok(new AdminCoinHistoryResponse(h.user(), subscriptionService.current(userId), h.total(), h.transactions()));
     }
 
     /** 코인 주기(+) · 회수(-, 받은 코인에서만) */

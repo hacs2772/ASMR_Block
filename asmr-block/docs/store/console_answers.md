@@ -110,7 +110,7 @@ Demo account: (위 심사용 계정)
 - Coins in this build can only be granted by the admin for the beta; there is no real-money purchase yet.
 ```
 - ⚠ **코인으로 유료 블록을 여는 기능**: 애플은 디지털 콘텐츠를 돈으로 팔면 **반드시 인앱결제**여야 해요. 지금처럼 코인을 "받기"만 하는 건 괜찮지만, 심사에서 물어볼 수 있어요. 충전이 열리면 인앱결제로 해야 해요
-- **코인 패스(자동 갱신 구독)를 열 때** (애플 3.1.2): 구독 화면(내 코인 → 코인 패스 카드)에 이름·기간(한 달)·가격·받는 것(달마다 400코인)·자동 갱신·해지 방법·이용약관·개인정보 처리방침 링크가 이미 다 있어요. App Store Connect 앱 설명 맨 아래에도 이용약관(EULA) 주소 `https://asmrblock.com/terms`를 한 줄 넣고, 구독 상품의 심사용 스크린샷은 그 카드를 찍어 올려요. 심사 메모에 "Coin Pass is an auto-renewable monthly subscription that adds 400 coins each paid month."를 한 줄 더해요
+- **코인 패스(자동 갱신 구독)를 열 때** (애플 3.1.2): 구독 화면(내 코인 → 코인 패스 카드)에 이름·기간(한 달)·가격·받는 것(달마다 400코인)·자동 갱신·해지 방법·이용약관·개인정보 처리방침 링크가 이미 다 있어요. 카드 아래 **"구독 되찾기"**(애플 3.1.1 구매 복원: 앱을 다시 깔았거나 휴대폰을 바꿨을 때 스토어의 구독을 지금 계정으로 다시 확인)도 있어요. App Store Connect 앱 설명에는 `docs/store/listing.md`의 "결제를 켤 때 자세한 설명에 더하기" 문단(이용약관 주소 포함)을 넣고, 구독 상품의 심사용 스크린샷은 그 카드를 찍어 올려요. 심사 메모에 "Coin Pass is an auto-renewable monthly subscription that adds 400 coins each paid month."를 한 줄 더해요
 - 사용자 콘텐츠 앱 규칙(1.2): 신고 ✓ · 관리자 확인 ✓ · 숨기기·업로드 막기 ✓ · **사용자 차단 ✓**("이 크리에이터 숨기기": 크리에이터 페이지·신고한 뒤, 내 정보에서 되돌리기) · 연락처(help@) ✓
 - 로그인: 이메일만 써서 "Apple로 로그인"은 필요 없어요 (구글·카카오 로그인을 붙이면 같이 넣어야 해요)
 - 암호화 질문: `app.json`에 `usesNonExemptEncryption: false`를 넣어서 빌드마다 묻지 않아요 (https만 써요)

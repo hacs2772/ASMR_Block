@@ -80,6 +80,22 @@ export function pickOfferToken(offers: { offerTokenAndroid?: string | null }[] |
   return offers?.find((o) => o.offerTokenAndroid)?.offerTokenAndroid ?? null;
 }
 
+/**
+ * "구독 되찾기"(스토어 심사의 구매 복원): 스토어가 돌려준 결제 중 이 코인 패스의 가장 최근 것.
+ * 아직 기다리는 결제는 빼고 (그건 결제가 끝나면 저절로 들어옴)
+ */
+export function pickRestore<T extends { productId: string; transactionDate: number; purchaseState?: string | null }>(
+  purchases: T[] | null | undefined,
+  productId: string,
+): T | null {
+  let best: T | null = null;
+  for (const p of purchases ?? []) {
+    if (p.productId !== productId || p.purchaseState === 'pending') continue;
+    if (!best || p.transactionDate > best.transactionDate) best = p;
+  }
+  return best;
+}
+
 /** 다음 갱신일·끝나는 날 ("12월 18일" · "December 18"). 모르면 빈 칸 */
 export function passDate(expiresAt: string | null | undefined, lang: string): string {
   const d = serverTime(expiresAt);
