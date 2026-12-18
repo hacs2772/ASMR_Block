@@ -48,6 +48,8 @@ async function api(request, method, path, token, data) {
 /** 웹 로그인 화면으로 로그인 */
 async function loginWeb(page, user) {
   await page.goto('/login');
+  // 아래 "회원가입" 링크에 글자가 있는지 (번역 자리 이름이 <link>라 글자가 사라졌던 적이 있음)
+  await expect(page.getByRole('link', { name: /회원가입|Sign up/ })).toBeVisible();
   await page.getByTestId('login-email').fill(user.email);
   await page.getByTestId('login-password').fill(user.password);
   await page.getByTestId('login-password').press('Enter');

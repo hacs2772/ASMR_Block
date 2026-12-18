@@ -85,7 +85,9 @@
   - 왼쪽 위 로고 = 앱 아이콘 그림(`components/brand/LogoMark.jsx`, 블록 셋 + 소리 막대). 블록 = `components/brand/Brick.jsx`(앱 C안과 같은 모양, `bars`를 주면 소리 막대가 움직임)
   - "조합 만들기" 버튼 = 블록 모양(`components/home/AssembleButton.jsx`): 누르면 블록 셋이 날아와 딸깍 조립된 뒤 편집기로. App Store/Google Play 버튼은 **출시 전 안내**(`components/common/ComingSoon.jsx`)
   - 웹 편집기 = 앱과 같은 옆으로 누운 두 줄(`pages/CreatePage.jsx`, `components/editor/`), 계산은 `src/lib/editorLogic.js`(앱 editor.ts와 같은 규칙, jest 테스트). 끌기는 pointer 이벤트(마우스·터치)로, 손가락 위치는 DOM에 직접 넣어 다시 그리지 않음
-  - API는 `src/api/api.js` 한 곳. 색은 `tailwind.config.js`(night·card·pink·ink·muted…)만 씀
+  - API는 `src/api/api.js` 한 곳. 색은 `tailwind.config.js`(night·card·pink·ink·muted…)만 씀 (`faint`는 작은 글씨도 대비 4.5:1이 넘는 #7C8397, 앱 `theme.ts`와 같음)
+  - 라우터 = react-router-dom 7(보안 고친 판). 첫 화면이 빨리 뜨게 **자주 안 여는 화면은 `App.js`의 `page(() => import(...))`로 열 때 받아 옴**(관리자·편집기·판매·약관·내 정보 등, 예전 조각 파일이 없으면 한 번 새로 고침). 첫 화면 쪽(홈·상점·추천 조합·듣기·로그인)은 그대로. 웹 nginx는 글자 파일 gzip, `index.html`은 `no-cache`(새로 배포하면 바로), `/static`은 30일
+  - `<Trans>` 자리 이름에 HTML 빈 태그 이름(`link`·`img`…)을 쓰면 글자가 사라짐 → `go` 등으로 (사전 검사가 막음)
   - 화면 글자는 사전(`src/locales/ko.json`·`en.json`)으로만. `src/codeSafety.test.js` = 없는 이름을 쓰면 실패(CRA 빌드 검사는 이걸 못 잡음 → 화면이 하얗게 멈추는 것 방지)
   - **웹을 앱처럼(PWA)**: `public/manifest.json` + 아이콘(`icon-192/512`, `icon-maskable-512`, `apple-touch-icon` = 앱 아이콘에서 만듦), `viewport-fit=cover`·아래쪽 safe-area. `components/common/Install.jsx`: 홈 화면에 추가 안내(안드로이드·PC 크롬은 버튼 한 번, 아이폰은 Safari 공유 → 홈 화면에 추가, **카톡 등 앱 안 브라우저는 다른 브라우저로 열기**), 휴대폰 첫 화면 배너(닫으면 안 보임), 앱 받기 창에서도 열림. 서비스 워커는 안 씀(업데이트가 늦게 보이는 문제 피함)
   - 듣기 화면(`pages/ListenPage.jsx`): **잠금화면 재생 조절(Media Session)** 조합 이름·그림·재생/멈춤/이동. **잠들기 타이머는 끝나는 시각(endsAt)과 시계로만 판단**(`lib/sleep.js`, jest) → 화면이 꺼져 타이머가 늦어져도 timeupdate·0.5초 타이머·화면 복귀 중 어디서든 늦지 않게 멈춤. 아이폰 브라우저는 소리 크기 조절을 무시해서 끝에 스르르가 아니라 그냥 멈춤

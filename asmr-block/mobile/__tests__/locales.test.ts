@@ -58,6 +58,15 @@ describe('번역 사전', () => {
     expect(bad).toEqual([]);
   });
 
+  // <Trans>의 자리 이름이 HTML 빈 태그(link·br·img…)와 같으면 안의 글자가 사라짐 (예전 로그인 화면의 빈 "회원가입" 링크)
+  it('<자리> 이름이 HTML 빈 태그와 겹치지 않음 (안의 글자가 사라짐)', () => {
+    const VOID = /<\/?(area|base|col|embed|hr|img|input|link|meta|param|source|track|wbr|keygen|command)\b/;
+    const bad = Object.entries({ ...flatKo, ...Object.fromEntries(Object.entries(flatEn).map(([k, v]) => [`en:${k}`, v])) })
+      .filter(([, v]) => VOID.test(String(v)))
+      .map(([k]) => k);
+    expect(bad).toEqual([]);
+  });
+
   it('웹과 같은 부분(트리거·스티커·말소리·시간·언어)은 글자까지 같음', () => {
     const web = (lang: string) => JSON.parse(readFileSync(join(__dirname, `../../frontend/src/locales/${lang}.json`), 'utf8'));
     const webKo = web('ko');

@@ -49,7 +49,7 @@ export function LoginPage() {
 
   return (
     <AuthShell title={t('auth.loginTitle')} sub={t('auth.loginSub')} beta={location.state?.from || '/create'}
-      footer={<Trans i18nKey="auth.newHere" components={{ link: <Link to="/signup" className="font-bold text-pink-text" /> }} />}>
+      footer={<Trans i18nKey="auth.newHere" components={{ go: <Link to="/signup" className="font-bold text-pink-text" /> }} />}>
       <form onSubmit={submit} className="space-y-4">
         <label className="block"><span className="label">{t('auth.email')}</span>
           <input className="input" type="email" value={email} onChange={(e) => { setEmail(e.target.value); setError(null); }} required autoComplete="email" data-testid="login-email" />
@@ -86,7 +86,7 @@ export function SignupPage() {
 
   return (
     <AuthShell title={t('auth.signupTitle')} sub={t('auth.signupSub')} beta="/create"
-      footer={<Trans i18nKey="auth.haveAccount" components={{ link: <Link to="/login" className="font-bold text-pink-text" /> }} />}>
+      footer={<Trans i18nKey="auth.haveAccount" components={{ go: <Link to="/login" className="font-bold text-pink-text" /> }} />}>
       <form onSubmit={submit} className="space-y-4">
         <label className="block"><span className="label">{t('auth.email')}</span>
           <input className="input" type="email" value={form.email} onChange={set('email')} required autoComplete="email" />

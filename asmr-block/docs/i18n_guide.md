@@ -41,8 +41,10 @@ const { t } = useTranslation();
 <p>{t('sell.title')}</p>
 <p>{t('sell.tooShort', { sec: 10 })}</p>                 // "{{sec}}초보다 길어야 해요"
 <p>{t('common.coins', { count: 30 })}</p>                // 영어는 coins_one / coins_other, 한국어는 하나
-<Trans i18nKey="auth.newHere" components={{ link: <Link to="/signup" /> }} />   // 글 안의 링크·굵은 글씨
+<Trans i18nKey="auth.newHere" components={{ go: <Link to="/signup" /> }} />   // 글 안의 링크·굵은 글씨 ("처음이세요? <go>회원가입</go>")
 ```
+
+- ⚠ `<Trans>`의 자리 이름에 **HTML 빈 태그 이름(`link`·`img`·`input`·`meta`·`hr`…)을 쓰지 않아요**. 빈 태그로 읽혀서 안의 글자가 사라져요 (예전 로그인 화면의 빈 "회원가입" 링크). `go`·`terms`·`b`처럼 쓰고, 사전 검사(웹 `locales.test.js` · 앱 `locales.test.ts`)가 막아요
 
 - 사전에 키를 넣을 때는 **ko.json과 en.json 둘 다** (같은 자리, 같은 `{{변수}}`)
 - 영어는 한국어보다 30~50% 길어요 → 버튼·칩·블록 안 글자는 짧게. 좁은 칸은 `truncate`·`whitespace-nowrap`·줄바꿈 자리를 미리 생각

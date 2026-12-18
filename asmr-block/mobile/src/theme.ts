@@ -24,7 +24,7 @@ export const colors = {
   primaryText: '#FF85AF',
   text: '#F2F3F7',
   muted: '#A4AABA',
-  faint: '#6B7286',
+  faint: '#7C8397', // 작은 글씨도 바탕·카드에서 대비 4.5:1 넘게 (접근성, 웹과 같음)
   danger: '#FF6F6F',
   success: '#3FCF8E',
   warn: '#E9BC55',
