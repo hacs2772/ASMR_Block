@@ -1,6 +1,7 @@
 import { api } from './client';
 import type {
   Tag,
+  AdsConfig,
   BlockRecommendations,
   CoinTransaction,
   ComboRecommendations,
@@ -217,6 +218,11 @@ export const coinApi = {
   packs: () => api<CoinPacks>('/coins/packs'),
   /** 스토어 결제를 서버가 확인하고 충전 (같은 결제는 한 번만) */
   charge: (body: ChargeBody) => api<ChargeResult>('/me/coins/charge', { method: 'POST', body }),
+};
+
+/** 앱 광고 (구글 AdMob): 서버가 켰는지·광고 단위 id (로그인 없이) */
+export const adsApi = {
+  config: () => api<AdsConfig>('/ads/config'),
 };
 
 /** 내 블록함: 상점에서 담은 블록 (편집기에는 이것만 보임) */

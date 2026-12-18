@@ -168,7 +168,8 @@
     "sellTitle": "Sell your triggers as blocks",
     "sellBody": "Any tapping or whispers you recorded",
     "freeTitle": "Stack your first tingles with free blocks",
-    "freeBody": "Free tapping, rain and noise blocks"
+    "freeBody": "Free tapping, rain and noise blocks",
+    "privacy": "Ad privacy settings"
   },
   "beta": {
     "failed": "Couldn't start the beta",

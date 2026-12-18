@@ -1,5 +1,6 @@
 {
   "ios": {
-    "NSPhotoLibraryUsageDescription": "To choose a cover photo or a video for your block, the app needs to open your photo library."
+    "NSPhotoLibraryUsageDescription": "To choose a cover photo or a video for your block, the app needs to open your photo library.",
+    "NSUserTrackingUsageDescription": "This is used to show you more relevant ads. The app works the same if you don't allow it."
   }
 }

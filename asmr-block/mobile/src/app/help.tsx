@@ -6,6 +6,7 @@ import { BrickStack } from '@/components/Brand';
 import { FeedbackForm } from '@/components/FeedbackForm';
 import { GuideModal } from '@/components/guide/GuideModal';
 import { guideSteps } from '@/lib/guide';
+import { adPrivacyRequired, openAdPrivacy } from '@/lib/adMob';
 import { privacyUrl, termsUrl } from '@/lib/links';
 import { Glossary, TingleWord } from '@/components/tingle/Tingle';
 import { Button } from '@/components/ui';
@@ -60,6 +61,11 @@ export default function HelpScreen() {
       <FeedbackForm />
 
       <LanguageSwitch />
+
+      {adPrivacyRequired() ? (
+        <Button title={t('ads.privacy')} variant="secondary" icon="shield-checkmark-outline"
+          onPress={() => void openAdPrivacy()} testID="help-ad-privacy" />
+      ) : null}
 
       <View style={styles.legal}>
         <Text style={styles.legalLink} onPress={() => void Linking.openURL(termsUrl())} accessibilityRole="link">{t('legal.terms')}</Text>

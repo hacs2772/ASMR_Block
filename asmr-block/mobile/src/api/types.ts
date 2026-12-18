@@ -236,6 +236,9 @@ export type Wallet = { balance: number; paid: number; bonus: number; debt: numbe
 /** 코인 충전 상품 (인앱결제). enabled=false면 충전 버튼을 숨김, android·ios = 그 스토어가 준비됐는지 */
 export type CoinPacks = { enabled: boolean; android: boolean; ios: boolean; packs: { productId: string; coins: number }[] };
 
+/** 앱 광고 설정 (구글 AdMob, 로그인 없이). enabled=false면 우리 안내만, test = 구글 시험 광고, 배너 id는 진짜 광고일 때만 */
+export type AdsConfig = { enabled: boolean; test: boolean; androidBanner?: string | null; iosBanner?: string | null };
+
 /** 충전 요청: 안드로이드 = purchaseToken, 아이폰 = transactionId */
 export type ChargeBody = { platform: 'android' | 'ios'; productId: string; purchaseToken?: string; transactionId?: string };
 

@@ -5,7 +5,7 @@ import { CONTACT_EMAIL } from './contact';
  * Privacy Policy · Terms of Service, English translation of legal.ko.js (same sections in the same order).
  * The Korean original prevails — when legal.ko.js changes, update this file too.
  */
-export const EFFECTIVE = 'December 9, 2026';
+export const EFFECTIVE = 'December 18, 2026';
 
 /** Shown at the top of the English pages only */
 export const NOTICE = {
@@ -33,6 +33,7 @@ export const PRIVACY = {
           <li><b>Phone notifications (app)</b>: if you turn on &lsquo;Also on my phone&rsquo;, the phone address for notifications (push token) and device type. We use them only to send your notification updates to that phone, and delete them when you turn it off, sign out or delete your account</li>
           <li><b>Error logs</b>: when a screen freezes or an error happens, the error details, the page you were on, the browser or app version and, if you were signed in, whose account it happened to. We use them only to fix problems and delete them if the error doesn&rsquo;t happen again for 30 days</li>
           <li><b>Coin top-ups (once open)</b>: when you buy coins in the app, the purchase confirmation number and product from Google Play or the App Store. We use them to check that the payment is real and that the same payment isn&rsquo;t added twice. We never receive payment details such as card numbers</li>
+          <li><b>App ads (once on)</b>: if Google ads (AdMob) are turned on in the ad space on the app&rsquo;s home screen, Google receives device information such as your device&rsquo;s advertising ID, plus which ads you saw and tapped, directly, to show and count ads. In places such as Europe we ask for your consent first, and on iPhone you only get personalized ads if you choose &lsquo;Allow tracking&rsquo;. We never put ads on the listening screen, and the website has no ads</li>
           <li><b>The line you write for Tonight&rsquo;s mix</b>: words such as &lsquo;reading in a café on a rainy day&rsquo;. We use them to stack the mix, and they are kept only as that mix&rsquo;s description (deleted when you delete the mix)</li>
           <li><b>Information created automatically when you connect</b>: access logs such as your IP address and browser type</li>
         </ul>
@@ -73,6 +74,7 @@ export const PRIVACY = {
           <li><b>jsDelivr (font delivery)</b>: access logs may be sent when the site&rsquo;s fonts load.</li>
           <li><b>Expo (650 Industries, Inc., USA)</b>: if you turn on phone notifications, the notification text and your phone&rsquo;s push token pass through Expo&rsquo;s notification service to Google (Android) or Apple (iPhone) notification servers.</li>
           <li><b>Google LLC · Apple Inc. (USA)</b>: when you buy coins in the app, Google Play or the App Store handles the payment, and we ask them to confirm it using the confirmation number.</li>
+          <li><b>Google LLC (USA, AdMob)</b>: if ads are turned on in the app, Google picks and shows them. Google then receives device and ad information directly, under Google&rsquo;s own privacy policy. You can turn off personalized ads with &lsquo;Ad privacy settings&rsquo; in the app&rsquo;s help (shown only where consent is asked) or in your phone&rsquo;s settings.</li>
           <li><b>Anthropic, PBC (USA)</b>: when AI is on, AI (Claude) reads the line you write for Tonight&rsquo;s mix and picks matching triggers. Only your words are sent, never account details such as your email or nickname.</li>
           <li>Account information and uploaded files are stored on servers managed by the operator (Republic of Korea).</li>
         </ul>
@@ -80,7 +82,7 @@ export const PRIVACY = {
     },
     {
       title: 'Browser storage and cookies',
-      body: <p>We save your login, your beta guest account details, the language you choose and, if you came through an invite link, the invite code (removed as soon as you log in, kept 7 days at most) in <b>browser storage (localStorage)</b>. We don&rsquo;t use advertising or tracking cookies. Cloudflare may use cookies that are strictly necessary for security.</p>,
+      body: <p>We save your login, your beta guest account details, the language you choose and, if you came through an invite link, the invite code (removed as soon as you log in, kept 7 days at most) in <b>browser storage (localStorage)</b>. The website doesn&rsquo;t use advertising or tracking cookies. Cloudflare may use cookies that are strictly necessary for security.</p>,
     },
     {
       title: 'Your rights',

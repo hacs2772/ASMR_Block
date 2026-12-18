@@ -72,6 +72,12 @@ services:
       APP_IAP_APPLE_ISSUER_ID: ${IAP_APPLE_ISSUER_ID:-}
       APP_IAP_APPLE_KEY_ID: ${IAP_APPLE_KEY_ID:-}
       APP_IAP_APPLE_PRIVATE_KEY_FILE: ${IAP_APPLE_KEY_FILE:-}
+      # 앱 광고(구글 AdMob): 기본은 꺼짐. 켜려면 .env.public 에 ADS_ENABLED=true + ADS_TEST=false + 광고 단위 id (docs/ads_guide.md)
+      APP_ADS_ENABLED: ${ADS_ENABLED:-false}
+      APP_ADS_TEST: ${ADS_TEST:-true}
+      APP_ADS_ANDROID_BANNER: ${ADS_ANDROID_BANNER:-}
+      APP_ADS_IOS_BANNER: ${ADS_IOS_BANNER:-}
+      APP_ADS_PUBLISHER_ID: ${ADS_PUBLISHER_ID:-}
       # 샘플 블록 소리 파일(합성음)을 처음 켤 때 만들어 둠 (이미 있으면 건너뜀, 1~2분)
       APP_GENERATE_SAMPLE_AUDIO: "true"
     volumes:

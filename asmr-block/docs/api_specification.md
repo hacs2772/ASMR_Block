@@ -25,6 +25,7 @@
 15. [환영 코인 · 친구 초대](#15-환영-코인--친구-초대-v24) (V24)
 16. [블록 찜하기 · 비슷한 소리](#16-블록-찜하기--비슷한-소리-v25) (V25)
 17. [크리에이터 팔로우 · 팅글 표시 · 팅글 찾기](#17-크리에이터-팔로우--팅글-표시--팅글-찾기-v26) (V26)
+18. [앱 광고 (구글 AdMob)](#18-앱-광고-구글-admob-기본은-꺼짐-appadsenabledfalse)
 
 ---
 
@@ -913,8 +914,23 @@ V16. 유료 블록(`price` > 0)은 **코인**으로 사요. 코인은 두 가지
 
 ---
 
+## 18. 앱 광고 (구글 AdMob, 기본은 꺼짐 `app.ads.enabled=false`)
+
+사용자 안내 `docs/ads_guide.md`. DB 표 없이 설정(`app.ads.*`)만.
+
+| Method | URL | 인증 | 설명 |
+|------|------|------|------|
+| GET | `/ads/config` | - | 앱 홈 광고 자리 설정 `{ "enabled": true, "test": false, "androidBanner": "ca-app-pub-…/…", "iosBanner": "ca-app-pub-…/…" }`. 꺼져 있으면 `{ "enabled": false, "test": false }`, 시험 모드면 `{ "enabled": true, "test": true }`(배너 id 없음 → 앱이 구글 시험 광고) |
+| GET | `https://asmrblock.com/app-ads.txt` | - | **API 주소가 아님** (사이트 바로 아래, 웹 nginx → 백엔드). 게시자 id가 있으면 `text/plain` `google.com, pub-…, DIRECT, f08c47fec0942fa0`, 없거나 모양이 틀리면 404 |
+
+- 배너 id는 `ca-app-pub-숫자/숫자` 모양일 때만 내보냄(앱 id `~`·다른 글자는 빠짐, 진짜 광고인데 맞는 id가 없으면 서버 로그에 경고). 앱도 같은 모양 검사(`lib/ads.ts`)를 하고, 개발 빌드는 늘 시험 광고
+- 앱은 설치용 빌드에만 광고 모듈이 있음(Expo Go·웹 미리보기·웹사이트는 우리 안내 카드만). 동의(유럽 UMP · 아이폰 추적 허용) → `maxAdContentRating` PG → 시작 → 홈 맨 아래 배너, 못 띄우면 우리 안내 카드. 듣는 화면에는 광고 없음
+
+---
+
 ## 향후 추가 예정
-- 코인 충전 실제로 열기(스토어 상품·키 넣기, `docs/iap_guide.md`), 구독, 환불 알림(스토어 환불 → 코인 회수)
+- 코인 충전 실제로 열기(스토어 상품·키 넣기, `docs/iap_guide.md`), 구독
+- 앱 광고 켜기(AdMob 계정·id 넣고 새로 빌드, `docs/ads_guide.md`)
 - 유료 원본 보호 강화: S3/R2 서명된 URL
 - 저장소 S3/R2 + CDN
 

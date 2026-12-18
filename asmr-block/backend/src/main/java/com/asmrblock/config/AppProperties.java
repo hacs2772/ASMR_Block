@@ -37,7 +37,8 @@ public record AppProperties(
         @Valid @NotNull Cleanup cleanup,
         @Valid @NotNull Ai ai,
         @Valid @NotNull Push push,
-        @Valid @NotNull Iap iap) {
+        @Valid @NotNull Iap iap,
+        @Valid @NotNull Ads ads) {
 
     public record Jwt(
             @NotBlank(message = "JWT 비밀키가 없습니다. JWT_SECRET 환경변수를 설정하세요.") // i18n-ok (켤 때 설정 검사)
@@ -201,6 +202,14 @@ public record AppProperties(
         public java.util.Optional<Pack> pack(String productId) {
             return packs == null ? java.util.Optional.empty() : packs.stream().filter(p -> p.productId().equals(productId)).findFirst();
         }
+    }
+
+    /**
+     * 앱 광고 (구글 AdMob, DB 표 없이 설정만). enabled = 앱 홈 광고 자리에 구글 광고를 보일지 (끄면 우리 서비스 안내),
+     * test = 구글 시험 광고만 (눌러도 되는 광고, 설치용 앱에서 자리 확인), androidBanner·iosBanner = AdMob 광고 단위 id (ca-app-pub-…/…),
+     * publisherId = 게시자 id (pub-…, https://asmrblock.com/app-ads.txt 에 넣음). 잘못 적은 값은 켤 때 멈추지 않고 무시 (docs/ads_guide.md)
+     */
+    public record Ads(boolean enabled, boolean test, String androidBanner, String iosBanner, String publisherId) {
     }
 
     /** 완성본(합친 파일) 만들기 설정 */

@@ -63,6 +63,7 @@ public class SecurityConfig {
                     "/api/v1/blocks/*/similar",                             // 비슷한 소리
                     "/api/v1/tingle-test",                                  // 팅글 찾기 테스트 (V26)
                     "/api/v1/coins/packs",                                  // 코인 충전 상품 (열렸는지)
+                    "/api/v1/ads/config", "/app-ads.txt",                   // 앱 광고 설정 · 광고 판매처 파일
                     "/s/*", "/s/*/card.png",                                // 공유 링크 미리보기 (공개 조합만 카드)
                     "/s/b/*", "/s/b/*/card.png", "/s/c/*", "/s/c/*/card.png" // 블록·크리에이터 공유 링크
                 ).permitAll()

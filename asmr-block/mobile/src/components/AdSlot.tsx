@@ -1,14 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { adsApi } from '@/api/endpoints';
 import { Text } from '@/components/AppText';
+import { AdMobBanner } from '@/components/ads/AdMobBanner';
 import type { IconName } from '@/components/ui';
+import { adsAvailable } from '@/lib/adMob';
+import { bannerChoice } from '@/lib/ads';
 import { colors, radius, space } from '@/theme';
 import { useTranslation } from 'react-i18next';
 
 /**
- * 홈 광고 자리. 지금은 우리 서비스 안내(자체 광고)를 보여주고,
- * 출시 빌드(EAS)에서 광고 SDK(AdMob 등) 배너로 바꿔 끼움.
+ * 홈 광고 자리 (듣는 화면에는 광고를 넣지 않음).
+ * 서버가 광고를 켜고(GET /ads/config) 설치용 앱이면 구글 배너(AdMob), 뜨기 전·못 띄우면 우리 서비스 안내(자체 광고).
+ * Expo Go·웹 미리보기·서버가 끈 동안(기본)은 우리 안내만 (docs/ads_guide.md)
  */
 /** title·body = 사전 키 (ads.*) */
 const HOUSE_ADS: { icon: IconName; title: string; body: string; href: Href; color: string }[] = [
@@ -17,6 +24,24 @@ const HOUSE_ADS: { icon: IconName; title: string; body: string; href: Href; colo
 ];
 
 export function AdSlot({ index = 0 }: { index?: number }) {
+  const available = adsAvailable();
+  const config = useQuery({ queryKey: ['ads', 'config'], queryFn: adsApi.config, enabled: available, staleTime: 30 * 60_000, retry: false });
+  const choice = available ? bannerChoice(config.data, Platform.OS, __DEV__) : null;
+  const [shown, setShown] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const onShown = useCallback(() => setShown(true), []);
+  const onFailed = useCallback(() => { setShown(false); setFailed(true); }, []);
+  const google = choice != null && !failed;
+  return (
+    <View>
+      {google ? <AdMobBanner choice={choice} onShown={onShown} onFailed={onFailed} /> : null}
+      {google && shown ? null : <HouseAd index={index} />}
+    </View>
+  );
+}
+
+/** 우리 서비스 안내 (판매해 보기 · 무료 블록) */
+function HouseAd({ index }: { index: number }) {
   const { t } = useTranslation();
   const ad = HOUSE_ADS[index % HOUSE_ADS.length];
   return (

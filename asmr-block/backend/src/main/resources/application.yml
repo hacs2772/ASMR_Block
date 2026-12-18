@@ -181,6 +181,17 @@ app:
       api-base-url: ${APP_IAP_APPLE_API_URL:https://api.storekit.itunes.apple.com}
       sandbox-api-base-url: ${APP_IAP_APPLE_SANDBOX_API_URL:https://api.storekit-sandbox.itunes.apple.com}
 
+  ads:
+    # 앱 광고 (구글 AdMob). false면 앱 홈 광고 자리에 우리 서비스 안내만 (docs/ads_guide.md)
+    enabled: ${APP_ADS_ENABLED:false}
+    # true면 구글 시험 광고만 보여 줌 (눌러도 되는 광고). 진짜 광고 단위를 넣고 false로
+    test: ${APP_ADS_TEST:true}
+    # AdMob → 앱 → 광고 단위 (배너) id. 예: ca-app-pub-1234567890123456/1234567890
+    android-banner: ${APP_ADS_ANDROID_BANNER:}
+    ios-banner: ${APP_ADS_IOS_BANNER:}
+    # AdMob 게시자 id (pub-로 시작). 넣으면 https://asmrblock.com/app-ads.txt 가 만들어짐 (스토어 등록 웹사이트 확인용)
+    publisher-id: ${APP_ADS_PUBLISHER_ID:}
+
 management:
   endpoints:
     web:
