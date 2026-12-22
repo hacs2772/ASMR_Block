@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { IoBarChart, IoBug, IoChatbubbles, IoColorPalette, IoFlag, IoHappy, IoShieldCheckmark, IoWallet } from 'react-icons/io5';
+import { IoBarChart, IoBug, IoChatbubbles, IoColorPalette, IoFlag, IoHappy, IoPhonePortrait, IoShieldCheckmark, IoWallet } from 'react-icons/io5';
+import AppVersionManager from '../components/admin/AppVersionManager';
 import BlockReview from '../components/admin/BlockReview';
 import CategoryManager from '../components/admin/CategoryManager';
 import CoinManager from '../components/admin/CoinManager';
@@ -21,6 +22,7 @@ const TABS = [
   { key: 'categories', label: '트리거 종류', icon: IoColorPalette },
   { key: 'stickers', label: '스티커', icon: IoHappy },
   { key: 'coins', label: '코인', icon: IoWallet },
+  { key: 'app', label: '앱 버전', icon: IoPhonePortrait },
 ];
 
 /** 관리자 페이지: 관리자 계정으로 로그인했을 때만 (서버도 ADMIN 권한을 다시 확인) */
@@ -90,6 +92,7 @@ function AdminPage() {
         {tab === 'categories' && <CategoryManager />}
         {tab === 'stickers' && <StickerManager />}
         {tab === 'coins' && <CoinManager />}
+        {tab === 'app' && <AppVersionManager />}
       </div>
     </div>
   );

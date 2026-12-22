@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.asmrblock.release.AppReleaseMapper">
+
+    <select id="findAll" resultType="com.asmrblock.release.AppRelease">
+        SELECT platform, min_version, latest_version, store_url, updated_at
+        FROM app_release
+        ORDER BY platform
+    </select>
+
+    <update id="update">
+        UPDATE app_release
+        SET min_version = #{minVersion},
+            latest_version = #{latestVersion},
+            store_url = #{storeUrl},
+            updated_at = NOW()
+        WHERE platform = #{platform}
+    </update>
+</mapper>

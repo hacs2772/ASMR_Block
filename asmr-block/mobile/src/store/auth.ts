@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isUnreachable } from '@/api/client';
 import { authApi, userApi } from '@/api/endpoints';
 import type { User } from '@/api/types';
 import { betaGuest, session } from '@/lib/session';
@@ -25,6 +26,8 @@ type AuthState = {
   status: 'loading' | 'guest' | 'signedIn';
   user: User | null;
   bootstrap: () => Promise<void>;
+  /** 내 정보 다시 받기 (점검이 끝났을 때 · 처음에 못 받았으면) */
+  refreshUser: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   signup: (email: string, password: string, nickname: string) => Promise<void>;
   /** 베타 기간만: 이 기기의 손님 계정으로 (없으면 새로 만들어) 바로 로그인 */
@@ -49,9 +52,23 @@ export const useAuth = create<AuthState>((set, get) => ({
     }
     try {
       set({ status: 'signedIn', user: await userApi.me() });
-    } catch {
+    } catch (e) {
+      // 점검 중·인터넷 끊김이면 로그인은 그대로 두고 (내려받은 조합은 들을 수 있게) 다시 되면 내 정보를 받음 (_layout)
+      if (isUnreachable(e)) {
+        set({ status: 'signedIn', user: null });
+        return;
+      }
       await session.clear();
       set({ status: 'guest', user: null });
+    }
+  },
+
+  refreshUser: async () => {
+    if (get().status !== 'signedIn' || !session.get()) return;
+    try {
+      set({ user: await userApi.me() });
+    } catch {
+      // 다음에 다시 (토큰이 만료됐으면 api 클라이언트가 로그아웃시킴)
     }
   },
 

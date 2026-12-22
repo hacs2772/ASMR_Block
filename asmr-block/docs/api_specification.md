@@ -944,6 +944,19 @@ V16. 유료 블록(`price` > 0)은 **코인**으로 사요. 코인은 두 가지
 
 ---
 
+## 19. 앱 버전 안내 · 점검 중 (V33)
+
+| Method | URL | 인증 | 설명 |
+|------|------|------|------|
+| GET | `/app/version` | - | `{ "android": { "minVersion": "1.0.0", "latestVersion": "1.2.0", "storeUrl": "https://play.google.com/…" }, "ios": { …, "storeUrl": null } }`. 앱 버전 < `minVersion` → 업데이트 필수 화면, < `latestVersion` → 홈 "새 버전" 띠. 처음엔 둘 다 `0.0.0`(안내 없음). 가벼워서 웹·앱이 점검이 끝났는지 볼 때도 부름 |
+| GET | `/admin/app-version` | ADMIN | `[{ "platform": "android", "minVersion", "latestVersion", "storeUrl", "updatedAt" }, { "platform": "ios", … }]` |
+| PUT | `/admin/app-version/{platform}` | ADMIN | `{ "minVersion": "1.0", "latestVersion": "1.2.0", "storeUrl": "https://…" }` → 바뀐 줄. 버전은 `1`·`1.2`·`1.2.3`(자리마다 숫자 4개까지, 숫자로 비교 1.10 > 1.9), 최소 > 최신이면 400, 주소는 https만(비우면 없음), android·ios 말고는 404 |
+
+- **점검 중 대답**: 백엔드가 꺼져 있는 동안(공개 서버를 다시 켜는 1~2분) 웹 nginx가 `/api/` 요청에 `503` + `{ "success": false, "error": { "code": "MAINTENANCE", "message": "잠깐 점검 중이에요. 곧 다시 열려요." } }`(`Retry-After: 30`). 백엔드가 직접 준 502(스토어에 못 닿음 등)는 그대로
+- 웹·앱은 이 503 · Cloudflare 520~530 · 우리 대답이 아닌 502/503/504를 "점검 중"으로 봄(`lib/serverStatus`) → 한 번 더 확인해서 정말이면 화면 위 띠 + 10초마다 다시 확인. 이때와 인터넷이 끊겼을 때는 **로그아웃하지 않음**(토큰 갱신이 서버에 닿지 못해도 토큰을 그대로 둠)
+
+---
+
 ## 향후 추가 예정
 - 코인 충전·코인 패스 실제로 열기(스토어 상품·키 넣기, `docs/iap_guide.md`)
 - 앱 광고 켜기(AdMob 계정·id 넣고 새로 빌드, `docs/ads_guide.md`)

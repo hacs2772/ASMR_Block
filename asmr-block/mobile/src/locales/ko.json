@@ -134,9 +134,10 @@
     "other": "기타"
   },
   "errors": {
-    "network": "서버에 연결할 수 없어요. PC에서 서버가 켜져 있는지, 같은 와이파이인지 확인해주세요.",
+    "network": "인터넷 연결을 확인해 주세요.",
     "generic": "요청을 처리하지 못했어요.",
-    "offline": "서버에 연결할 수 없어요"
+    "offline": "서버에 연결할 수 없어요",
+    "networkDev": "서버에 연결할 수 없어요. PC에서 서버가 켜져 있는지, 같은 와이파이인지 확인해주세요."
   },
   "share": {
     "copied": "링크를 복사했어요",
@@ -1215,5 +1216,19 @@
     "restoreNone": "이 스토어 계정에는 코인 패스 구독이 없어요.",
     "restoreFailed": "구독을 되찾지 못했어요",
     "restoreFailedBody": "잠시 뒤에 다시 해 주세요."
+  },
+  "update": {
+    "requiredTitle": "새 버전이 나왔어요",
+    "requiredBody": "지금 버전은 더 이상 쓸 수 없어요. 업데이트해도 내 조합과 블록은 그대로예요.",
+    "versions": "지금 {{current}} · {{min}} 이상 필요",
+    "button": "업데이트하기",
+    "available": "새 버전({{version}})이 나왔어요",
+    "short": "업데이트",
+    "dismiss": "닫기"
+  },
+  "server": {
+    "maintenance": "잠깐 점검 중이에요. 곧 다시 열려요",
+    "offline": "인터넷에 연결되지 않았어요",
+    "retry": "다시 해 보기"
   }
 }

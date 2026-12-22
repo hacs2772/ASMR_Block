@@ -1,5 +1,6 @@
 import { API_URL } from '@/lib/config';
 import { session, type Tokens } from '@/lib/session';
+import { isMaintenanceResponse, markServerOk, reportServerTrouble } from '@/lib/serverStatus';
 import i18n, { currentLang } from '@/locales';
 
 /** 서버가 보낸 오류 (ApiResponse.error) */
@@ -21,6 +22,23 @@ type RequestOptions = {
   retryOnUnauthorized?: boolean;
 };
 
+/**
+ * 서버에 닿지 못한 오류인지 (인터넷 끊김 · 점검 중 · 서버 오류). 이럴 땐 로그아웃하지 않고 다시 되기를 기다림
+ * (예전엔 공개 서버를 다시 켜는 동안 앱을 열면 로그인이 풀렸음)
+ */
+export function isUnreachable(e: unknown): boolean {
+  return e instanceof ApiError && (e.code === 'NETWORK_ERROR' || e.code === 'MAINTENANCE' || e.status >= 500);
+}
+
+/** 인터넷 끊김 안내 (개발할 때는 PC 서버를 켰는지·같은 와이파이인지) */
+function networkError(): ApiError {
+  return new ApiError(0, 'NETWORK_ERROR', i18n.t(__DEV__ ? 'errors.networkDev' : 'errors.network'));
+}
+
+function maintenanceError(): ApiError {
+  return new ApiError(503, 'MAINTENANCE', i18n.t('server.maintenance'));
+}
+
 // 토큰이 완전히 만료되면(갱신 실패) 호출됨 → 로그인 화면으로 보내는 용도
 let onSessionExpired: () => void = () => {};
 export function setSessionExpiredHandler(handler: () => void) {
@@ -28,27 +46,31 @@ export function setSessionExpiredHandler(handler: () => void) {
 }
 
 // refreshToken은 한 번 쓰면 바뀌므로, 여러 요청이 동시에 401을 받아도 갱신은 한 번만
-let refreshing: Promise<boolean> | null = null;
+// 서버가 갱신을 거절했을 때(rejected)만 로그아웃, 서버에 닿지 못했으면(offline·maintenance) 토큰을 그대로 둠
+type RefreshResult = 'ok' | 'rejected' | 'offline' | 'maintenance';
+let refreshing: Promise<RefreshResult> | null = null;
 
-async function refreshTokens(): Promise<boolean> {
+async function refreshTokens(): Promise<RefreshResult> {
   const current = session.get();
-  if (!current) return false;
+  if (!current) return 'rejected';
+  let res: Response;
   try {
-    const res = await fetch(`${API_URL}/auth/refresh`, {
+    res = await fetch(`${API_URL}/auth/refresh`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refreshToken: current.refreshToken }),
     });
-    const json = await res.json().catch(() => null);
-    if (!res.ok || !json?.success) return false;
-    await session.save(json.data as Tokens);
-    return true;
   } catch {
-    return false;
+    return 'offline';
   }
+  const json = await res.json().catch(() => null);
+  if (isMaintenanceResponse(res.status, json) || res.status >= 500) return 'maintenance';
+  if (!res.ok || !json?.success) return 'rejected';
+  await session.save(json.data as Tokens);
+  return 'ok';
 }
 
-function refreshOnce(): Promise<boolean> {
+function refreshOnce(): Promise<RefreshResult> {
   refreshing ??= refreshTokens().finally(() => {
     refreshing = null;
   });
@@ -73,18 +95,29 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
       body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(0, 'NETWORK_ERROR', i18n.t('errors.network'));
+    reportServerTrouble();
+    throw networkError();
   }
 
   if (res.status === 401 && retryOnUnauthorized && tokens && !path.startsWith('/auth/')) {
-    if (await refreshOnce()) {
+    const refreshed = await refreshOnce();
+    if (refreshed === 'ok') {
       return api<T>(path, { ...options, retryOnUnauthorized: false });
+    }
+    if (refreshed !== 'rejected') {
+      reportServerTrouble();
+      throw refreshed === 'offline' ? networkError() : maintenanceError();
     }
     await session.clear();
     onSessionExpired();
   }
 
   const json = await res.json().catch(() => null);
+  if (isMaintenanceResponse(res.status, json)) {
+    reportServerTrouble();
+    throw maintenanceError();
+  }
+  markServerOk();
   if (!res.ok || !json?.success) {
     throw new ApiError(
       res.status,

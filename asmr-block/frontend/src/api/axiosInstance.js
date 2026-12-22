@@ -1,5 +1,6 @@
 import axios from 'axios';
-import { currentLang } from '../locales';
+import i18n, { currentLang } from '../locales';
+import { isMaintenanceResponse, markServerOk, reportServerTrouble } from '../lib/serverStatus';
 
 const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080/api/v1';
 
@@ -42,13 +43,38 @@ const refreshTokens = async () => {
 
 const isAuthRequest = (url = '') => url.includes('/auth/');
 
-// 응답 인터셉터 - Access Token 만료(401) 시 자동 갱신 후 재시도
+/**
+ * 갱신이 서버에 닿지 못했는지 (인터넷 끊김 · 점검 중 · 서버 오류). 이럴 땐 로그아웃하지 않고 토큰을 그대로 둠
+ * (예전엔 공개 서버를 다시 켜는 동안 토큰이 만료되면 로그인이 풀렸음)
+ */
+const refreshUnreachable = (e) => axios.isAxiosError(e) && (!e.response || e.response.status >= 500);
+
+/** 점검 중 대답(nginx 503 · Cloudflare 오류 페이지)은 화면 언어의 안내 한 줄로 바꿔 둠 → errorMessage(e)가 그 글을 보여 줌 */
+function asMaintenance(error) {
+  error.response.data = { success: false, data: null, error: { code: 'MAINTENANCE', message: i18n.t('server.maintenance') } };
+  return error;
+}
+
+// 응답 인터셉터 - 서버가 대답했는지 알려 주고(점검 중 띠), Access Token 만료(401) 시 자동 갱신 후 재시도
 axiosInstance.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    markServerOk();
+    return response;
+  },
   async (error) => {
+    if (axios.isCancel(error)) return Promise.reject(error);
+    if (!error.response) {
+      reportServerTrouble();
+      return Promise.reject(error);
+    }
+    if (isMaintenanceResponse(error.response.status, error.response.data)) {
+      reportServerTrouble();
+      return Promise.reject(asMaintenance(error));
+    }
+    markServerOk();
     const originalRequest = error.config;
 
-    if (error.response?.status === 401 && originalRequest && !originalRequest._retry
+    if (error.response.status === 401 && originalRequest && !originalRequest._retry
         && !isAuthRequest(originalRequest.url)) {
       originalRequest._retry = true;
 
@@ -58,7 +84,12 @@ axiosInstance.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${accessToken}`;
         return axiosInstance(originalRequest);
       } catch (refreshError) {
-        // 갱신도 실패 → 다시 로그인
+        if (refreshUnreachable(refreshError)) {
+          // 서버에 닿지 못함 → 로그인은 그대로, 다시 되면 이어서
+          reportServerTrouble();
+          return Promise.reject(error);
+        }
+        // 서버가 갱신을 거절함 → 다시 로그인
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');
         localStorage.removeItem('auth-storage');

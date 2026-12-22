@@ -234,6 +234,9 @@ export const adminApi = {
   settle: (creatorId, note) => axiosInstance.post(`/admin/earnings/${creatorId}/settle`, { note }).then((r) => r.data),
   /** 스토어 환불: 구글 플레이 환불 목록을 지금 확인 (보통 한 시간마다 저절로) → { voided, refunded } */
   checkRefunds: () => data(axiosInstance.post('/admin/iap/refunds/check')),
+  /** 앱 버전 안내 [{ platform(android|ios), minVersion, latestVersion, storeUrl, updatedAt }] · 바꾸기 → 바뀐 줄 */
+  appVersions: () => data(axiosInstance.get('/admin/app-version')),
+  saveAppVersion: (platform, body) => data(axiosInstance.put(`/admin/app-version/${platform}`, body)),
 };
 
 /** 내 알림함: 검수 결과(승인·돌려보냄) · 담김 소식 · 요청한 소리 · 받은 코인. settings = { review, collect, request, follow } (끄면 아예 안 만듦) */

@@ -1186,5 +1186,12 @@
     "v130": "Loud",
     "note": "Left and right play in the finished mix after you save. Try earphones.",
     "badgeA11y": "Position and volume: {{badge}}"
+  },
+  "server": {
+    "maintenance": "Quick maintenance. We'll be back soon",
+    "offline": "You're offline",
+    "retry": "Try again",
+    "back": "We're back",
+    "reload": "Reload"
   }
 }

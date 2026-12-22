@@ -10,6 +10,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { setSessionExpiredHandler } from '@/api/client';
 import { PlayerProvider } from '@/audio/PlayerProvider';
 import { StartupScreen } from '@/components/BlockLoader';
+import { ServerBannerFrame } from '@/components/ServerBanner';
+import { UpdateGate } from '@/components/UpdateGate';
+import { onServerRecovered, useServerStatus } from '@/lib/serverStatus';
 import { useAuth } from '@/store/auth';
 import { colors, fonts } from '@/theme';
 import { useTranslation } from 'react-i18next';
@@ -56,6 +59,8 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 export default function RootLayout() {
   const { t } = useTranslation();
   const status = useAuth((s) => s.status);
+  const hasUser = useAuth((s) => !!s.user);
+  const trouble = useServerStatus((s) => s.trouble);
   const pathname = usePathname();
   useEffect(() => { setErrorPage(pathname); }, [pathname]);
   // 제목·블록 버튼 글씨(도현체): 시작 화면이 떠 있는 동안 불러옴 (실패해도 기본 글씨로 계속)
@@ -75,6 +80,13 @@ export default function RootLayout() {
     i18n.on('languageChanged', refetch);
     return () => i18n.off('languageChanged', refetch);
   }, []);
+
+  // 점검이 끝나면(서버가 다시 대답하면) 화면 목록을 새로 받음
+  useEffect(() => onServerRecovered(() => { void queryClient.invalidateQueries(); }), []);
+  // 앱을 켤 때 점검 중·인터넷 끊김이라 내 정보를 못 받았으면 (로그인은 그대로) 다시 될 때 받음
+  useEffect(() => {
+    if (status === 'signedIn' && !hasUser && !trouble) void useAuth.getState().refreshUser();
+  }, [status, hasUser, trouble]);
 
   useEffect(() => {
     setSessionExpiredHandler(() => {
@@ -105,6 +117,9 @@ export default function RootLayout() {
         <ThemeProvider value={theme}>
           <PlayerProvider>
             <StatusBar style="light" />
+            {/* 점검 중·인터넷 끊김 띠 (맨 위) · 너무 오래된 앱이면 업데이트 안내 화면 */}
+            <ServerBannerFrame>
+            <UpdateGate>
             <Stack screenOptions={{ headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.text, headerTitleStyle: { fontFamily: fonts.display, fontSize: 20 }, contentStyle: { backgroundColor: colors.bg } }}>
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
               <Stack.Screen name="login" options={{ title: t('nav.login'), presentation: 'modal' }} />
@@ -120,6 +135,8 @@ export default function RootLayout() {
               <Stack.Screen name="edit-upload/[id]" options={{ title: t('nav.editUpload') }} />
               <Stack.Screen name="requests" options={{ title: t('nav.requests') }} />
             </Stack>
+            </UpdateGate>
+            </ServerBannerFrame>
           </PlayerProvider>
         </ThemeProvider>
       </QueryClientProvider>

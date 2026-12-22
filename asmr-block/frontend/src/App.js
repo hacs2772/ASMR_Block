@@ -14,6 +14,8 @@ import ErrorBoundary from './components/common/ErrorBoundary';
 import Footer from './components/common/Footer';
 import { GuideModal } from './components/guide/GuideModal';
 import Header from './components/common/Header';
+import ServerBanner from './components/common/ServerBanner';
+import { useServerStatus } from './lib/serverStatus';
 import BlockLoader from './components/brand/BlockLoader';
 import { LoginPage, SignupPage } from './pages/AuthPages';
 import CombosPage from './pages/CombosPage';
@@ -95,6 +97,9 @@ installErrorReporting();
 function App() {
   const fetchMe = useAuthStore((s) => s.fetchMe);
   useEffect(() => { fetchMe(); }, [fetchMe]);
+  // 점검이 끝나면(다시 열렸어요) 내 정보를 다시 받음 (켤 때 못 받았을 수 있어서)
+  const serverBack = useServerStatus((s) => s.back);
+  useEffect(() => { if (serverBack) fetchMe(); }, [serverBack, fetchMe]);
 
   return (
     <Router>
@@ -102,6 +107,7 @@ function App() {
       <InviteRedeemer />
       <div className="flex min-h-screen flex-col bg-night">
         <Header />
+        <ServerBanner />
         <main className="flex-1">
           <LangKeyed>
           <Suspense fallback={<div className="flex justify-center py-24"><BlockLoader /></div>}>

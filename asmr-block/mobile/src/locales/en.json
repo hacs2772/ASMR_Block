@@ -136,9 +136,10 @@
     "other": "Other"
   },
   "errors": {
-    "network": "Can't reach the server. Check your internet connection and try again.",
+    "network": "Please check your internet connection.",
     "generic": "Something went wrong. Please try again.",
-    "offline": "Can't reach the server"
+    "offline": "Can't reach the server",
+    "networkDev": "Can't reach the server. Check your internet connection and try again."
   },
   "share": {
     "copied": "Link copied",
@@ -1252,5 +1253,19 @@
     "restoreNone": "No Coin Pass subscription was found for this store account.",
     "restoreFailed": "Couldn't restore the subscription",
     "restoreFailedBody": "Please try again in a moment."
+  },
+  "update": {
+    "requiredTitle": "A new version is here",
+    "requiredBody": "This version can't be used anymore. Your combos and blocks stay after you update.",
+    "versions": "This version {{current}} · needs {{min}} or later",
+    "button": "Update",
+    "available": "Version {{version}} is out",
+    "short": "Update",
+    "dismiss": "Close"
+  },
+  "server": {
+    "maintenance": "Quick maintenance. We'll be back soon",
+    "offline": "You're offline",
+    "retry": "Try again"
   }
 }

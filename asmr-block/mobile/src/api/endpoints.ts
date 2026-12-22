@@ -1,4 +1,5 @@
 import { api } from './client';
+import type { AppVersionInfo } from '@/lib/appVersion';
 import type {
   Tag,
   AdsConfig,
@@ -224,6 +225,11 @@ export const coinApi = {
   subscribe: (body: ChargeBody) => api<SubscribeResult>('/me/coins/subscribe', { method: 'POST', body }),
   /** 내 코인 패스 (구독 중인지 · 다음 갱신 날짜) */
   subscription: () => api<CoinSubscription>('/me/subscription'),
+};
+
+/** 앱 버전 안내 (로그인 없이, 관리자 페이지에서 정함) */
+export const appApi = {
+  version: () => api<AppVersionInfo>('/app/version'),
 };
 
 /** 앱 광고 (구글 AdMob): 서버가 켰는지·광고 단위 id (로그인 없이) */

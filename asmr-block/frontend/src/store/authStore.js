@@ -130,6 +130,9 @@ const useAuthStore = create(
             isAuthenticated: true,
           });
         } catch (error) {
+          // 점검 중·인터넷 끊김이면 이 브라우저에 기억해 둔 로그인 그대로 (다시 되면 다시 받음, App.js)
+          const status = error?.response?.status;
+          if (!error?.response || status >= 500) return;
           set({
             user: null,
             isAuthenticated: false,

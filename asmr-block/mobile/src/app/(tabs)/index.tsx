@@ -13,6 +13,7 @@ import { BlockCard } from '@/components/BlockCard';
 import { TriggerPicker } from '@/components/tingle/TriggerPicker';
 import { TonightCard } from '@/components/tonight/TonightCard';
 import { SleepCheck } from '@/components/sleep/SleepCheck';
+import { UpdateBanner } from '@/components/UpdateGate';
 import { GoodNightCombos } from '@/components/sleep/GoodNightCombos';
 import { BlockLoader } from '@/components/BlockLoader';
 import { PlaylistCard } from '@/components/PlaylistCard';
@@ -59,6 +60,8 @@ export default function HomeScreen() {
           onRefresh={() => { void mine.refetch(); void trending.refetch(); void forYou.refetch(); void queryClient.invalidateQueries({ queryKey: ['sleep'] }); }} tintColor={colors.muted} />
       }
     >
+      {/* 새 버전이 나왔으면 (닫으면 그 버전은 다시 안 나옴) */}
+      <UpdateBanner />
       {/* 아침 한 번: 어젯밤 잘 잤어요? (어젯밤 조합을 틀었을 때만) */}
       <SleepCheck />
       <Text style={styles.eyebrow}>{user ? t('home.mineOf', { nickname: user.nickname }) : t('home.mine')}</Text>
