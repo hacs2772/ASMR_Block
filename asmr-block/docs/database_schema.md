@@ -50,6 +50,7 @@ audio_render                           완성본 (구성 해시로 재사용, �
 | token_hash | VARCHAR(64) UNIQUE | 토큰 원문이 아니라 SHA-256 해시 |
 | expires_at | TIMESTAMP | 발급 후 14일 |
 | revoked_at | TIMESTAMP | 사용/로그아웃/탈취 감지/탈퇴 시 기록 |
+| rotated_at | TIMESTAMP | 갱신으로 새 토큰으로 바뀐 시각 (V34, 로그아웃·모두 폐기면 NULL). 1분 안의 재사용은 받아 줌. 기한이 하루 넘게 지난 줄은 매일 새벽 4:45(한국)에 지움 |
 
 ## sound_category / sound_tag
 

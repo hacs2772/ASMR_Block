@@ -21,6 +21,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.RejectedExecutionException;
 
 /**
  * 완성본 만들기.
@@ -118,6 +119,9 @@ public class RenderService {
         return renderMapper.findByHash(hash)
                 .map(render -> {
                     if (render.getStatus() != RenderStatus.DONE) {
+                        if (render.getStatus() == RenderStatus.PENDING) {
+                            submit(hash); // 이미 줄 서 있으면 아무 일도 안 함
+                        }
                         return RenderResponse.from(render, storageService);
                     }
                     // 정리돼서 파일이 없으면 "아직 안 만듦" → 앱·웹이 다시 요청해서 저절로 다시 만듦
@@ -142,8 +146,15 @@ public class RenderService {
     }
 
     private void submit(String hash) {
-        if (queued.add(hash)) {
+        if (!queued.add(hash)) {
+            return;
+        }
+        try {
             executor.execute(() -> process(hash));
+        } catch (RejectedExecutionException e) {
+            // 대기열이 꽉 참: 상태는 PENDING 그대로 → 앱·웹이 상태를 다시 물어볼 때(statusOf) 자리가 나면 다시 넣음
+            queued.remove(hash);
+            log.warn("완성본 대기열이 꽉 차서 잠시 뒤 다시 넣어요: {}", hash.substring(0, 12));
         }
     }
 

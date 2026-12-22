@@ -81,6 +81,8 @@ export type EditorState = {
   title: string;
   description: string;
   isPublic: boolean;
+  /** 남의 조합을 담아 온 복사본 (공개로 못 바꿈) */
+  isCopy: boolean;
   listenMinutes: number;
   main: { volume: number; items: MainItem[] };
   mix: { enabled: boolean; volume: number; items: MixItem[] };
@@ -216,6 +218,7 @@ const initialState = (): EditorState => ({
   title: '',
   description: '',
   isPublic: false,
+  isCopy: false,
   listenMinutes: 0,
   main: { volume: 1, items: [] },
   mix: { enabled: false, volume: 0.5, items: [] },
@@ -285,6 +288,7 @@ export const useEditor = create<Store>((set, get) => ({
       title: p.title,
       description: p.description ?? '',
       isPublic: p.isPublic,
+      isCopy: p.collect?.sourcePlaylistId != null,
       listenMinutes: p.listenMinutes ?? 0,
       main: { volume: p.main?.volume ?? 1, items: main },
       mix: { enabled: mix.length > 0, volume: p.mix?.volume ?? 0.5, items: mix },

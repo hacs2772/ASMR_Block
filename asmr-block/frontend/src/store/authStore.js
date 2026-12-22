@@ -22,6 +22,11 @@ function syncLanguage(user, adopt, set) {
   }
 }
 
+/** 이 브라우저에 저장해 둔 베타 손님 계정 { email, password } (없거나 깨졌으면 null) */
+function savedGuest() {
+  try { return JSON.parse(localStorage.getItem('betaGuest') || 'null'); } catch { return null; }
+}
+
 const useAuthStore = create(
   persist(
     (set, get) => ({
@@ -51,21 +56,24 @@ const useAuthStore = create(
         } catch (error) {
           const message = error.response?.data?.error?.message || i18n.t('errors.loginFailed');
           set({ error: message, isLoading: false });
-          return { success: false, error: message };
+          return { success: false, error: message, status: error.response?.status };
         }
       },
 
       /**
        * 베타로 바로 시작: 이 브라우저에 저장된 손님 계정이 있으면 그걸로, 없으면 새로 만들어 로그인.
+       * 저장된 계정으로 못 들어가도 서버가 "없는 계정"(401)이라고 할 때만 새로 만듦
+       * (인터넷 끊김·점검 중에 새로 만들면 예전 손님 계정을 덮어써서 만든 조합을 다시 못 찾음)
        * (정식 출시 때 서버에서 끄면 버튼이 사라짐)
        */
       betaLogin: async () => {
         set({ isLoading: true, error: null });
         try {
-          const saved = JSON.parse(localStorage.getItem('betaGuest') || 'null');
+          const saved = savedGuest();
           if (saved?.email) {
             const again = await get().login(saved.email, saved.password);
             if (again.success) return { success: true };
+            if (again.status !== 401) return { success: false, error: again.error };
           }
           const response = await authApi.betaLogin(currentLang());
           const { accessToken, refreshToken, user, email, password } = response.data;

@@ -134,10 +134,13 @@ function CreatePage() {
             {t('common.loop', { length: formatLength(cycle) })} · {t('common.blocks', { count: blockCount })} · {editor.listenMinutes > 0 ? t('common.repeat', { time: listenOptionLabel(editor.listenMinutes) }) : t('time.onceOnly')}
           </p>
         </div>
-        <label className="ml-auto flex cursor-pointer items-center gap-2 text-sm text-muted">
-          <input type="checkbox" className="h-4 w-4 accent-[#F7609A]" checked={editor.isPublic} onChange={(e) => editor.setIsPublic(e.target.checked)} />
-          {t('create.public')} <span className="hidden text-xs text-faint sm:inline">{t('create.publicHint')}</span>
-        </label>
+        {/* 담아 온 조합은 공개할 수 없음 (원래 조합을 공유) */}
+        {editor.isCopy && !editor.isPublic ? <span className="ml-auto" /> : (
+          <label className="ml-auto flex cursor-pointer items-center gap-2 text-sm text-muted">
+            <input type="checkbox" className="h-4 w-4 accent-[#F7609A]" checked={editor.isPublic} onChange={(e) => editor.setIsPublic(e.target.checked)} />
+            {t('create.public')} <span className="hidden text-xs text-faint sm:inline">{t('create.publicHint')}</span>
+          </label>
+        )}
         <button type="button" className="btn-pink px-6" onClick={save} disabled={saving} data-testid="save">{saving ? t('create.saving') : t('create.save')}</button>
       </div>
 

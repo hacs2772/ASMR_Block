@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { isUnreachable } from '@/api/client';
+import { ApiError, isUnreachable } from '@/api/client';
 import { authApi, userApi } from '@/api/endpoints';
 import type { User } from '@/api/types';
 import { betaGuest, session } from '@/lib/session';
@@ -98,8 +98,10 @@ export const useAuth = create<AuthState>((set, get) => ({
         await syncLanguage(res.user, true, set);
         set({ status: 'signedIn', user: res.user });
         return;
-      } catch {
-        // 계정이 없어졌으면 새로 만듦
+      } catch (e) {
+        // 서버가 "없는 계정"(401)이라고 할 때만 새로 만듦. 인터넷 끊김·점검 중에 새로 만들면
+        // 예전 손님 계정을 덮어써서 만든 조합·코인을 다시 못 찾음
+        if (!(e instanceof ApiError && e.status === 401)) throw e;
       }
     }
     const res = await authApi.betaLogin(currentLang());

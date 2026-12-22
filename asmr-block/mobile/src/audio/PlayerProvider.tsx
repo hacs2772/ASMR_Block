@@ -1,11 +1,11 @@
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, type AudioStatus } from 'expo-audio';
-import { createListenMeter, type ListenMeter } from '@/lib/listen';
+import { createListenMeter, isNewPlay, type ListenMeter } from '@/lib/listen';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { playlistApi } from '@/api/endpoints';
 import { useAuth } from '@/store/auth';
 import { setPlayerLoop, setPlayerVolume } from './playerControls';
-import { sleepTimerVolume } from './sleepTimer';
+import { isAtEnd, sleepTimerVolume, timerState } from './sleepTimer';
 
 /** 지금 재생 중인 완성본 */
 export type NowPlaying = {
@@ -16,6 +16,8 @@ export type NowPlaying = {
   uri: string;
   duration: number;
   isLocal: boolean;
+  /** 얼마나 들을까요? (분). 0보다 크면 한 바퀴를 반복하고 그 시간 뒤에 스르르 꺼짐, 0이면 한 번만 */
+  listenMinutes?: number;
 };
 
 type PlayerContextValue = {
@@ -46,15 +48,36 @@ const isNative = Platform.OS !== 'web';
  * - 화면을 끄거나 다른 앱으로 가도 계속 재생 (shouldPlayInBackground)
  * - 잠금화면/알림창에 재생 컨트롤 표시 (setActiveForLockScreen)
  * - 수면 타이머: 끝나기 30초 전부터 서서히 작아지다가 멈춤
+ * - 조합의 "얼마나 들을까요?"(listenMinutes)는 틀 때마다 여기서 적용. 타이머가 끝난 조합을 다음 날 다시 틀면(앱을 안 껐어도) 처음부터 다시
  */
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const player = useAudioPlayer(null, { updateInterval: 500 });
   const status = useAudioPlayerStatus(player);
   const [nowPlaying, setNowPlaying] = useState<NowPlaying | null>(null);
   const [loop, setLoopState] = useState(false);
-  const [sleepEndsAt, setSleepEndsAt] = useState<number | null>(null);
+  // 수면 타이머: auto = 조합의 listenMinutes로 저절로 켠 것 (직접 고른 타이머는 다른 조합을 틀어도 그대로)
+  const [sleep, setSleep] = useState<{ endsAt: number; auto: boolean } | null>(null);
   const [sleepRemainingMs, setSleepRemainingMs] = useState<number | null>(null);
-  const recordedPlaylist = useRef<number | null>(null);
+  const sleepEndsAt = sleep?.endsAt ?? null;
+  // 타이머가 다 돼서 멈췄는지 (다시 틀면 새로 시작) · 지금 재생을 시작한 시각 (멈춰 있으면 null)
+  const timerDone = useRef(false);
+  const playStartedAt = useRef<number | null>(null);
+  // 마지막에 튼 조합과 멈춘 시각 → 재생 기록을 다시 보낼지
+  const lastPlay = useRef<{ playlistId: number | null; pausedAt: number | null }>({ playlistId: null, pausedAt: null });
+
+  const startTimer = useCallback((minutes: number, auto: boolean) => {
+    timerDone.current = false;
+    setPlayerVolume(player, 1);
+    setSleep({ endsAt: Date.now() + minutes * 60_000, auto });
+    setSleepRemainingMs(minutes * 60_000);
+  }, [player]);
+  const clearTimer = useCallback(() => {
+    timerDone.current = false;
+    setPlayerVolume(player, 1);
+    setSleep(null);
+    setSleepRemainingMs(null);
+  }, [player]);
+
   // 오래 들음: 같은 조합을 10분·30분·1시간…넘게 재생할 때마다 알림 (관리자 통계 "잠들 때까지 들었는지" · 잠 기록 "얼마나 들었는지")
   const meter = useRef<{ playlistId: number | null; meter: ListenMeter }>({ playlistId: null, meter: createListenMeter() });
   const playingId = status.playing ? nowPlaying?.playlistId ?? null : null;
@@ -73,10 +96,19 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }
     };
     if (playingId === null) {
+      playStartedAt.current = null;
+      lastPlay.current.pausedAt = now;
       meter.current.meter.pause(now);
       check();
       return undefined;
     }
+    playStartedAt.current = now;
+    // 재생 기록: 처음 틀 때 + 30분 넘게 멈췄다 다시 틀 때 (앱을 안 끄고 다음 날 밤에 또 들어도 잠 기록에 남게)
+    const last = lastPlay.current;
+    if ((last.playlistId !== playingId || isNewPlay(last.pausedAt, now)) && useAuth.getState().status === 'signedIn') {
+      playlistApi.recordPlay(playingId).catch(() => undefined);
+    }
+    lastPlay.current = { playlistId: playingId, pausedAt: now };
     meter.current.meter.play(now);
     const timer = setInterval(check, 15_000);
     return () => {
@@ -93,14 +125,29 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }).catch(() => undefined);
   }, []);
 
+  /** 처음으로 옮겨야 하면 옮긴 뒤 재생 (한 번만 듣는 조합을 끝까지 들은 뒤) */
+  const resume = useCallback(() => {
+    if (isAtEnd(player.currentTime, player.duration)) {
+      void player.seekTo(0).then(() => player.play()).catch(() => player.play());
+      return;
+    }
+    player.play();
+  }, [player]);
+
   const play = useCallback(
     (track: NowPlaying) => {
+      const minutes = track.listenMinutes ?? 0;
+      const repeat = minutes > 0;
+      setPlayerLoop(player, repeat);
+      setLoopState(repeat);
+      if (repeat) startTimer(minutes, true);
+      else if (sleep?.auto) clearTimer(); // 앞 조합이 켜 둔 타이머는 끔
       if (nowPlaying?.uri !== track.uri) {
         player.replace(track.uri);
-        setPlayerVolume(player, 1);
+        player.play();
+      } else {
+        resume();
       }
-      setPlayerLoop(player, loop);
-      player.play();
       setNowPlaying(track);
       if (isNative) {
         try {
@@ -113,17 +160,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           // 잠금화면 컨트롤을 지원하지 않는 환경
         }
       }
-      // 재생 기록은 플레이리스트당 한 번 (서버에서도 30분 중복 제외)
-      if (recordedPlaylist.current !== track.playlistId && useAuth.getState().status === 'signedIn') {
-        recordedPlaylist.current = track.playlistId;
-        playlistApi.recordPlay(track.playlistId).catch(() => undefined);
-      }
     },
-    [player, nowPlaying?.uri, loop],
+    [player, nowPlaying?.uri, sleep?.auto, startTimer, clearTimer, resume],
   );
 
   const pause = useCallback(() => player.pause(), [player]);
-  const toggle = useCallback(() => (player.playing ? player.pause() : player.play()), [player]);
+  const toggle = useCallback(() => (player.playing ? player.pause() : resume()), [player, resume]);
   const seekTo = useCallback((seconds: number) => void player.seekTo(Math.max(0, seconds)), [player]);
   const seekBy = useCallback(
     (seconds: number) => void player.seekTo(Math.max(0, Math.min(player.duration || Infinity, player.currentTime + seconds))),
@@ -140,9 +182,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }
     }
     setNowPlaying(null);
-    setSleepEndsAt(null);
-    setSleepRemainingMs(null);
-  }, [player]);
+    clearTimer();
+  }, [player, clearTimer]);
 
   const setLoop = useCallback(
     (value: boolean) => {
@@ -152,34 +193,41 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     [player],
   );
 
-  const startSleepTimer = useCallback((minutes: number) => {
-    setSleepEndsAt(Date.now() + minutes * 60_000);
-    setSleepRemainingMs(minutes * 60_000);
-  }, []);
-
-  const cancelSleepTimer = useCallback(() => {
-    setSleepEndsAt(null);
-    setSleepRemainingMs(null);
-    setPlayerVolume(player, 1);
-  }, [player]);
+  const startSleepTimer = useCallback((minutes: number) => startTimer(minutes, false), [startTimer]);
+  const cancelSleepTimer = clearTimer;
 
   // 수면 타이머: 1초마다 남은 시간에 맞춰 볼륨 조절, 끝나면 정지
+  const listenMinutes = nowPlaying?.listenMinutes ?? 0;
   useEffect(() => {
     if (sleepEndsAt === null) return undefined;
     const timer = setInterval(() => {
-      const remaining = sleepEndsAt - Date.now();
-      if (remaining <= 0) {
-        player.pause();
-        setPlayerVolume(player, 1);
-        setSleepEndsAt(null);
-        setSleepRemainingMs(null);
+      const now = Date.now();
+      const state = timerState(sleepEndsAt, now, playStartedAt.current);
+      if (state === 'run') {
+        setSleepRemainingMs(sleepEndsAt - now);
+        setPlayerVolume(player, sleepTimerVolume(sleepEndsAt - now));
         return;
       }
-      setSleepRemainingMs(remaining);
-      setPlayerVolume(player, sleepTimerVolume(remaining));
+      if (state === 'stale') {
+        // 어젯밤에 멈춰 둔 타이머인데 오늘 다시 틀었음 → 그 시간만큼 새로
+        if (listenMinutes > 0) startTimer(listenMinutes, true);
+        else clearTimer();
+        return;
+      }
+      player.pause();
+      clearTimer();
+      timerDone.current = true;
     }, 1000);
     return () => clearInterval(timer);
-  }, [sleepEndsAt, player]);
+  }, [sleepEndsAt, player, listenMinutes, startTimer, clearTimer]);
+
+  // 타이머가 다 돼서 멈춘 조합을 다시 틀면 (화면·미니 플레이어·잠금화면 어디서든) 타이머도 다시
+  const playing = playingId !== null;
+  useEffect(() => {
+    if (!playing || !timerDone.current || listenMinutes <= 0) return undefined;
+    const timer = setTimeout(() => startTimer(listenMinutes, true), 0);
+    return () => clearTimeout(timer);
+  }, [playing, listenMinutes, startTimer]);
 
   const value = useMemo<PlayerContextValue>(
     () => ({

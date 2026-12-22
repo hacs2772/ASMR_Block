@@ -234,6 +234,38 @@ class CoinApiTest extends IntegrationTest {
     }
 
     @Test
+    @DisplayName("보는 사이 크리에이터가 가격을 올렸으면 사지 않고 409 PRICE_CHANGED, 내렸으면 내린 값으로 (블록·조합)")
+    void priceChangedWhileLooking() throws Exception {
+        String creator = newUser().accessToken();
+        long block = paidBlock(creator, 30, 700);
+        long combo = idOf(postJson("/api/v1/playlists", """
+                {"title":"가격 바뀌는 조합","isPublic":true,"main":{"items":[{"blockId":%d}]}}
+                """.formatted(block), creator).andExpect(status().isCreated()));
+        String buyer = newUser().accessToken();
+        grant(userId(buyer), 200, "가격 검사");
+
+        patchJson("/api/v1/me/uploads/" + block, "{\"price\":45}", creator).andExpect(status().isOk());
+        postJson("/api/v1/blocks/" + block + "/purchase?price=30", "", buyer)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("PRICE_CHANGED"))
+                .andExpect(jsonPath("$.error.message").value("그사이 가격이 바뀌었어요. 지금은 45코인이에요. 확인하고 다시 눌러 주세요."));
+        postJson("/api/v1/playlists/" + combo + "/collect?buy=true&price=30", "", buyer)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("PRICE_CHANGED"));
+        // 하나도 안 바뀜
+        getWithToken("/api/v1/me/wallet", buyer).andExpect(jsonPath("$.data.balance").value(200));
+        getWithToken("/api/v1/me/blocks", buyer).andExpect(jsonPath("$.data.length()").value(0));
+
+        patchJson("/api/v1/me/uploads/" + block, "{\"price\":20}", creator).andExpect(status().isOk());
+        postJson("/api/v1/playlists/" + combo + "/collect?buy=true&price=45", "", buyer).andExpect(status().isOk());
+        getWithToken("/api/v1/me/wallet", buyer).andExpect(jsonPath("$.data.balance").value(180));
+        // 이미 가진 블록이면 가격이 달라도 그대로 (코인을 안 씀)
+        postJson("/api/v1/blocks/" + block + "/purchase?price=5", "", buyer)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.wallet.balance").value(180));
+    }
+
+    @Test
     @DisplayName("동시에 두 번 눌러도 코인은 한 번만 빠짐")
     void concurrentPurchase() throws Exception {
         long block = paidBlock(newUser().accessToken(), 30, 690);

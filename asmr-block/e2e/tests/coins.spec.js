@@ -87,3 +87,25 @@ test('조합 담기: 없는 유료 블록을 코인으로 한 번에 사고 담�
   await expect(page.getByTestId(`combo-collected-${combo.id}`)).toBeVisible();
   expect((await api(request, 'GET', '/me/wallet', buyer.token)).balance).toBe(5);
 });
+
+test('확인 창을 보는 사이 크리에이터가 가격을 올리면 사지 않고 새 가격을 보여 줌 → 다시 누르면 삼', async ({ page, request }) => {
+  const admin = await adminToken(request);
+  const creator = await newUser(request, 'price');
+  const creatorId = await meId(request, creator);
+  const blockId = await uploadApproved(request, creator, admin, '가격 바뀌는 블록', 10);
+  const buyer = await newUser(request, 'buyer');
+  await api(request, 'POST', '/admin/coins/grant', admin, { userId: await meId(request, buyer), amount: 50, note: '가격 검사' });
+
+  await loginWeb(page, buyer);
+  await page.goto(`/creator/${creatorId}`);
+  await page.getByTestId(`buy-block-${blockId}`).click();
+  await expect(page.getByTestId('buy-balance')).toHaveText('50코인');
+  await api(request, 'PATCH', `/me/uploads/${blockId}`, creator.token, { price: 25 });
+  await page.getByTestId('buy-confirm').click();
+  await expect(page.getByTestId('buy-notice')).toContainText('지금은 25코인이에요');
+  expect((await api(request, 'GET', '/me/wallet', buyer.token)).balance).toBe(50);
+  await expect(page.getByTestId('buy-modal')).toContainText('25코인');
+  await page.getByTestId('buy-confirm').click();
+  await expect(page.getByTestId('buy-modal')).toBeHidden();
+  expect((await api(request, 'GET', '/me/wallet', buyer.token)).balance).toBe(25);
+});

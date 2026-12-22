@@ -17,6 +17,7 @@ import type { PlaylistDetail, Render, Track } from '@/api/types';
 import { canDownload, listSaved, localUriOf, localUriOfSaved, removeTrack, saveTrack, type SavedTrack } from '@/audio/downloads';
 import { usePlayer, type NowPlaying } from '@/audio/PlayerProvider';
 import { formatRemaining, sleepOptionLabel, SLEEP_OPTIONS_MIN } from '@/audio/sleepTimer';
+import { isLoadedTrack } from '@/audio/track';
 import { Button, Chip, EmptyState, IconButton } from '@/components/ui';
 import { confirm, notify } from '@/lib/dialog';
 import { shareLinks } from '@/lib/share';
@@ -69,10 +70,13 @@ export default function PlayerScreen() {
     onError: (e) => notify(t('player.renderFailed'), (e as Error).message),
   });
 
-  const isCurrent = player.nowPlaying?.playlistId === playlistId;
   const p: PlaylistDetail | undefined = detail.data;
   const r = render.data;
+  // 고쳐서 저장한 조합이면 플레이어에 올라간 것은 옛 소리 → 새로 틀어야 함
+  const isCurrent = isLoadedTrack(player.nowPlaying, playlistId, r?.fileUrl ?? null, p?.listenMinutes ?? null);
 
+  // "얼마나 들을까요?" 시간이 정해져 있으면 한 바퀴를 반복하고, 그 시간 뒤에 서서히 작아지며 꺼짐 (PlayerProvider가 틀 때 적용)
+  const listenMinutes = p?.listenMinutes ?? saved?.listenMinutes ?? 0;
   const trackFor = (fileUrl: string, duration: number): NowPlaying => {
     const local = localUriOf(fileUrl);
     return {
@@ -83,38 +87,29 @@ export default function PlayerScreen() {
       uri: local ?? fileUrl,
       duration,
       isLocal: local !== null,
+      listenMinutes,
     };
-  };
-
-  /** "얼마나 들을까요?" 시간이 정해져 있으면 한 바퀴를 반복하고, 그 시간에 맞춰 수면 타이머(끝에 서서히 작아짐) */
-  const applyListenTime = () => {
-    const minutes = p?.listenMinutes ?? 0;
-    if (minutes <= 0) return;
-    player.setLoop(true);
-    player.startSleepTimer(minutes);
   };
 
   const playOrToggle = () => {
     if (isCurrent) return player.toggle();
     if (r?.status === 'DONE' && r.fileUrl) {
       player.play(trackFor(r.fileUrl, r.duration ?? 0));
-      applyListenTime();
     } else if (saved) {
-      player.play({ ...saved, uri: localUriOfSaved(saved), isLocal: true });
-      applyListenTime();
+      player.play({ ...saved, uri: localUriOfSaved(saved), isLocal: true, listenMinutes });
     }
   };
 
-  // 편집기에서 저장하고 왔으면: 완성본이 다 되는 대로 자동 재생 (한 번만)
+  // 편집기에서 저장하고 왔거나 "바로 듣기"로 왔으면: 완성본이 다 되는 대로 자동 재생 (한 번만, 이미 나오고 있으면 그대로)
   const autoplayed = useRef(false);
   const playLatest = useRef(playOrToggle);
-  useEffect(() => { playLatest.current = playOrToggle; });
+  useEffect(() => { playLatest.current = () => { if (!isCurrent || !player.status.playing) playOrToggle(); }; });
   const ready = r?.status === 'DONE' && !!r.fileUrl;
   useEffect(() => {
-    if (autoplay !== '1' || !ready || autoplayed.current || isCurrent) return;
+    if (autoplay !== '1' || !ready || autoplayed.current) return;
     autoplayed.current = true;
     playLatest.current();
-  }, [autoplay, ready, isCurrent]);
+  }, [autoplay, ready]);
 
   // 홈의 "바로 듣기": 완성본이 아직 없으면 바로 만들기 시작 (다 되면 위에서 자동 재생)
   const autoRequested = useRef(false);
@@ -132,7 +127,7 @@ export default function PlayerScreen() {
       if (!p || !r?.fileUrl) throw new Error(t('player.noRender'));
       await saveTrack(r.fileUrl, {
         playlistId, title: p.title, subtitle: `${p.owner.nickname} · ASMR Block`,
-        colors: colorsOf(p.main), duration: r.duration ?? p.totalDuration,
+        colors: colorsOf(p.main), duration: r.duration ?? p.totalDuration, listenMinutes: p.listenMinutes,
       });
       setSaved((await listSaved()).find((track) => track.playlistId === playlistId) ?? null);
     },

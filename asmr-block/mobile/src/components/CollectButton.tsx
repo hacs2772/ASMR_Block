@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import type { StyleProp, ViewStyle } from 'react-native';
+import { ApiError } from '@/api/client';
 import { playlistApi } from '@/api/endpoints';
 import type { CollectInfo } from '@/api/types';
 import { Button } from '@/components/ui';
@@ -28,7 +29,7 @@ export function CollectButton({ playlist, style }: Props) {
       if (buy && !(await askToBuy(queryClient, {
         kind: 'combo', title: playlist.title, price: playlist.collect.lockedPrice, blocks: playlist.collect.lockedCount,
       }))) return null;
-      return playlistApi.collect(playlist.id, buy);
+      return playlistApi.collect(playlist.id, buy, playlist.collect.lockedPrice);
     },
     onSuccess: (copy) => {
       if (!copy) return;
@@ -39,7 +40,14 @@ export function CollectButton({ playlist, style }: Props) {
       queryClient.invalidateQueries({ queryKey: ['library'] });
       notify(t('combo.collectedTitle'), t('combo.collectedBody'));
     },
-    onError: (e) => notify(t('combo.collectFailed'), (e as Error).message),
+    onError: (e) => {
+      // 그사이 블록 가격이 올랐으면 사지 않음 → 버튼을 새 가격으로
+      if (e instanceof ApiError && e.code === 'PRICE_CHANGED') {
+        void queryClient.invalidateQueries({ queryKey: ['playlists'] });
+        void queryClient.invalidateQueries({ queryKey: ['playlist', playlist.id] });
+      }
+      notify(t('combo.collectFailed'), (e as Error).message);
+    },
   });
 
   if (status !== 'signedIn') {

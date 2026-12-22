@@ -34,10 +34,14 @@ public class CoinController {
         return ApiResponse.ok(coinService.transactions(userId, PageQuery.of(page, size)));
     }
 
-    /** 유료 블록을 코인으로 사서 내 블록함에 (이미 있으면 코인을 쓰지 않음, 모자라면 402 NOT_ENOUGH_COINS) */
+    /**
+     * 유료 블록을 코인으로 사서 내 블록함에 (이미 있으면 코인을 쓰지 않음, 모자라면 402 NOT_ENOUGH_COINS).
+     * price = 화면에서 본 가격: 그사이 더 비싸졌으면 사지 않고 409 PRICE_CHANGED
+     */
     @PostMapping("/api/v1/blocks/{blockId}/purchase")
-    public ApiResponse<PurchaseResponse> purchase(@AuthenticationPrincipal Long userId, @PathVariable Long blockId) {
-        CoinService.PurchaseResult result = coinService.purchaseBlock(userId, blockId);
+    public ApiResponse<PurchaseResponse> purchase(@AuthenticationPrincipal Long userId, @PathVariable Long blockId,
+                                                  @RequestParam(required = false) Integer price) {
+        CoinService.PurchaseResult result = coinService.purchaseBlock(userId, blockId, price);
         return ApiResponse.ok(result.alreadyOwned() ? "이미 내 블록함에 있어요." : "블록을 샀어요. 내 블록함에 담았어요.",
                 result.response());
     }

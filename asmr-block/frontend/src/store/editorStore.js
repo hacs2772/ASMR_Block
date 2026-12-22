@@ -9,7 +9,9 @@ import { findFreeStart, fitsAt, itemsFromDetail, newKey } from '../lib/editorLog
 const initialState = () => ({
   playlistId: null,
   title: '',
+  description: '', // 웹에서는 안 고치지만, 저장할 때 지워지지 않게 그대로 다시 보냄 (오늘 밤 조합의 한 줄 등)
   isPublic: false,
+  isCopy: false, // 남의 조합을 담아 온 복사본 (공개로 못 바꿈)
   listenMinutes: 0,
   main: { volume: 1, items: [] },
   mix: { enabled: false, volume: 0.5, items: [] },
@@ -31,7 +33,9 @@ const useEditorStore = create((set, get) => ({
       ...initialState(),
       playlistId: p.id,
       title: p.title,
+      description: p.description ?? '',
       isPublic: p.isPublic,
+      isCopy: !!p.collect?.sourcePlaylistId,
       listenMinutes: p.listenMinutes ?? 0,
       main: { volume: p.main?.volume ?? 1, items: main },
       mix: { enabled: mix.length > 0, volume: p.mix?.volume ?? 0.5, items: mix },

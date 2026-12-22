@@ -44,10 +44,11 @@ const refreshTokens = async () => {
 const isAuthRequest = (url = '') => url.includes('/auth/');
 
 /**
- * 갱신이 서버에 닿지 못했는지 (인터넷 끊김 · 점검 중 · 서버 오류). 이럴 땐 로그아웃하지 않고 토큰을 그대로 둠
- * (예전엔 공개 서버를 다시 켜는 동안 토큰이 만료되면 로그인이 풀렸음)
+ * 갱신이 서버에 닿지 못했는지 (인터넷 끊김 · 점검 중 · 서버 오류 · 너무 잦음 429 · 우리 서버가 아닌 안내 페이지).
+ * 이럴 땐 로그아웃하지 않고 토큰을 그대로 둠 (예전엔 공개 서버를 다시 켜는 동안 토큰이 만료되면 로그인이 풀렸음)
  */
-const refreshUnreachable = (e) => axios.isAxiosError(e) && (!e.response || e.response.status >= 500);
+const refreshUnreachable = (e) => axios.isAxiosError(e)
+  && (!e.response || e.response.status >= 500 || e.response.status === 429 || e.response.data?.success !== false);
 
 /** 점검 중 대답(nginx 503 · Cloudflare 오류 페이지)은 화면 언어의 안내 한 줄로 바꿔 둠 → errorMessage(e)가 그 글을 보여 줌 */
 function asMaintenance(error) {

@@ -75,15 +75,29 @@ public class CoinService {
                 .map(TransactionResponse::from).toList(), page, coinMapper.countTransactions(userId));
     }
 
-    /** 유료 블록 하나 사기 → 내 블록함에 (이미 있으면 코인을 쓰지 않음) */
+    /**
+     * 유료 블록 하나 사기 → 내 블록함에 (이미 있으면 코인을 쓰지 않음).
+     * seenPrice = 사는 사람이 화면에서 본 가격 (옛 앱은 안 보내서 null)
+     */
     @Transactional
-    public PurchaseResult purchaseBlock(Long userId, Long blockId) {
+    public PurchaseResult purchaseBlock(Long userId, Long blockId, Integer seenPrice) {
         Block block = blockService.findPlayable(blockId);
         if (!block.isPaid()) {
             throw ApiException.badRequest("무료 블록은 바로 담으면 돼요.");
         }
+        if (libraryMapper.findSource(userId, blockId).isEmpty()) {
+            checkSeenPrice(block.getPrice(), seenPrice);
+        }
         int bought = buy(userId, List.of(block));
         return new PurchaseResult(new PurchaseResponse(blockService.toResponse(block, userId), wallet(userId)), bought == 0);
+    }
+
+    /** 화면에서 본 가격보다 비싸졌으면 사지 않고 409 PRICE_CHANGED (크리에이터가 그사이 가격을 올린 경우). 내렸으면 내린 값으로 삼 */
+    public static void checkSeenPrice(int price, Integer seenPrice) {
+        if (seenPrice != null && price > seenPrice) {
+            throw new ApiException(HttpStatus.CONFLICT, "PRICE_CHANGED",
+                    "그사이 가격이 바뀌었어요. 지금은 %d코인이에요. 확인하고 다시 눌러 주세요.".formatted(price));
+        }
     }
 
     /**

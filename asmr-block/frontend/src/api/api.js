@@ -126,8 +126,8 @@ export const coinApi = {
   wallet: () => data(axiosInstance.get('/me/wallet')),
   /** 내역 (최근 것부터): { content: [{ type, amount, blockTitle, note, at }], pageInfo } */
   transactions: (page = 0, size = 20) => data(axiosInstance.get('/me/wallet/transactions', { params: { page, size } })),
-  /** 유료 블록 사기 → { block(이제 내 것), wallet }. 모자라면 402 NOT_ENOUGH_COINS */
-  purchase: (blockId) => data(axiosInstance.post(`/blocks/${blockId}/purchase`)),
+  /** 유료 블록 사기 → { block(이제 내 것), wallet }. 모자라면 402 NOT_ENOUGH_COINS, 본 가격(price)보다 비싸졌으면 409 PRICE_CHANGED */
+  purchase: (blockId, price) => data(axiosInstance.post(`/blocks/${blockId}/purchase`, null, { params: { price } })),
   /** 내 판매 수익 (크리에이터): 팔린 횟수·코인, 내 몫, 정산 대기, 최근 판매 */
   earnings: () => data(axiosInstance.get('/me/earnings')),
   /** 코인 충전(인앱결제)이 열렸는지: { enabled, android, ios, packs } — 충전은 앱에서만 */
@@ -175,8 +175,8 @@ export const playlistApi = {
   recordPlay: (id) => data(axiosInstance.post(`/playlists/${id}/play`)),
   /** 오래 들음 (듣기 화면이 10분 넘게 재생하면 한 번) → 관리자 통계 */
   listened: (id, minutes) => data(axiosInstance.post(`/playlists/${id}/listened`, { minutes })),
-  /** 조합 한 번에 담기: 블록은 내 블록함에, 조합은 내 조합(비공개 복사본)으로. buy=true면 없는 유료 블록을 코인으로 사고 담음 */
-  collect: (id, buy = false) => data(axiosInstance.post(`/playlists/${id}/collect`, null, { params: buy ? { buy: true } : {} })),
+  /** 조합 한 번에 담기: 블록은 내 블록함에, 조합은 내 조합(비공개 복사본)으로. buy=true면 없는 유료 블록을 코인으로 사고 담음 (본 값 price보다 비싸졌으면 409 PRICE_CHANGED) */
+  collect: (id, buy = false, price) => data(axiosInstance.post(`/playlists/${id}/collect`, null, { params: buy ? { buy: true, price } : {} })),
   /** 첫 조합 바로 만들기: 트리거 묶음 코드(tap·rain…) → 무료 블록 담기 + 조합 + 완성본 시작 */
   /** title: 조합 이름 (영어 화면이면 영어로, 없으면 서버가 "나의 첫 팅글 · …") */
   quickStart: (triggers, listenMinutes = 60, title) => data(axiosInstance.post('/playlists/quick-start', { triggers, listenMinutes, title })),

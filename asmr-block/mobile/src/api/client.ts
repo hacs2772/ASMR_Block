@@ -64,10 +64,13 @@ async function refreshTokens(): Promise<RefreshResult> {
     return 'offline';
   }
   const json = await res.json().catch(() => null);
-  if (isMaintenanceResponse(res.status, json) || res.status >= 500) return 'maintenance';
-  if (!res.ok || !json?.success) return 'rejected';
-  await session.save(json.data as Tokens);
-  return 'ok';
+  if (res.ok && json?.success) {
+    await session.save(json.data as Tokens);
+    return 'ok';
+  }
+  // 우리 서버가 갱신을 거절했을 때만 로그아웃 (점검 중·서버 오류·너무 잦음 429·통신사 안내 페이지는 로그인 그대로)
+  const rejected = json?.success === false && res.status < 500 && res.status !== 429;
+  return rejected ? 'rejected' : 'maintenance';
 }
 
 function refreshOnce(): Promise<RefreshResult> {

@@ -30,14 +30,18 @@ export function BlockCollectButton({ block, inLibraryView = false }: { block: Bl
   });
   const buy = useMutation({
     mutationFn: async () => (await askToBuy(queryClient, { kind: 'block', title: block.title, price: block.price }))
-      ? coinApi.purchase(block.id) : null,
+      ? coinApi.purchase(block.id, block.price) : null,
     onSuccess: (result) => {
       if (!result) return;
       queryClient.setQueryData(['wallet'], result.wallet);
       refresh();
       notify(t('coin.boughtTitle'), t('coin.bought', { title: block.title }));
     },
-    onError: (e) => notify(e instanceof ApiError && e.code === 'NOT_ENOUGH_COINS' ? t('coin.shortTitle') : t('coin.buyFailed'), (e as Error).message),
+    onError: (e) => {
+      // 그사이 가격이 올랐으면 사지 않음 → 카드를 새 가격으로
+      if (e instanceof ApiError && e.code === 'PRICE_CHANGED') refresh();
+      notify(e instanceof ApiError && e.code === 'NOT_ENOUGH_COINS' ? t('coin.shortTitle') : t('coin.buyFailed'), (e as Error).message);
+    },
   });
   const remove = useMutation({
     mutationFn: () => libraryApi.remove(block.id),

@@ -119,7 +119,7 @@ export function toSaveRequest(state) {
   const hasMix = state.mix.enabled && state.mix.items.length > 0;
   return {
     title: state.title.trim(),
-    description: null,
+    description: state.description?.trim() || null,
     isPublic: state.isPublic,
     listenMinutes: state.listenMinutes,
     main: { volume: state.main.volume, items: compressRuns(state.main.items) },

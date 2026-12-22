@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { IoCheckmarkCircle, IoCube, IoLocation, IoPause, IoPlay, IoShareSocialOutline, IoVideocam, IoWallet } from 'react-icons/io5';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
-import { coinApi, errorMessage, libraryApi } from '../../api/api';
+import { catalogApi, coinApi, errorMessage, libraryApi } from '../../api/api';
 import { usePreviewStore } from '../../hooks/usePreview';
 import { colorOf, formatDuration, groupLabel, iconOf, noteOf, talkLabel } from '../../lib/blocks';
 import { shareLink, shareLinks } from '../../lib/share';
@@ -124,7 +124,8 @@ export function CollectBlockButton({ block, onCollected }) {
       if (!isAuthenticated) return navigate('/login');
       useBuy.getState().open({
         kind: 'block', title: block.title, price: block.price,
-        run: () => coinApi.purchase(block.id),
+        run: (price) => coinApi.purchase(block.id, price),
+        reload: async () => ({ price: (await catalogApi.block(block.id)).price }),
         onDone: () => {
           setOwned(true);
           toast.success(t('coin.bought', { title: block.title }));

@@ -90,9 +90,16 @@ describe('API 클라이언트', () => {
     });
     await expect(api('/playlists')).rejects.toMatchObject({ code: 'MAINTENANCE', status: 503 });
 
+    // 너무 잦음(429)·우리 서버가 아닌 안내 페이지(HTML 403)도 "로그인을 거절"한 게 아님
+    for (const answer of [() => json(429, { success: false, error: { code: 'TOO_MANY_REQUESTS', message: '잠시 뒤' } }), () => html(403)]) {
+      fetchMock.mockImplementation((url: string) => (url.endsWith('/auth/refresh') ? answer()
+        : json(401, { success: false, error: { code: 'UNAUTHORIZED', message: '만료' } })));
+      await expect(api('/playlists')).rejects.toBeInstanceOf(ApiError);
+    }
+
     expect(expired).not.toHaveBeenCalled();
     expect(session.get()).toEqual({ accessToken: 'old-access', refreshToken: 'old-refresh' });
-    expect(reportServerTrouble).toHaveBeenCalledTimes(2);
+    expect(reportServerTrouble).toHaveBeenCalledTimes(4);
   });
 
   it('점검 중(nginx 503 · Cloudflare 530)이면 점검 안내로, 백엔드가 직접 준 502는 그 오류 그대로', async () => {

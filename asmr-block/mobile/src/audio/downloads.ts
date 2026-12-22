@@ -1,5 +1,6 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
+import { fileNameOf } from './track';
 
 /**
  * 완성본 오프라인 저장 (비행기 모드/와이파이 없이 자면서 듣기).
@@ -14,13 +15,14 @@ export type SavedTrack = {
   subtitle: string;
   colors: string[];
   duration: number;
+  /** 얼마나 들을까요? (분) — 인터넷 없이 틀어도 밤새 반복되게. 예전에 저장한 것에는 없음 */
+  listenMinutes?: number;
   fileName: string;
   savedAt: string;
 };
 
 const dir = () => new Directory(Paths.document, 'renders');
 const indexFile = () => new File(Paths.document, 'renders', 'index.json');
-export const fileNameOf = (url: string) => url.split('?')[0].split('/').pop() ?? 'render.mp3';
 const fileOf = (fileName: string) => new File(Paths.document, 'renders', fileName);
 
 export async function listSaved(): Promise<SavedTrack[]> {

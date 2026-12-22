@@ -93,5 +93,13 @@ class ShareApiTest extends IntegrationTest {
                 .andExpect(jsonPath("$.error.message").value("담아 온 조합은 공개할 수 없어요. 원래 조합을 공유해 주세요."));
         assertThat(((Number) JsonPath.read(json(getWithToken("/api/v1/playlists/" + copy, other)), "$.data.collect.sourcePlaylistId")).longValue())
                 .isEqualTo(id);
+        // 편집기에서 저장하면서 공개로 바꾸는 것도 같은 규칙, 비공개로 고치는 건 됨
+        String edit = "{\"title\":\"고친 복사본\",\"isPublic\":%s,\"main\":{\"items\":[{\"blockId\":1}]}}";
+        putJson("/api/v1/playlists/" + copy, edit.formatted(true), other)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.message").value("담아 온 조합은 공개할 수 없어요. 원래 조합을 공유해 주세요."));
+        putJson("/api/v1/playlists/" + copy, edit.formatted(false), other)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.title").value("고친 복사본"));
     }
 }

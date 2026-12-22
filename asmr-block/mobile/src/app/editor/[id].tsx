@@ -166,11 +166,14 @@ export default function EditorScreen() {
               {t('editorScreen.meta', { length: formatLength(cycle), count: blockCount, listen: listen && listen.minutes > 0 ? t('editorScreen.repeat', { time: listenOptionLabel(listen.minutes) }) : t('editorScreen.onceOnly') })}
             </Text>
           </View>
-          <View style={styles.publicBox}>
-            <Text style={styles.publicLabel}>{t('editorScreen.public')}</Text>
-            <Switch value={editor.isPublic} onValueChange={editor.setIsPublic}
-              trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#fff" accessibilityLabel={t('editorScreen.public')} />
-          </View>
+          {/* 담아 온 조합은 공개할 수 없음 (원래 조합을 공유) */}
+          {(!editor.isCopy || editor.isPublic) && (
+            <View style={styles.publicBox}>
+              <Text style={styles.publicLabel}>{t('editorScreen.public')}</Text>
+              <Switch value={editor.isPublic} onValueChange={editor.setIsPublic}
+                trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#fff" accessibilityLabel={t('editorScreen.public')} />
+            </View>
+          )}
         </View>
 
         <ListenRow />

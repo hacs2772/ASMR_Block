@@ -9,7 +9,9 @@ import useWalletStore from '../../store/walletStore';
 
 /**
  * 코인으로 사기 확인 창 (어디서든 useBuy.getState().open(...)으로 열기).
- * item = { kind: 'block'|'combo', title, price, blocks(조합이면 유료 블록 수), run: async () => 결과(지갑 포함 가능), onDone }
+ * item = { kind: 'block'|'combo', title, price, blocks(조합이면 유료 블록 수), run: async (price) => 결과(지갑 포함 가능), onDone,
+ *          reload: async () => ({ price, blocks }) 지금 값 }
+ * 창을 연 뒤 크리에이터가 가격을 올렸으면(409 PRICE_CHANGED) 사지 않고 창의 가격을 새로 고침
  * 지금 코인·사고 나면 남는 코인을 보여 주고, 모자라면 사기 버튼을 막음 (충전은 앱 출시 때)
  */
 export const useBuy = create((set) => ({
@@ -39,13 +41,17 @@ export function BuyModal() {
   const buy = async () => {
     setBusy(true);
     try {
-      const result = await item.run();
+      const result = await item.run(item.price);
       await load();
       close();
       item.onDone?.(result);
     } catch (e) {
-      toast.error(errorMessage(e));
       load();
+      const fresh = e?.response?.data?.error?.code === 'PRICE_CHANGED' && item.reload ? await item.reload().catch(() => null) : null;
+      if (useBuy.getState().item !== item) return; // 그사이 창을 닫음
+      // 새 가격은 창 안에 (알림 띠는 휴대폰에서 사기 버튼을 가림)
+      if (fresh) useBuy.getState().open({ ...item, ...fresh, notice: errorMessage(e) });
+      else toast.error(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -75,6 +81,8 @@ export function BuyModal() {
           </div>
         </div>
         {balance !== null && !enough && <p className="mt-3 text-xs leading-relaxed text-faint">{t('coin.chargeSoon')}</p>}
+
+        {item.notice && <p className="mt-3 text-sm font-semibold text-warn" role="alert" data-testid="buy-notice">{item.notice}</p>}
 
         <div className="mt-5 flex items-center justify-between gap-3">
           <Link to="/profile#coins" onClick={close} className="flex items-center gap-1 text-xs text-muted hover:text-ink"><IoWallet /> {t('coin.myWallet')}</Link>

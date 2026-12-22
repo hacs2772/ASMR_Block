@@ -1,9 +1,12 @@
 package com.asmrblock;
 
+import com.asmrblock.auth.RefreshTokenService;
 import com.asmrblock.support.IntegrationTest;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.endsWith;
@@ -17,6 +20,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class AuthApiTest extends IntegrationTest {
+
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private RefreshTokenService refreshTokenService;
 
     @Test
     @DisplayName("샘플 데이터의 테스트 계정으로 로그인할 수 있다")
@@ -65,11 +73,70 @@ class AuthApiTest extends IntegrationTest {
         assertThat(newRefresh).isNotEqualTo(tokens.refreshToken());
         getWithToken("/api/v1/users/me", newAccess).andExpect(status().isOk());
 
-        // 옛 토큰 재사용 → 거부 + 새 토큰까지 폐기 (탈취 대응)
+        // 바뀐 지 1분이 지난 옛 토큰 재사용 → 거부 + 새 토큰까지 폐기 (탈취 대응)
+        rotatedMinutesAgo(tokens, 2);
         postJson("/api/v1/auth/refresh", "{\"refreshToken\":\"%s\"}".formatted(tokens.refreshToken()))
                 .andExpect(status().isUnauthorized());
         postJson("/api/v1/auth/refresh", "{\"refreshToken\":\"%s\"}".formatted(newRefresh))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("방금(1분 안) 바뀐 옛 토큰은 한 번 더 받아 줌: 탭 두 개가 동시에 갱신하거나 대답이 오다가 끊겨도 로그아웃되지 않음")
+    void refreshGraceForSecondTab() throws Exception {
+        Tokens tokens = newUser();
+        String first = refresh(tokens.refreshToken());
+        String second = refresh(tokens.refreshToken());
+        assertThat(second).isNotEqualTo(first);
+        // 두 탭 모두 그대로 이어서 씀
+        refresh(first);
+        refresh(second);
+
+        // 정말 동시에 와도 둘 다 됨
+        Tokens same = newUser();
+        java.util.concurrent.Callable<Integer> call = () -> postJson("/api/v1/auth/refresh",
+                "{\"refreshToken\":\"%s\"}".formatted(same.refreshToken())).andReturn().getResponse().getStatus();
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(4)) {
+            for (var result : pool.invokeAll(java.util.List.of(call, call, call, call))) {
+                assertThat(result.get()).isEqualTo(200);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("로그아웃하면 방금 바뀐 옛 토큰도 여유 시간 없이 바로 못 씀")
+    void logoutEndsGrace() throws Exception {
+        Tokens tokens = newUser();
+        String next = refresh(tokens.refreshToken());
+        postJson("/api/v1/auth/logout", "{\"refreshToken\":\"%s\"}".formatted(next)).andExpect(status().isOk());
+        postJson("/api/v1/auth/refresh", "{\"refreshToken\":\"%s\"}".formatted(tokens.refreshToken()))
+                .andExpect(status().isUnauthorized());
+        postJson("/api/v1/auth/refresh", "{\"refreshToken\":\"%s\"}".formatted(next))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("기한이 하루 넘게 지난 토큰은 매일 지우고, 아직 쓸 수 있는 토큰은 그대로")
+    void deleteExpiredTokens() throws Exception {
+        Tokens old = newUser();
+        Tokens live = newUser();
+        jdbc.update("UPDATE refresh_token SET expires_at = NOW() - INTERVAL '2 days' WHERE user_id = ?", userId(old));
+        refreshTokenService.deleteExpired();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM refresh_token WHERE user_id = ?", Long.class, userId(old))).isZero();
+        refresh(live.refreshToken());
+    }
+
+    private String refresh(String refreshToken) throws Exception {
+        return JsonPath.read(json(postJson("/api/v1/auth/refresh", "{\"refreshToken\":\"%s\"}".formatted(refreshToken))
+                .andExpect(status().isOk())), "$.data.refreshToken");
+    }
+
+    private long userId(Tokens tokens) throws Exception {
+        return ((Number) JsonPath.read(json(getWithToken("/api/v1/users/me", tokens.accessToken())), "$.data.id")).longValue();
+    }
+
+    private void rotatedMinutesAgo(Tokens tokens, int minutes) throws Exception {
+        jdbc.update("UPDATE refresh_token SET rotated_at = rotated_at - make_interval(mins => ?) WHERE user_id = ?", minutes, userId(tokens));
     }
 
     @Test

@@ -16,6 +16,18 @@ export function sleepTimerVolume(remainingMs: number, baseVolume = 1, fadeMs = F
   return Math.round(baseVolume * (remainingMs / fadeMs) * 1000) / 1000;
 }
 
+/**
+ * 타이머 시각이 지났을 때: 'stop' = 재생을 멈춤 · 'stale' = 멈춰 둔 사이 지난 옛 타이머인데 그 뒤에 새로 튼 것(어젯밤 것) → 멈추지 말고 새로 시작.
+ * 아직이면 'run'. playStartedAt = 지금 재생을 시작한 시각 (멈춰 있으면 null)
+ */
+export function timerState(endsAt: number, now: number, playStartedAt: number | null): 'run' | 'stop' | 'stale' {
+  if (now < endsAt) return 'run';
+  return playStartedAt !== null && playStartedAt >= endsAt ? 'stale' : 'stop';
+}
+
+/** 끝까지 다 들어서 끝에 멈춰 있는지 (휴대폰은 끝에서 재생을 눌러도 처음으로 안 돌아가서, 처음으로 옮기고 틀어야 함) */
+export const isAtEnd = (current: number, duration: number): boolean => duration > 0 && current >= duration - 0.5;
+
 /** "12:05 남음" 표시용 */
 export function formatRemaining(remainingMs: number): string {
   const total = Math.max(0, Math.ceil(remainingMs / 1000));

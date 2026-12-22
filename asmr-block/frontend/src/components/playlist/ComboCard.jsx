@@ -88,7 +88,11 @@ export function CollectComboButton({ combo, className = '' }) {
   if (combo.collect?.lockedCount > 0) {
     const buy = () => useBuy.getState().open({
       kind: 'combo', title: combo.title, price: combo.collect.lockedPrice, blocks: combo.collect.lockedCount,
-      run: () => playlistApi.collect(combo.id, true),
+      run: (price) => playlistApi.collect(combo.id, true, price),
+      reload: async () => {
+        const { collect: now } = await playlistApi.get(combo.id);
+        return { price: now.lockedPrice, blocks: now.lockedCount };
+      },
       onDone: (copy) => {
         setCopyId(copy.id);
         toast.success(t('coin.comboBought'));

@@ -37,6 +37,7 @@ public class PlaylistService {
 
     static final double DEFAULT_MAIN_VOLUME = 1.0;
     static final double DEFAULT_MIX_VOLUME = 0.5;
+    private static final String COPY_NOT_PUBLIC = "담아 온 조합은 공개할 수 없어요. 원래 조합을 공유해 주세요.";
 
     private final PlaylistMapper playlistMapper;
     private final BlockService blockService;
@@ -105,6 +106,11 @@ public class PlaylistService {
     @Transactional
     public Playlist update(Long id, Long userId, PlaylistSaveRequest request) {
         Playlist playlist = findOwn(id, userId, "수정 권한이 없습니다.");
+        // 담아 온 복사본은 편집기로도 공개로 못 바꿈 (setPublic과 같은 규칙, 남의 조합을 내 이름으로 올리지 않게)
+        if (playlist.getSourcePlaylistId() != null && Boolean.TRUE.equals(request.isPublic())
+                && !Boolean.TRUE.equals(playlist.getIsPublic())) {
+            throw ApiException.badRequest(COPY_NOT_PUBLIC);
+        }
         applyFields(userId, playlist, request);
         playlistMapper.update(playlist);
         playlistMapper.deleteLayers(id);
@@ -115,10 +121,11 @@ public class PlaylistService {
     /**
      * 조합 한 번에 담기: 남의 공개 조합의 블록을 내 블록함에 넣고, 조합을 내 조합(비공개)으로 복사.
      * 아직 갖지 않은 유료 블록이 있으면 402. buy=true면 그 블록들을 코인으로 한 번에 사고 담음 (V16).
+     * seenPrice = 화면에서 본 값 (옛 앱은 null): 그사이 더 비싸졌으면 사지 않고 409 PRICE_CHANGED.
      * 이미 담은 조합이면 그 복사본을 그대로 돌려줌.
      */
     @Transactional
-    public Playlist collect(Long id, Long userId, boolean buy) {
+    public Playlist collect(Long id, Long userId, boolean buy, Integer seenPrice) {
         Playlist source = getViewable(id, userId);
         if (source.getUserId().equals(userId)) {
             throw ApiException.badRequest("내가 만든 조합이에요.");
@@ -139,6 +146,7 @@ public class PlaylistService {
                 throw ApiException.paymentRequired("유료 블록이 %d개 들어 있어요 (%d코인). 사고 담을 수 있어요."
                         .formatted(locked.size(), source.lockedPrice(owned)));
             }
+            CoinService.checkSeenPrice(source.lockedPrice(owned), seenPrice);
             // buy=true: 없는 유료 블록을 코인으로 한 번에 삼 (모자라면 402 NOT_ENOUGH_COINS, 하나도 안 삼)
             coinService.buy(userId, locked);
         }
@@ -359,7 +367,7 @@ public class PlaylistService {
     public Playlist setPublic(Long id, Long userId, boolean isPublic) {
         Playlist playlist = findOwn(id, userId, "내 조합만 바꿀 수 있어요.");
         if (isPublic && playlist.getSourcePlaylistId() != null) {
-            throw ApiException.badRequest("담아 온 조합은 공개할 수 없어요. 원래 조합을 공유해 주세요.");
+            throw ApiException.badRequest(COPY_NOT_PUBLIC);
         }
         playlistMapper.updatePublic(id, isPublic);
         return getViewable(id, userId);

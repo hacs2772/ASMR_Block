@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native
 import { Text } from '@/components/AppText';
 import { userApi } from '@/api/endpoints';
 import { usePlayer } from '@/audio/PlayerProvider';
+import { BlockLoader } from '@/components/BlockLoader';
 import { Button, EmptyState } from '@/components/ui';
 import { API_URL } from '@/lib/config';
 import { confirm, notify } from '@/lib/dialog';
@@ -57,6 +58,9 @@ export default function ProfileScreen() {
           {user.role === 'ADMIN' && <Text style={styles.badge}>{t('profile.admin')}</Text>}
           <NicknameForm current={user.nickname} />
         </View>
+      ) : status === 'signedIn' ? (
+        // 로그인은 돼 있는데 내 정보를 아직 못 받음 (점검 중·인터넷 끊김) → 다시 되면 저절로 채워짐
+        <View style={styles.card} testID="profile-waiting"><BlockLoader size="small" /></View>
       ) : (
         <EmptyState icon="person-circle-outline" title={t('profile.loginPrompt')}>
           <Button title={t('profile.login')} onPress={() => router.push('/login')} style={{ marginTop: space.md, alignSelf: 'stretch' }} />

@@ -106,11 +106,13 @@ public class PlaylistController {
 
     // 조합 한 번에 담기: 블록은 내 블록함에, 조합은 내 조합(비공개)으로 복사 (로그인 필요)
     // 아직 없는 유료 블록이 있으면 402, buy=true면 그 블록들을 코인으로 한 번에 사고 담음 (V16)
+    // price = 화면에서 본 값: 그사이 더 비싸졌으면 사지 않고 409 PRICE_CHANGED
     @PostMapping("/{playlistId}/collect")
     public ApiResponse<PlaylistDetailResponse> collect(@AuthenticationPrincipal Long userId,
                                                        @PathVariable Long playlistId,
-                                                       @RequestParam(defaultValue = "false") boolean buy) {
-        return ApiResponse.ok("내 조합에 담았어요.", detail(playlistService.collect(playlistId, userId, buy), userId));
+                                                       @RequestParam(defaultValue = "false") boolean buy,
+                                                       @RequestParam(required = false) Integer price) {
+        return ApiResponse.ok("내 조합에 담았어요.", detail(playlistService.collect(playlistId, userId, buy, price), userId));
     }
 
     // 재생 기록 (로그인 필요)

@@ -245,6 +245,7 @@ javascript 주소는 넣을 수 없어요.	javascript addresses aren't allowed.
 유료 블록은 코인으로 사서 담을 수 있어요.	Paid blocks are added after you buy them with coins.
 무료 블록은 바로 담으면 돼요.	Free blocks can be added right away.
 코인이 모자라요. {0}코인이 필요한데 지금 {1}코인 있어요.	Not enough coins. You need {0} coins but have {1}.
+그사이 가격이 바뀌었어요. 지금은 {0}코인이에요. 확인하고 다시 눌러 주세요.	The price has changed. It's {0} coins now. Please check and try again.
 이미 내 블록함에 있어요.	It's already in your blocks.
 블록을 샀어요. 내 블록함에 담았어요.	Block bought and added to your blocks.
 코인을 줄 사람을 골라 주세요.	Choose who gets the coins.

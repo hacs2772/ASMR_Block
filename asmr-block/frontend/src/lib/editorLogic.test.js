@@ -70,6 +70,9 @@ describe('저장 · 불러오기', () => {
       main: { volume: 1, items: main }, mix: { enabled: true, volume: 0.5, items: mix },
     });
     expect(req.title).toBe('내 조합');
+    expect(req.description).toBeNull();
+    // 소개(오늘 밤 조합의 한 줄 등)는 웹에서 고쳐 저장해도 지워지지 않음
+    expect(toSaveRequest({ title: 'a', description: ' 비 오는 날 카페 ', main: { volume: 1, items: main }, mix: { enabled: false, items: [] } }).description).toBe('비 오는 날 카페');
     expect(req.main.items).toEqual([{ blockId: 3, repeat: 3 }]);
     expect(req.mix.items).toEqual([{ blockId: 1, repeat: 1, startSeconds: 120 }, { blockId: 1, repeat: 1, startSeconds: 300 }]);
   });
