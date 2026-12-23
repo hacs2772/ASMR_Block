@@ -26,8 +26,8 @@ function WishButton({ block, onChange, className = '' }) {
     <button type="button" onClick={toggle} disabled={busy} aria-pressed={wished}
       aria-label={wished ? t('wish.remove', { title: block.title }) : t('wish.add', { title: block.title })}
       data-testid={`wish-${block.id}`}
-      className={`shrink-0 p-0.5 ${wished ? 'text-pink-text' : 'text-faint hover:text-ink'} ${className}`}>
-      {wished ? <IoHeart size={14} /> : <IoHeartOutline size={14} />}
+      className={`flex h-11 w-9 shrink-0 items-center justify-center ${wished ? 'text-lamp-text' : 'text-faint hover:text-ink'} ${className}`}>
+      {wished ? <IoHeart size={18} /> : <IoHeartOutline size={18} />}
     </button>
   );
 }

@@ -17,6 +17,7 @@ import com.asmrblock.playlist.PlaylistDtos.PlaylistSaveRequest;
 import com.asmrblock.playlist.PlaylistDtos.TrackRequest;
 import com.asmrblock.playlist.PlaylistDtos.PlaylistSummaryResponse;
 import com.asmrblock.notification.NotificationService;
+import com.asmrblock.storage.StorageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,6 +41,7 @@ public class PlaylistService {
     private static final String COPY_NOT_PUBLIC = "담아 온 조합은 공개할 수 없어요. 원래 조합을 공유해 주세요.";
 
     private final PlaylistMapper playlistMapper;
+    private final StorageService storageService;
     private final BlockService blockService;
     private final PlayCountService playCountService;
     private final LibraryService libraryService;
@@ -84,7 +86,7 @@ public class PlaylistService {
     public Playlist getViewable(Long id, Long userId) {
         Playlist playlist = find(id);
         if (!playlist.isViewableBy(userId)) {
-            throw ApiException.forbidden("비공개 플레이리스트입니다.");
+            throw ApiException.forbidden("비공개 조합이에요.");
         }
         loadLayers(List.of(playlist));
         return playlist;
@@ -203,7 +205,7 @@ public class PlaylistService {
     public boolean recordListened(Long id, Long userId, int minutes) {
         Playlist playlist = find(id);
         if (!playlist.isViewableBy(userId)) {
-            throw ApiException.forbidden("비공개 플레이리스트입니다.");
+            throw ApiException.forbidden("비공개 조합이에요.");
         }
         return activityService.recordListen(userId, id, minutes);
     }
@@ -213,7 +215,7 @@ public class PlaylistService {
     public PlayResult recordPlay(Long id, Long userId) {
         Playlist playlist = find(id);
         if (!playlist.isViewableBy(userId)) {
-            throw ApiException.forbidden("비공개 플레이리스트입니다.");
+            throw ApiException.forbidden("비공개 조합이에요.");
         }
         boolean counted = playCountService.record(userId, PlayTarget.PLAYLIST, id);
         if (counted) {
@@ -347,7 +349,7 @@ public class PlaylistService {
         Set<Long> owned = libraryService.ownedIds(viewerId, playlists.stream()
                 .flatMap(p -> p.distinctBlocks().stream()).map(Block::getId).collect(Collectors.toSet()));
         return playlists.stream()
-                .map(p -> PlaylistSummaryResponse.from(p, collected.get(p.getId()), owned))
+                .map(p -> PlaylistSummaryResponse.from(p, collected.get(p.getId()), owned, storageService))
                 .toList();
     }
 
@@ -375,7 +377,7 @@ public class PlaylistService {
 
     private Playlist find(Long id) {
         return playlistMapper.findById(id)
-                .orElseThrow(() -> ApiException.notFound("플레이리스트를 찾을 수 없습니다."));
+                .orElseThrow(() -> ApiException.notFound("조합을 찾을 수 없어요."));
     }
 
     private Playlist findOwn(Long id, Long userId, String forbiddenMessage) {

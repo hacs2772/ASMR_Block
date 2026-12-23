@@ -3,7 +3,7 @@ const { test, expect, API, newUser, api, loginWeb, expectNoSideScroll } = requir
 
 /** 영어판: 화면마다 영어 제목 · 옆으로 넘치지 않음 · 머리글·바닥글·제목에 한국어 없음 (블록 이름 같은 크리에이터 글은 그대로) */
 const PAGES = [
-  ['/', 'Stack your own'],
+  ['/', 'Lights off,'],
   ['/shop', 'Block Shop'],
   ['/combos', 'See how others stacked theirs'],
   ['/sell', 'Sell ASMR blocks'],
@@ -85,7 +85,7 @@ test('언어 바꾸기: 한국어 → English (다시 열어도 그대로) → �
 
   // 휴대폰 메뉴의 언어 고르기로 다시 한국어
   await page.getByTestId('menu-toggle').click();
-  await page.locator('header').getByTestId('lang-ko').click();
+  await page.getByTestId('mobile-menu').getByTestId('lang-ko').click();
   await expect(page.getByRole('heading', { name: '블록 상점' })).toBeVisible();
   await expect.poll(async () => (await api(request, 'GET', '/users/me', user.token)).language).toBe('ko');
 });

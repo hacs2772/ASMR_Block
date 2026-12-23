@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { create } from 'zustand';
+import { usePreviewStore } from '../../hooks/usePreview';
 import { cycleLength, previewAt } from '../../lib/editorLogic';
 import useEditorStore from '../../store/editorStore';
 
-/** 전체 듣기 재생 위치(초). null이면 멈춤 — 재생선만 이걸 보고 다시 그림 */
-export const usePreviewClock = create(() => ({ t: null }));
+/**
+ * 전체 듣기: t = 재생 위치(초), lit = 지금 들리는 블록 key들 (둘 다 null이면 멈춤).
+ * 불빛 줄은 t만, 블록은 lit만 보고 다시 그림
+ */
+export const usePreviewClock = create(() => ({ t: null, lit: null }));
 
 /**
  * 편집 중 전체 듣기 (앱 useMixPreview와 같은 생각): 완성본 없이 플레이어 2개로 두 줄을 바로 틀어 봄.
@@ -12,17 +16,17 @@ export const usePreviewClock = create(() => ({ t: null }));
  */
 export function useMixPreview() {
   const audios = useRef(null);
-  const raf = useRef(0);
+  const timer = useRef(0);
   const clock = useRef({ from: 0, at: 0, mainKey: null, mixKey: null });
 
   if (!audios.current && typeof Audio !== 'undefined') audios.current = { main: new Audio(), mix: new Audio() };
 
   const stop = useCallback(() => {
-    cancelAnimationFrame(raf.current);
+    clearInterval(timer.current);
     if (audios.current) { audios.current.main.pause(); audios.current.mix.pause(); }
     clock.current.mainKey = null;
     clock.current.mixKey = null;
-    usePreviewClock.setState({ t: null });
+    usePreviewClock.setState({ t: null, lit: null });
   }, []);
 
   const sync = useCallback((player, keyName, part, layerVolume) => {
@@ -48,14 +52,16 @@ export function useMixPreview() {
     const now = previewAt(state, t);
     sync(audios.current.main, 'mainKey', now.main, state.main.volume);
     sync(audios.current.mix, 'mixKey', now.mix, state.mix.volume);
-    usePreviewClock.setState({ t });
-    raf.current = requestAnimationFrame(tick);
+    usePreviewClock.setState({ t, lit: [now.main?.key, now.mix?.key] });
   }, [stop, sync]);
 
   const start = useCallback((from = 0) => {
     stop();
+    usePreviewStore.getState().stop(); // 다른 미리듣기와 겹치지 않게
     clock.current = { from, at: performance.now(), mainKey: null, mixKey: null };
-    raf.current = requestAnimationFrame(tick);
+    // 다른 탭을 보는 동안에도 다음 블록으로 넘어가게 화면 그리기가 아니라 타이머로
+    timer.current = setInterval(tick, 100);
+    tick();
   }, [stop, tick]);
 
   useEffect(() => stop, [stop]);

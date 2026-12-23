@@ -42,7 +42,7 @@ test('웹 듣기: 화면을 켜 둔 채 다음 날 다시 틀면 타이머도 �
 
   await button.click();
   await waitPlaying();
-  await expect(page.getByText(/(60:00|59:\d\d|1:00:00)/).first()).toBeVisible();
+  await expect(page.getByText(/(1시간|59분( \d+초)?) 뒤에 스르르/)).toBeVisible();
   expect(count.plays).toBe(1);
   await button.click();
   await waitPaused();
@@ -56,7 +56,7 @@ test('웹 듣기: 화면을 켜 둔 채 다음 날 다시 틀면 타이머도 �
   await page.clock.fastForward(DAY);
   await button.click();
   await expect.poll(() => count.plays).toBe(2);
-  await expect(page.getByText(/(60:00|59:\d\d|1:00:00)/).first()).toBeVisible();
+  await expect(page.getByText(/(1시간|59분( \d+초)?) 뒤에 스르르/)).toBeVisible();
   // 어젯밤 타이머 때문에 바로 꺼지지 않음
   await page.clock.runFor(3000);
   expect(await paused()).toBe(false);

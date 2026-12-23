@@ -1,9 +1,8 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { create } from 'zustand';
-import { IoAdd, IoClose, IoEllipsisVertical, IoPhonePortrait, IoShareOutline } from 'react-icons/io5';
+import { IoCloseOutline, IoEllipsisVertical, IoShareOutline } from 'react-icons/io5';
 import { Trans, useTranslation } from 'react-i18next';
-import { TRIGGER_COLOR } from '../../lib/blocks';
-import Brick from '../brand/Brick';
+import Dialog from './Dialog';
 
 /**
  * 홈 화면에 추가 (웹을 앱처럼): 안드로이드·PC 크롬은 버튼 한 번(beforeinstallprompt),
@@ -37,9 +36,9 @@ export function listenInstallPrompt() {
 
 function Step({ n, children }) {
   return (
-    <li className="flex items-start gap-3 text-left text-sm">
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-pink text-xs font-extrabold text-white">{n}</span>
-      <span className="pt-0.5 leading-relaxed text-ink/90">{children}</span>
+    <li className="flex items-start gap-4 border-t border-line py-3.5 text-[15px]">
+      <span className="w-3 shrink-0 text-faint">{n}</span>
+      <span className="leading-relaxed text-ink/90">{children}</span>
     </li>
   );
 }
@@ -55,12 +54,6 @@ const Rich = ({ k, values }) => <Trans i18nKey={k} components={RICH} values={val
 export function InstallModal() {
   const { t } = useTranslation();
   const { isOpen, close, prompt } = useInstall();
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const onKey = (e) => e.key === 'Escape' && close();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, close]);
   if (!isOpen) return null;
 
   const install = async () => {
@@ -73,10 +66,10 @@ export function InstallModal() {
 
   let body;
   if (isStandalone()) {
-    body = <p className="text-sm text-muted">{t('install.already')}</p>;
+    body = <p className="text-muted">{t('install.already')}</p>;
   } else if (platform.inApp) {
     body = (
-      <ol className="space-y-3">
+      <ol>
         <Step n={1}><Rich k="install.inApp1" /></Step>
         <Step n={2}><Rich k="install.inApp2" values={{ openIn: t(platform.ios ? 'install.openInSafari' : 'install.openInBrowser') }} /></Step>
         <Step n={3}><Rich k="install.inApp3" values={{ browser: platform.ios ? 'Safari' : t('install.chrome') }} /></Step>
@@ -85,13 +78,13 @@ export function InstallModal() {
   } else if (prompt) {
     body = (
       <>
-        <p className="text-sm text-muted">{t('install.oneTap')}</p>
-        <button type="button" className="btn-pink mt-4 w-full" onClick={install} data-testid="install-now"><IoAdd /> {t('install.addButton')}</button>
+        <p className="text-muted">{t('install.oneTap')}</p>
+        <button type="button" className="btn-main mt-5 w-full" onClick={install} data-testid="install-now">{t('install.addButton')}</button>
       </>
     );
   } else if (platform.ios) {
     body = (
-      <ol className="space-y-3">
+      <ol>
         <Step n={1}><Rich k="install.ios1" /></Step>
         <Step n={2}><Rich k="install.ios2" /></Step>
         <Step n={3}><Rich k="install.ios3" /></Step>
@@ -99,7 +92,7 @@ export function InstallModal() {
     );
   } else if (platform.android) {
     body = (
-      <ol className="space-y-3">
+      <ol>
         <Step n={1}><Rich k="install.android1" /></Step>
         <Step n={2}><Rich k="install.android2" /></Step>
         <Step n={3}>{t('install.android3')}</Step>
@@ -107,7 +100,7 @@ export function InstallModal() {
     );
   } else {
     body = (
-      <ol className="space-y-3">
+      <ol>
         <Step n={1}><Rich k="install.pc1" /></Step>
         <Step n={2}><Rich k="install.pc2" /></Step>
         <Step n={3}><Rich k="install.pc3" /></Step>
@@ -116,24 +109,13 @@ export function InstallModal() {
   }
 
   return (
-    <div className="fixed inset-0 z-[96] flex items-end justify-center bg-black/70 p-4 sm:items-center" onClick={close} role="presentation">
-      <div className="card relative w-full max-w-sm p-6 text-center" onClick={(e) => e.stopPropagation()}
-        role="dialog" aria-modal="true" aria-labelledby="install-title" data-testid="install-modal">
-        <button type="button" className="btn-ghost absolute right-2 top-2 p-2" onClick={close} aria-label={t('common.close')}><IoClose size={20} /></button>
-        <div className="mb-4 flex justify-center pr-2">
-          <Brick color={TRIGGER_COLOR.tap} width={50} height={36} bars="tap" />
-          <Brick color={TRIGGER_COLOR.crinkle} width={50} height={36} bars="crinkle" />
-          <Brick color={TRIGGER_COLOR.whisper} width={50} height={36} bars="whisper" />
-        </div>
-        <h2 id="install-title" className="text-xl font-extrabold">{t('install.title')}</h2>
-        <p className="mb-5 mt-2 text-sm text-muted">{t('install.lead')}</p>
-        {body}
-      </div>
-    </div>
+    <Dialog onClose={close} title={t('install.title')} lead={t('install.lead')} testId="install-modal">
+      <div className="mt-6">{body}</div>
+    </Dialog>
   );
 }
 
-/** 휴대폰 첫 화면 위쪽의 작은 안내 (홈 화면에서 연 사람·닫은 사람에게는 안 보임) */
+/** 휴대폰 첫 화면 장면 아래의 한 줄 안내 (홈 화면에서 연 사람·닫은 사람에게는 안 보임) */
 export function InstallBanner() {
   const { t } = useTranslation();
   const open = useInstall((s) => s.open);
@@ -146,14 +128,13 @@ export function InstallBanner() {
     try { localStorage.setItem('installBannerHidden', '1'); } catch { /* 괜찮음 */ }
   };
   return (
-    <div className="page mt-3 sm:hidden" data-testid="install-banner">
-      <div className="flex items-center gap-3 rounded-xl border border-line-strong bg-card px-3.5 py-2.5">
-        <IoPhonePortrait className="shrink-0 text-pink-text" size={18} />
-        <p className="min-w-0 flex-1 text-xs leading-snug text-muted">
-          <Trans i18nKey="install.banner" components={{ b: <b className="text-ink" /> }} />
+    <div className="page mt-2 sm:hidden" data-testid="install-banner">
+      <div className="flex items-center gap-3 border-y border-line py-1.5">
+        <p className="min-w-0 flex-1 text-[14px] leading-snug text-muted">
+          <Trans i18nKey="install.banner" components={{ b: <span className="text-ink" /> }} />
         </p>
-        <button type="button" className="shrink-0 whitespace-nowrap rounded-lg bg-pink-soft px-2.5 py-1.5 text-xs font-bold text-pink-text" onClick={open}>{t('install.bannerHow')}</button>
-        <button type="button" className="btn-ghost shrink-0 p-1" onClick={hide} aria-label={t('install.bannerClose')}><IoClose size={16} /></button>
+        <button type="button" className="btn-text shrink-0 text-[14px]" onClick={open}><span>{t('install.bannerHow')}</span></button>
+        <button type="button" className="-mr-2 flex h-11 w-9 shrink-0 items-center justify-center text-faint" onClick={hide} aria-label={t('install.bannerClose')}><IoCloseOutline size={20} /></button>
       </div>
     </div>
   );

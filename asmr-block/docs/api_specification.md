@@ -468,10 +468,15 @@
   "id": 3, "title": "...", "isPublic": true, "playCount": 12, "totalDuration": 540, "listenMinutes": 60,
   "owner": { "id": 2, "nickname": "테스트유저" },
   "blockCount": 3, "hasMix": true, "previewColors": ["#22C55E"], "recentPlays": null,
+  "preview": {
+    "main": [{ "code": "rain.rain", "groupCode": "rain", "color": "#58A6F2", "coverUrl": null, "duration": 180, "repeat": 2, "startSeconds": null }],
+    "mix":  [{ "code": "tap.keyboard", "groupCode": "tap", "color": "#FF8A3D", "coverUrl": null, "duration": 240, "repeat": 1, "startSeconds": 60 }]
+  },
   "collect": { "sourcePlaylistId": null, "sourceOwner": null, "collectCount": 4, "collectedId": null, "lockedCount": 0 },
   "createdAt": "..."
 }
 ```
+- `preview`: 조합 카드에 그리는 유리 블록 (줄마다 앞에서 최대 8개). `code`로 기본 사진을 고르고, 크리에이터 사진이 있으면 `coverUrl`
 - `collect` (상세·목록 공통, **보는 사람 기준** — 공개 목록·요즘 뜨는 조합도 토큰을 보내면 채워짐)
   - `sourcePlaylistId` / `sourceOwner`: 남의 조합을 담아 온 복사본이면 원본 id와 원작자 (아니면 null)
   - `collectCount`: 이 조합을 담아 간 사람 수

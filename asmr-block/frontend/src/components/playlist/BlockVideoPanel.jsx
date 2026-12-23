@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { colorOf, iconOf } from '../../lib/blocks';
 import { useTranslation } from 'react-i18next';
-import Brick from '../brand/Brick';
+import GlassBlock from '../brand/GlassBlock';
 
 /** 첫째 줄을 반복까지 펼쳐서 [시작, 길이, 블록] 목록으로 */
 function mainTimeline(combo) {
@@ -50,20 +49,19 @@ function BlockVideoPanel({ combo, currentTime, playing }) {
   if (!now) return null;
   const { item } = now;
   return (
-    <div className="relative flex h-[clamp(170px,32vw,300px)] w-full items-center justify-center overflow-hidden bg-black" data-testid="video-panel">
-      {url ? (
-        <video key={url} ref={videoRef} src={url} className="h-full w-full object-cover" muted loop playsInline preload="auto"
-          onLoadedMetadata={(e) => { e.currentTarget.currentTime = offset % (e.currentTarget.duration || Infinity); if (playing) e.currentTarget.play().catch(() => {}); }} />
-      ) : (
-        <div className="flex flex-col items-center gap-3 text-center">
-          <Brick color={colorOf(item.category)} width={240} height={84} icon={iconOf(item.category)} minutes={item.duration / 60}
-            design={item.design && { ...item.design, hasVideo: false }} />
-          <p className="text-sm text-muted">{item.design?.hasVideo ? t('videoPanel.locked') : t('videoPanel.soundOnly')}</p>
-        </div>
-      )}
-      <span className="absolute bottom-3 left-3 rounded-md bg-black/65 px-2.5 py-1 text-xs font-bold text-white">
-        {t('videoPanel.now', { title: item.title })}{url ? ` · ${t('block.video')}` : ''}
-      </span>
+    <div className="page mt-4" data-testid="video-panel">
+      <div className="relative flex aspect-video max-h-[62vh] w-full items-center justify-center overflow-hidden rounded-[10px] bg-black">
+        {url ? (
+          <video key={url} ref={videoRef} src={url} className="h-full w-full object-cover" muted loop playsInline preload="auto"
+            onLoadedMetadata={(e) => { e.currentTarget.currentTime = offset % (e.currentTarget.duration || Infinity); if (playing) e.currentTarget.play().catch(() => {}); }} />
+        ) : (
+          <div className="flex flex-col items-center gap-10 pt-6 text-center">
+            <GlassBlock category={item.category} cover={item.design?.coverUrl} n={4} u={48} on={1} />
+            <p className="px-5 text-[15px] text-muted">{item.design?.hasVideo ? t('videoPanel.locked') : t('videoPanel.soundOnly')}</p>
+          </div>
+        )}
+      </div>
+      <p className="mt-3 text-[15px] text-muted">{t('videoPanel.now', { title: item.title })}</p>
     </div>
   );
 }

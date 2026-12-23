@@ -1,6 +1,5 @@
-import { useTranslation } from 'react-i18next';
 import React, { useEffect, useRef, useState } from 'react';
-import { IoPause, IoPlay } from 'react-icons/io5';
+import { useTranslation } from 'react-i18next';
 import { formatDuration } from '../../lib/blocks';
 import { clock, FADE_SECONDS, fitPeaks, moveHandle, nearestHandle, timeAt } from '../../lib/trim';
 
@@ -121,58 +120,51 @@ function Trimmer({ src, duration, peaks, range, onChange, min, max, video = fals
   const length = range.end - range.start;
 
   return (
-    <div className="rounded-xl bg-card-active p-3.5" data-testid="trimmer">
-      <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="text-sm font-bold">{t('trim.title')}</p>
-        <p className="text-xs text-muted">
-          {t('trim.picked')} <b className="text-pink-text" data-testid="trim-length">{formatDuration(length)}</b> · {t('trim.total', { time: formatDuration(duration) })}
+    <div data-testid="trimmer">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <p className="font-medium">{t('trim.title')}</p>
+        <p className="text-[15px] text-muted">
+          <span className="tabular-nums text-ink" data-testid="trim-length">{formatDuration(length)}</span> / {t('trim.total', { time: formatDuration(duration) })}
         </p>
       </div>
 
       {video && (
         <video ref={audioRef} src={src} preload="auto" playsInline onPause={() => setPlaying(false)}
-          className="mb-3 aspect-video w-full rounded-lg bg-black object-contain" data-testid="trim-video" />
+          className="mb-4 aspect-video w-full rounded-[10px] bg-black object-contain" data-testid="trim-video" />
       )}
-      <div ref={trackRef} className="relative h-20 cursor-pointer touch-none select-none rounded-lg bg-plate"
+      {/* 파형: 고른 부분에만 불이 켜짐 */}
+      <div ref={trackRef} className="trim relative h-24 cursor-pointer touch-none select-none"
         onPointerDown={begin('track')} onPointerMove={onMove} onPointerUp={endDrag} onPointerCancel={endDrag} data-testid="trim-track">
         <svg viewBox={`0 0 ${bars.length} 100`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true">
           {bars.map((p, i) => {
             const at = ((i + 0.5) / bars.length) * duration;
-            const h = Math.max(3, p * 88);
+            const h = Math.max(3, p * 84);
             return (
-              <rect key={i} x={i + 0.18} width={0.64} y={(100 - h) / 2} height={h} rx={0.3}
-                className={at >= range.start && at <= range.end ? 'fill-pink' : 'fill-line-strong'} />
+              <rect key={i} x={i + 0.22} width={0.56} y={(100 - h) / 2} height={h}
+                className={at >= range.start && at <= range.end ? 'fill-lamp' : 'fill-line-strong'} />
             );
           })}
         </svg>
-        <div className="pointer-events-none absolute inset-y-0 left-0 rounded-l-lg bg-night/50" style={{ width: pct(range.start) }} />
-        <div className="pointer-events-none absolute inset-y-0 right-0 rounded-r-lg bg-night/50" style={{ left: pct(range.end) }} />
-        <div className="absolute inset-y-0 cursor-grab border-y-2 border-pink/80 active:cursor-grabbing"
+        <div className="absolute inset-y-0 cursor-grab bg-lamp-soft active:cursor-grabbing"
           style={{ left: pct(range.start), width: pct(length) }} onPointerDown={begin('move')} data-testid="trim-region" />
         {['start', 'end'].map((which) => (
           <div key={which} role="slider" tabIndex={0} aria-label={which === 'start' ? t('trim.startHandle') : t('trim.endHandle')}
             aria-valuemin={0} aria-valuemax={Math.round(duration)} aria-valuenow={Math.round(range[which])} aria-valuetext={clock(range[which])}
             onPointerDown={begin(which)} onKeyDown={onKey(which)} data-testid={`trim-handle-${which}`}
-            className="absolute inset-y-0 z-10 flex w-7 -translate-x-1/2 cursor-ew-resize justify-center outline-none focus-visible:[&>span]:ring-2 focus-visible:[&>span]:ring-white"
-            style={{ left: pct(range[which]) }}>
-            <span className="h-full w-1 rounded-full bg-pink" />
-            <span className="absolute top-1/2 h-9 w-4 -translate-y-1/2 rounded-md border-2 border-white bg-pink shadow-lg" />
-          </div>
+            className="trim-handle" style={{ left: pct(range[which]) }}><span /></div>
         ))}
-        <div ref={headRef} className={`pointer-events-none absolute inset-y-0 z-20 w-0.5 bg-white ${playing ? '' : 'hidden'}`} />
+        <div ref={headRef} className={`pointer-events-none absolute inset-y-0 z-20 w-px bg-paper ${playing ? '' : 'hidden'}`} />
       </div>
 
-      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-2">
         <Nudge label={t('trim.start')} value={range.start} onStep={(s) => step('start', s)} testId="trim-start" />
         <Nudge label={t('trim.end')} value={range.end} onStep={(s) => step('end', s)} testId="trim-end" />
+        <span className="flex items-center gap-x-6 sm:ml-auto">
+          <button type="button" className="btn-line btn-sm" onClick={playing ? stop : () => play(range.start)} data-testid="trim-play">{playing ? t('trim.pause') : t('trim.playPart')}</button>
+          <button type="button" className="btn-text" onClick={() => play(Math.max(range.start, range.end - 5))}><span>{t('trim.playEnd')}</span></button>
+        </span>
       </div>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" className="btn-line btn-sm" onClick={playing ? stop : () => play(range.start)} data-testid="trim-play">
-          {playing ? <><IoPause /> {t('trim.pause')}</> : <><IoPlay /> {t('trim.playPart')}</>}
-        </button>
-        <button type="button" className="btn-ghost btn-sm" onClick={() => play(Math.max(range.start, range.end - 5))}>{t('trim.playEnd')}</button>
-      </div>
-      <p className="mt-2 text-[11px] leading-relaxed text-faint">
+      <p className="mt-3 text-[14px] leading-relaxed text-faint">
         {t('trim.help')}{video ? ` ${t('trim.helpVideo')}` : ''} {t('trim.helpFade', { seconds: FADE_SECONDS })}
       </p>
       {!video && <audio ref={audioRef} src={src} preload="auto" onPause={() => setPlaying(false)} />}
@@ -182,11 +174,13 @@ function Trimmer({ src, duration, peaks, range, onChange, min, max, video = fals
 
 function Nudge({ label, value, onStep, testId }) {
   const { t } = useTranslation();
+  const button = 'flex h-11 min-w-[44px] items-center justify-center text-[15px] text-lamp-text hover:text-ink';
   return (
-    <div className="flex items-center gap-1 text-xs">
-      <button type="button" className="btn-line btn-sm px-2" onClick={() => onStep(-1)} aria-label={t('trim.back1', { label })}>{t('trim.minus1')}</button>
-      <span className="min-w-[84px] text-center tabular-nums text-muted" data-testid={testId}>{label} <b className="text-ink">{clock(value)}</b></span>
-      <button type="button" className="btn-line btn-sm px-2" onClick={() => onStep(1)} aria-label={t('trim.fwd1', { label })}>{t('trim.plus1')}</button>
+    <div className="flex items-center text-[15px]">
+      <span className="text-muted">{label}</span>
+      <button type="button" className={button} onClick={() => onStep(-1)} aria-label={t('trim.back1', { label })}>{t('trim.minus1')}</button>
+      <span className="min-w-[52px] text-center tabular-nums" data-testid={testId}>{clock(value)}</span>
+      <button type="button" className={button} onClick={() => onStep(1)} aria-label={t('trim.fwd1', { label })}>{t('trim.plus1')}</button>
     </div>
   );
 }

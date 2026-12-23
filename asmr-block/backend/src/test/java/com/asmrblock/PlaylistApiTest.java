@@ -59,6 +59,18 @@ class PlaylistApiTest extends IntegrationTest {
     }
 
     @Test
+    @DisplayName("목록 요약의 preview: 카드에 그릴 블록의 길이·반복·분류 코드, 둘째 줄은 시작 시각까지")
+    void listPreviewBlocks() throws Exception {
+        mvc.perform(get("/api/v1/playlists/public?size=100"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content[?(@.id == 1)].preview.main[1].code").value("tap.keyboard"))
+                .andExpect(jsonPath("$.data.content[?(@.id == 1)].preview.main[1].groupCode").value("tap"))
+                .andExpect(jsonPath("$.data.content[?(@.id == 1)].preview.main[0].repeat").value(2))
+                .andExpect(jsonPath("$.data.content[?(@.id == 1)].preview.main[0].duration").isNotEmpty())
+                .andExpect(jsonPath("$.data.content[?(@.id == 3)].preview.mix[0].startSeconds").isNotEmpty());
+    }
+
+    @Test
     @DisplayName("생성: 반복 횟수만큼 길이가 늘고, 총 시간 = max(메인, 믹스 끝)")
     void createWithRepeatAndMix() throws Exception {
         Tokens user = newUser();

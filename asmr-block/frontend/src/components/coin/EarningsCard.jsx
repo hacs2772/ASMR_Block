@@ -16,28 +16,26 @@ function EarningsCard() {
   const won = (n) => n.toLocaleString(localeOf());
 
   return (
-    <section className="card mt-5 p-5" data-testid="earnings">
-      <div className="flex items-center gap-2">
-        <p className="font-extrabold">{t('earn.title')}</p>
-      </div>
-      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <section className="mt-14" data-testid="earnings">
+      <h3 className="text-[19px] font-medium">{t('earn.title')}</h3>
+      <div className="figures mt-5">
         <Stat label={t('earn.sales')} value={won(e.salesCount)} />
         <Stat label={t('earn.sold')} value={t('common.coins', { count: e.soldCoins })} />
-        <Stat label={t('earn.pending')} value={t('common.coins', { count: e.pendingCoins })} sub={t('earn.krw', { krw: won(e.pendingKrw) })} strong testId="earn-pending" />
+        <Stat label={t('earn.pending')} value={t('common.coins', { count: e.pendingCoins })} sub={t('earn.krw', { krw: won(e.pendingKrw) })} lit={e.pendingCoins > 0} testId="earn-pending" />
         <Stat label={t('earn.settled')} value={t('common.coins', { count: e.settledCoins })} />
       </div>
-      <p className="mt-3 text-xs leading-relaxed text-faint">{t('earn.rule', { percent: e.sharePercent })}</p>
+      <p className="mt-4 max-w-[52em] text-[14px] leading-relaxed text-faint">{t('earn.rule', { percent: e.sharePercent })}</p>
       {e.recent.length === 0 ? (
-        <p className="mt-3 text-sm text-muted">{t('earn.empty')}</p>
+        <p className="mt-4 text-[15px] text-muted">{t('earn.empty')}</p>
       ) : (
         <>
-          <p className="mt-4 text-sm font-bold">{t('earn.recent')}</p>
-          <ul className="mt-1 divide-y divide-line">
+          <p className="mb-3 mt-8 font-medium">{t('earn.recent')}</p>
+          <ul className="rows">
             {e.recent.slice(0, 5).map((s, i) => (
-              <li key={`${s.blockId}-${s.at}-${i}`} className="flex items-center gap-3 py-2 text-sm">
+              <li key={`${s.blockId}-${s.at}-${i}`} className="flex items-center gap-4 py-3">
                 <span className="min-w-0 flex-1 truncate">{s.title}</span>
-                <span className="shrink-0 text-xs text-faint">{ago(s.at, Date.now(), currentLang())}</span>
-                <span className="w-24 shrink-0 text-right text-xs font-bold">{s.share > 0 ? t('earn.share', { count: s.share }) : t('earn.bonusOnly')}</span>
+                <span className="shrink-0 text-[14px] text-faint">{ago(s.at, Date.now(), currentLang())}</span>
+                <span className="w-28 shrink-0 text-right text-[15px]">{s.share > 0 ? t('earn.share', { count: s.share }) : t('earn.bonusOnly')}</span>
               </li>
             ))}
           </ul>
@@ -47,12 +45,12 @@ function EarningsCard() {
   );
 }
 
-function Stat({ label, value, sub, strong, testId }) {
+function Stat({ label, value, sub, lit, testId }) {
   return (
-    <div className={`rounded-xl px-3 py-2.5 ${strong ? 'bg-pink-soft' : 'bg-night'}`}>
-      <p className="truncate text-[11px] text-muted">{label}</p>
-      <p className="truncate text-base font-extrabold" data-testid={testId}>{value}</p>
-      {sub && <p className="truncate text-[11px] text-muted">{sub}</p>}
+    <div className="figure">
+      <span className="figure-label">{lit && <span className="lit-dot" aria-hidden="true" />}{label}</span>
+      <span className="figure-value" data-testid={testId}>{value}</span>
+      {sub && <span className="block text-[14px] text-faint">{sub}</span>}
     </div>
   );
 }

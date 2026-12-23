@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { IoCheckmarkCircle, IoDesktop, IoPhonePortrait } from 'react-icons/io5';
 import { toast } from 'react-toastify';
 import { adminApi, errorMessage } from '../../api/api';
-import BlockLoader from '../brand/BlockLoader';
 import { shortDateTime } from '../../lib/time';
+import { AdminFilter, AdminHead, AdminList } from './AdminRow';
 
 const FILTERS = [
   { resolved: false, label: '고칠 것' },
@@ -48,45 +47,36 @@ function ErrorList({ onOpenCount }) {
 
   return (
     <div>
-      <p className="max-w-xl text-sm text-muted">
+      <AdminHead>
         사이트·앱에서 오류가 나면 저절로 여기 모여요. 같은 오류는 한 줄로 묶고 몇 번 났는지 세요. 고친 뒤 &ldquo;해결함&rdquo;으로 넘겨 두면, 다시 났을 때 저절로 &ldquo;고칠 것&rdquo;으로 돌아와요. 30일 동안 다시 안 나면 지워져요.
-      </p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {FILTERS.map((f, i) => (
-          <button key={f.label} type="button" className={`chip ${filter === i ? 'chip-on' : ''}`} onClick={() => setFilter(i)}>
-            {f.label}{filter === i && page ? ` ${page.total}` : ''}
-          </button>
-        ))}
-      </div>
-      <div className="mt-5 space-y-3">
-        {page === null ? <BlockLoader small label="불러오는 중" /> : page.content.length === 0 ? (
-          <p className="card p-8 text-center text-sm text-muted">{FILTERS[filter].resolved === false ? '고칠 오류가 없어요.' : '아직 없어요.'}</p>
-        ) : page.content.map((row) => (
-          <article key={row.id} className={`card p-4 ${row.resolved ? 'opacity-60' : ''}`} data-testid={`client-error-${row.id}`}>
+      </AdminHead>
+      <AdminFilter options={FILTERS} value={filter} onChange={setFilter} count={page?.total} />
+      <AdminList items={page && page.content} empty={FILTERS[filter].resolved === false ? '고칠 오류가 없어요.' : '아직 없어요.'}>
+        {(row) => (
+          <article key={row.id} className={`py-6 ${row.resolved ? 'opacity-60' : ''}`} data-testid={`client-error-${row.id}`}>
             <button type="button" className="block w-full text-left" onClick={() => setOpen(open === row.id ? null : row.id)} aria-expanded={open === row.id}>
-              <p className="break-words font-mono text-[13px] leading-relaxed text-ink">{row.message}</p>
+              <p className="break-words font-mono text-[14px] leading-relaxed text-ink">{row.message}</p>
             </button>
             {open === row.id && row.stack && (
-              <pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-night p-3 font-mono text-[11px] leading-relaxed text-muted">{row.stack}</pre>
+              <pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-plate p-4 font-mono text-[13px] leading-relaxed text-muted">{row.stack}</pre>
             )}
-            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-              <span className="flex items-center gap-1">{row.client === 'app' ? <IoPhonePortrait /> : <IoDesktop />}{row.client === 'app' ? '앱' : '웹'}</span>
-              <span className="font-bold text-ink" data-testid="client-error-hits">{row.hits}번</span>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-muted">
+              <span>{row.client === 'app' ? '앱' : '웹'}</span>
+              <span className="text-ink" data-testid="client-error-hits">{row.hits}번</span>
               <span>{KIND[row.kind] || row.kind}</span>
               {row.page && <span>{row.page}</span>}
               {row.platform && <span>{row.platform}</span>}
               {row.appVersion && <span>버전 {row.appVersion}</span>}
               <span>{row.who ? `@${row.who}` : '로그인 안 함'}</span>
               <span className="text-faint">처음 {shortDateTime(row.firstSeenAt)} · 마지막 {shortDateTime(row.lastSeenAt)}</span>
-              <button type="button" onClick={() => toggle(row)} data-testid={`client-error-resolve-${row.id}`}
-                className={`ml-auto flex items-center gap-1 rounded-lg px-2.5 py-1 font-bold ${row.resolved ? 'text-muted hover:text-ink' : 'bg-pink-soft text-pink-text hover:bg-pink hover:text-white'}`}>
-                <IoCheckmarkCircle /> {row.resolved ? '고칠 것으로' : '해결함'}
+              <button type="button" onClick={() => toggle(row)} data-testid={`client-error-resolve-${row.id}`} className="btn-text ml-auto">
+                <span>{row.resolved ? '고칠 것으로' : '해결함'}</span>
               </button>
             </div>
-            {open === row.id && row.userAgent && <p className="mt-2 break-all text-[11px] text-faint">{row.userAgent}</p>}
+            {open === row.id && row.userAgent && <p className="mt-2 break-all text-[13px] text-faint">{row.userAgent}</p>}
           </article>
-        ))}
-      </div>
+        )}
+      </AdminList>
     </div>
   );
 }

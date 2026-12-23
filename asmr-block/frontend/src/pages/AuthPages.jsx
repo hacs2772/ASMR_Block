@@ -2,30 +2,38 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { Trans, useTranslation } from 'react-i18next';
-import LogoMark from '../components/brand/LogoMark';
-import BetaLoginButton from '../components/common/BetaLoginButton';
+import BetaLoginButton, { useBetaOpen } from '../components/common/BetaLoginButton';
+import NightSplit from '../components/common/NightSplit';
 import useAuthStore from '../store/authStore';
 
-function AuthShell({ title, sub, children, footer, beta }) {
+const LINK = 'text-lamp-text underline decoration-lamp-text/40 underline-offset-4 hover:decoration-current';
+
+/** 로그인·가입 틀: 베타 동안은 "베타로 바로 시작"이 먼저, 이메일은 그 아래 */
+function AuthShell({ title, sub, children, footer, to }) {
   const { t } = useTranslation();
+  const beta = useBetaOpen();
   return (
-    <div className="page flex min-h-[78vh] items-center justify-center py-12">
-      <div className="w-full max-w-md">
-        <div className="mb-6 flex flex-col items-center text-center">
-          <LogoMark size={52} animated />
-          <h1 className="mt-4 text-2xl font-black">{title}</h1>
-          <p className="mt-1.5 text-sm text-muted">{sub}</p>
-        </div>
-        {beta && (
-          <>
-            <BetaLoginButton to={beta} />
-            <p className="my-5 flex items-center gap-3 text-xs text-faint"><span className="h-px flex-1 bg-line" />{t('auth.orEmail')}<span className="h-px flex-1 bg-line" /></p>
-          </>
-        )}
-        <div className="card p-6 sm:p-8">{children}</div>
-        <p className="mt-5 text-center text-sm text-muted">{footer}</p>
+    <NightSplit>
+      <h1 className="h-page">{title}</h1>
+      <p className="mt-3 text-muted">{sub}</p>
+      <BetaLoginButton to={to} className="mt-9" />
+      <div className={beta ? 'mt-10 border-t border-line pt-8' : 'mt-9'}>
+        {beta && <p className="mb-6 text-[15px] text-muted">{t('auth.orEmail')}</p>}
+        {children(beta ? 'btn-line w-full' : 'btn-main w-full')}
       </div>
-    </div>
+      <p className="mt-7 text-[15px] text-muted">{footer}</p>
+    </NightSplit>
+  );
+}
+
+/** 이름표 + 입력 + 아래 작은 설명 */
+function Field({ label, hint, ...rest }) {
+  return (
+    <label className="block">
+      <span className="label">{label}</span>
+      <input className="input" required {...rest} />
+      {hint && <span className="mt-2 block text-[14px] text-faint">{hint}</span>}
+    </label>
   );
 }
 
@@ -37,6 +45,7 @@ export function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState(null);
+  const type = (set) => (e) => { set(e.target.value); setError(null); };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -48,18 +57,16 @@ export function LoginPage() {
   };
 
   return (
-    <AuthShell title={t('auth.loginTitle')} sub={t('auth.loginSub')} beta={location.state?.from || '/create'}
-      footer={<Trans i18nKey="auth.newHere" components={{ go: <Link to="/signup" className="font-bold text-pink-text" /> }} />}>
-      <form onSubmit={submit} className="space-y-4">
-        <label className="block"><span className="label">{t('auth.email')}</span>
-          <input className="input" type="email" value={email} onChange={(e) => { setEmail(e.target.value); setError(null); }} required autoComplete="email" data-testid="login-email" />
-        </label>
-        <label className="block"><span className="label">{t('auth.password')}</span>
-          <input className="input" type="password" value={password} onChange={(e) => { setPassword(e.target.value); setError(null); }} required autoComplete="current-password" data-testid="login-password" />
-        </label>
-        {error && <p className="text-center text-sm text-danger">{error}</p>}
-        <button type="submit" className="btn-pink w-full py-3" disabled={isLoading} data-testid="login-submit">{t('auth.login')}</button>
-      </form>
+    <AuthShell title={t('auth.loginTitle')} sub={t('auth.loginSub')} to={location.state?.from || '/create'}
+      footer={<Trans i18nKey="auth.newHere" components={{ go: <Link to="/signup" state={location.state} className={LINK} /> }} />}>
+      {(button) => (
+        <form onSubmit={submit} className="space-y-6">
+          <Field label={t('auth.email')} type="email" value={email} onChange={type(setEmail)} autoComplete="email" data-testid="login-email" />
+          <Field label={t('auth.password')} type="password" value={password} onChange={type(setPassword)} autoComplete="current-password" data-testid="login-password" />
+          {error && <p className="text-[15px] text-danger" role="alert">{error}</p>}
+          <button type="submit" className={button} disabled={isLoading} data-testid="login-submit">{t('auth.login')}</button>
+        </form>
+      )}
     </AuthShell>
   );
 }
@@ -67,6 +74,7 @@ export function LoginPage() {
 export function SignupPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const { signup, login, isLoading } = useAuthStore();
   const [form, setForm] = useState({ email: '', nickname: '', password: '', confirm: '' });
   const [error, setError] = useState(null);
@@ -80,35 +88,29 @@ export function SignupPage() {
     if (!result.success) return setError(result.error);
     await login(form.email.trim(), form.password);
     toast.success(t('auth.joined'));
-    navigate('/shop', { replace: true });
+    navigate(location.state?.from || '/shop', { replace: true });
     return undefined;
   };
 
   return (
-    <AuthShell title={t('auth.signupTitle')} sub={t('auth.signupSub')} beta="/create"
-      footer={<Trans i18nKey="auth.haveAccount" components={{ go: <Link to="/login" className="font-bold text-pink-text" /> }} />}>
-      <form onSubmit={submit} className="space-y-4">
-        <label className="block"><span className="label">{t('auth.email')}</span>
-          <input className="input" type="email" value={form.email} onChange={set('email')} required autoComplete="email" />
-        </label>
-        <label className="block"><span className="label">{t('auth.nickname')} <span className="text-xs font-normal text-faint">{t('auth.nicknameHint')}</span></span>
-          <input className="input" value={form.nickname} onChange={set('nickname')} required maxLength={20} />
-        </label>
-        <label className="block"><span className="label">{t('auth.password')} <span className="text-xs font-normal text-faint">{t('auth.pwHint')}</span></span>
-          <input className="input" type="password" value={form.password} onChange={set('password')} required autoComplete="new-password" />
-        </label>
-        <label className="block"><span className="label">{t('auth.pwConfirm')}</span>
-          <input className="input" type="password" value={form.confirm} onChange={set('confirm')} required autoComplete="new-password" />
-        </label>
-        {error && <p className="text-center text-sm text-danger">{error}</p>}
-        <button type="submit" className="btn-pink w-full py-3" disabled={isLoading}>{t('auth.join')}</button>
-        <p className="text-center text-[11px] leading-relaxed text-faint">
-          <Trans i18nKey="auth.consent" components={{
-            terms: <Link to="/terms" className="underline hover:text-ink" />,
-            privacy: <Link to="/privacy" className="underline hover:text-ink" />,
-          }} />
-        </p>
-      </form>
+    <AuthShell title={t('auth.signupTitle')} sub={t('auth.signupSub')} to={location.state?.from || '/create'}
+      footer={<Trans i18nKey="auth.haveAccount" components={{ go: <Link to="/login" state={location.state} className={LINK} /> }} />}>
+      {(button) => (
+        <form onSubmit={submit} className="space-y-6">
+          <Field label={t('auth.email')} type="email" value={form.email} onChange={set('email')} autoComplete="email" />
+          <Field label={t('auth.nickname')} hint={t('auth.nicknameHint')} value={form.nickname} onChange={set('nickname')} maxLength={20} autoComplete="nickname" />
+          <Field label={t('auth.password')} hint={t('auth.pwHint')} type="password" value={form.password} onChange={set('password')} autoComplete="new-password" />
+          <Field label={t('auth.pwConfirm')} type="password" value={form.confirm} onChange={set('confirm')} autoComplete="new-password" />
+          {error && <p className="text-[15px] text-danger" role="alert">{error}</p>}
+          <button type="submit" className={button} disabled={isLoading}>{t('auth.join')}</button>
+          <p className="text-[14px] leading-relaxed text-faint">
+            <Trans i18nKey="auth.consent" components={{
+              terms: <Link to="/terms" className="underline underline-offset-4 hover:text-ink" />,
+              privacy: <Link to="/privacy" className="underline underline-offset-4 hover:text-ink" />,
+            }} />
+          </p>
+        </form>
+      )}
     </AuthShell>
   );
 }

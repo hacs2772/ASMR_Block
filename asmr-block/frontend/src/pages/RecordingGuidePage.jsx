@@ -1,11 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import {
-  IoArrowForward, IoBan, IoCheckmark, IoCloudUpload, IoHeadset, IoLocate, IoMic, IoMoon, IoPhonePortrait,
-} from 'react-icons/io5';
-import Brick from '../components/brand/Brick';
-import { TRIGGER_COLOR } from '../lib/blocks';
+import GlassBlock from '../components/brand/GlassBlock';
 import { RECORDING_CHECKLIST, RECORDING_DONTS, RECORDING_SECTIONS } from '../lib/recording';
 import { RECORDING_CHECKLIST_EN, RECORDING_DONTS_EN, RECORDING_SECTIONS_EN } from '../lib/recording.en';
 
@@ -17,63 +13,50 @@ function useRecording() {
     : { checklist: RECORDING_CHECKLIST, sections: RECORDING_SECTIONS, donts: RECORDING_DONTS };
 }
 
-const SECTION_ICON = { what: IoLocate, room: IoMoon, mic: IoPhonePortrait, record: IoMic, check: IoHeadset };
-
-/** 녹음 가이드: 크리에이터가 휴대폰 하나로 듣기 좋은 블록을 녹음하는 법 (앱 블록 판매 → 녹음 가이드와 같은 내용) */
+/**
+ * 녹음 가이드: 크리에이터가 휴대폰 하나로 듣기 좋은 블록을 녹음하는 법 (앱 블록 판매 → 녹음 가이드와 같은 내용).
+ * PC는 왼쪽에 설명, 오른쪽에 따라다니는 체크. 휴대폰은 체크부터
+ */
 function RecordingGuidePage() {
   const { t } = useTranslation();
   const { sections, donts } = useRecording();
   return (
-    <div className="page max-w-3xl pb-20 pt-12">
-      <h1 className="text-4xl font-black leading-tight tracking-tight">{t('rec.title')}</h1>
-      <p className="mt-4 text-lg leading-relaxed text-muted">{t('rec.lead')}</p>
+    <div className="page pt-10 sm:pt-16">
+      <h1 className="h-page">{t('rec.title')}</h1>
+      <p className="mt-4 max-w-[36em] text-muted">{t('rec.lead')}</p>
 
-      <Checklist />
-
-      <ol className="mt-12 space-y-4">
-        {sections.map((s, i) => {
-          const Icon = SECTION_ICON[s.key];
-          return (
-            <li key={s.key} className="card p-5 sm:p-6" data-testid={`rec-section-${s.key}`}>
-              <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-pink-soft text-pink-text"><Icon size={18} /></span>
-                <h2 className="text-lg font-extrabold"><span className="mr-1.5 text-pink-text">{i + 1}</span>{s.title}</h2>
-              </div>
+      <div className="mt-10 grid gap-x-20 gap-y-14 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="lg:order-2"><Checklist /></div>
+        <div className="min-w-0">
+          {sections.map((s) => (
+            <section key={s.key} className="mb-12 border-t border-line pt-8" data-testid={`rec-section-${s.key}`}>
+              <h2 className="setting-title">{s.title}</h2>
               {s.key === 'mic' && <MicDistance />}
-              <ul className="mt-4 space-y-2.5">
-                {s.points.map((p) => (
-                  <li key={p} className="flex gap-2.5 text-[15px] leading-relaxed text-muted">
-                    <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-pink" />{p}
-                  </li>
-                ))}
-              </ul>
-            </li>
-          );
-        })}
-      </ol>
-
-      <section className="card mt-10 border-warn/40 p-5 sm:p-6" data-testid="rec-donts">
-        <h2 className="flex items-center gap-2 text-lg font-extrabold"><IoBan className="text-warn" /> {t('rec.dontsTitle')}</h2>
-        <ul className="mt-4 space-y-2.5">
-          {donts.map((d) => (
-            <li key={d} className="flex gap-2.5 text-[15px] leading-relaxed text-ink">
-              <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-warn" />{d}
-            </li>
+              <Points list={s.points} />
+            </section>
           ))}
-        </ul>
-        <p className="mt-4 text-sm leading-relaxed text-muted">
-          {t('rec.dontsNote')}
-        </p>
-      </section>
+          <section className="border-t border-line pt-8" data-testid="rec-donts">
+            <h2 className="setting-title">{t('rec.dontsTitle')}</h2>
+            <Points list={donts} />
+            <p className="mt-5 max-w-[42em] text-[15px] leading-relaxed text-faint">{t('rec.dontsNote')}</p>
+          </section>
+        </div>
+      </div>
 
-      <div className="mt-12 flex flex-col items-center gap-3 text-center">
-        <p className="text-lg font-bold">{t('rec.endTitle')}</p>
-        <p className="text-sm text-muted">{t('rec.endBody')}</p>
-        <Link to="/sell" className="btn-pink mt-2" data-testid="rec-go-sell"><IoCloudUpload /> {t('rec.go')}</Link>
+      <div className="mt-16 border-t border-line pt-10">
+        <h2 className="h-section">{t('rec.endTitle')}</h2>
+        <p className="mt-3 text-muted">{t('rec.endBody')}</p>
+        <Link to="/sell" className="btn-main mt-7" data-testid="rec-go-sell">{t('rec.go')}</Link>
       </div>
     </div>
   );
 }
+
+const Points = ({ list }) => (
+  <ul className="mt-4 max-w-[42em] space-y-3 text-muted marker:text-faint">
+    {list.map((p) => <li key={p} className="ml-[18px] list-disc pl-1.5">{p}</li>)}
+  </ul>
+);
 
 /** 녹음 버튼 누르기 전 체크 (이 화면에서만, 저장하지 않음) */
 function Checklist() {
@@ -83,76 +66,41 @@ function Checklist() {
   const count = checklist.filter((c) => done[c.key]).length;
   const all = count === checklist.length;
   return (
-    <section className="card mt-8 p-5 sm:p-6" data-testid="rec-checklist">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-extrabold">{t('rec.checkTitle')}</h2>
-        <span className={`text-sm font-bold ${all ? 'text-pink-text' : 'text-faint'}`} data-testid="rec-check-count">
-          {all ? t('rec.ready') : `${count}/${checklist.length}`}
-        </span>
+    <section className="border-t border-line pt-8 lg:sticky lg:top-24" data-testid="rec-checklist">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 className="setting-title">{t('rec.checkTitle')}</h2>
+        <span className={`shrink-0 text-[15px] ${all ? 'text-lamp-text' : 'text-faint'}`} data-testid="rec-check-count">{all ? t('rec.ready') : `${count}/${checklist.length}`}</span>
       </div>
-      <ul className="mt-4 space-y-2">
-        {checklist.map((c) => {
-          const on = !!done[c.key];
-          return (
-            <li key={c.key}>
-              <button type="button" role="checkbox" aria-checked={on} onClick={() => setDone((d) => ({ ...d, [c.key]: !d[c.key] }))}
-                data-testid={`rec-check-${c.key}`}
-                className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-[15px] transition-colors ${
-                  on ? 'border-pink/60 bg-pink-soft text-ink' : 'border-line text-muted hover:border-line-strong'}`}>
-                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 ${on ? 'border-pink bg-pink text-white' : 'border-line-strong'}`}>
-                  {on && <IoCheckmark size={14} />}
-                </span>
-                <span>{c.text}</span>
-              </button>
-            </li>
-          );
-        })}
+      <ul className="mt-4">
+        {checklist.map((c) => (
+          <li key={c.key}>
+            <label className={`flex min-h-[52px] cursor-pointer items-start gap-3.5 py-3 leading-snug transition-colors ${done[c.key] ? 'text-ink' : 'text-muted hover:text-ink'}`}>
+              <input type="checkbox" className="check" checked={!!done[c.key]} onChange={() => setDone((d) => ({ ...d, [c.key]: !d[c.key] }))} data-testid={`rec-check-${c.key}`} />
+              <span>{c.text}</span>
+            </label>
+          </li>
+        ))}
       </ul>
-      {all && <p className="mt-4 text-sm font-bold text-pink-text">{t('rec.readyMsg')}</p>}
+      {all && <p className="fade-in mt-3 text-[15px] text-lamp-text" role="status">{t('rec.readyMsg')}</p>}
     </section>
   );
 }
 
-/** 휴대폰 마이크와 소리 사이 "한 뼘" 그림 */
+/** 휴대폰 마이크와 소리 사이 "한 뼘": 책에 기대 놓은 휴대폰(가는 선) — 치수선 — 켜진 블록 */
 function MicDistance() {
   const { t } = useTranslation();
   return (
-    <div className="studs mt-4 flex items-end justify-center gap-3 overflow-hidden rounded-xl bg-plate px-4 pb-5 pt-6 sm:gap-5" aria-hidden="true">
-      <div className="relative flex h-24 w-12 shrink-0 items-end justify-center rounded-[14px] border-2 border-line-strong bg-night pb-1.5">
-        <span className="h-1.5 w-1.5 rounded-full bg-pink ring-4 ring-pink/25" />
-        <span className="absolute -bottom-6 whitespace-nowrap text-[11px] font-bold text-pink-text">{t('rec.mic')}</span>
-      </div>
-      <div className="mb-2 flex min-w-0 flex-1 flex-col items-center sm:max-w-[200px]">
-        <span className="text-center text-xs font-bold text-ink">
-          {/* 좁으면 "·"에서만 줄바꿈 (영어 "15–20 cm"가 갈라지지 않게) */}
-          {t('rec.distance').split(' · ').map((part, i) => (
-            <React.Fragment key={part}>{i > 0 && ' · '}<span className="whitespace-nowrap">{part}</span></React.Fragment>
-          ))}
-        </span>
-        <span className="mt-1 flex w-full items-center">
-          <span className="h-2.5 w-px bg-muted" /><span className="h-px flex-1 bg-muted" /><span className="h-2.5 w-px bg-muted" />
-        </span>
-      </div>
-      <div className="mb-1 shrink-0">
-        <Brick color={TRIGGER_COLOR.tap} width={92} height={44} bars="tap" minutes={3} />
-        <p className="mt-1 text-center text-[11px] font-bold text-muted">{t('rec.source')}</p>
-      </div>
+    <div className="mic-art" aria-hidden="true">
+      <svg viewBox="0 0 150 150" className="h-[150px] w-[150px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round">
+        <path d="M46 138V80h22v58M51 89h12M51 95h12" className="text-faint" />
+        <g transform="rotate(-19 96 138)"><rect x="86" y="24" width="12" height="114" rx="4" /><path d="M98 34v92" className="text-faint" /></g>
+        <circle cx="101" cy="137" r="3" fill="#ffe9c4" stroke="none" /><circle cx="101" cy="137" r="8" fill="#ffe9c4" opacity="0.2" stroke="none" />
+      </svg>
+      <span className="mic-line"><span>{t('rec.distance')}</span></span>
+      <GlassBlock category={{ code: 'tap.tapping', groupCode: 'tap' }} n={2} u={40} on={0.85} />
+      <span className="mic-name">{t('rec.mic')}</span>
+      <span className="mic-name mic-name-right">{t('rec.source')}</span>
     </div>
-  );
-}
-
-export function RecordingGuideLink({ className = '' }) {
-  const { t } = useTranslation();
-  return (
-    <Link to="/sell/guide" data-testid="sell-recording-guide"
-      className={`card group flex items-center gap-4 p-4 transition-colors hover:border-pink ${className}`}>
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-pink-soft text-pink-text"><IoMic size={20} /></span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-bold">{t('rec.linkTitle')}</span>
-        <span className="mt-0.5 block text-xs text-muted">{t('rec.linkBody')}</span>
-      </span>
-      <IoArrowForward className="shrink-0 text-muted group-hover:text-pink-text" />
-    </Link>
   );
 }
 

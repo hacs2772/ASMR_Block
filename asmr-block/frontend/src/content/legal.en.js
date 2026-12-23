@@ -112,7 +112,7 @@ export const PRIVACY = {
       title: 'Privacy officer',
       body: (
         <>
-          <p>ASMR Block operator · <a href={`mailto:${CONTACT_EMAIL}`} className="text-pink-text">{CONTACT_EMAIL}</a></p>
+          <p>ASMR Block operator · <a href={`mailto:${CONTACT_EMAIL}`} className="text-lamp-text">{CONTACT_EMAIL}</a></p>
           <p>In Korea, you can also contact the Personal Information Infringement Report Center (dial 118, privacy.kisa.or.kr).</p>
         </>
       ),

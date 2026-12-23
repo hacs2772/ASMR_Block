@@ -65,56 +65,51 @@ function RequestsPage() {
   const drop = (id) => setList((prev) => ({ ...prev, items: prev.items.filter((x) => x.id !== id) }));
 
   return (
-    <div className="page max-w-3xl pt-10" data-testid="requests-page">
-      <h1 className="text-3xl font-black tracking-tight sm:text-4xl">{t('requests.title')}</h1>
-      <p className="mt-2 text-sm leading-relaxed text-muted">{t('requests.lead')}</p>
+    <div className="page pt-10 sm:pt-16" data-testid="requests-page">
+      <h1 className="h-page">{t('requests.title')}</h1>
+      <p className="mt-4 max-w-[38em] text-muted">{t('requests.lead')}</p>
 
       {isAuthenticated ? (
-        <form onSubmit={send} className="card mt-6 p-5">
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <input className="input min-w-0 flex-1" value={text} onChange={(e) => setText(e.target.value)} maxLength={MAX_LENGTH}
+        <form onSubmit={send} className="mt-9 grid max-w-[860px] gap-x-6 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="line-input">
+            <input className="w-full" value={text} onChange={(e) => setText(e.target.value)} maxLength={MAX_LENGTH}
               placeholder={t('requests.placeholder')} aria-label={t('requests.inputLabel')} data-testid="request-input" />
-            <button type="submit" className="btn-pink shrink-0" disabled={sending || text.trim().length < 2} data-testid="request-submit">
-              {sending ? t('common.sending') : t('requests.submit')}
-            </button>
           </div>
-          {groups.length > 0 && (
-            <div className="mt-3">
-              <p className="mb-2 text-xs font-bold text-muted">{t('requests.trigger')}</p>
-              <div className="chip-row">
+          <div className="mt-5 sm:col-span-2 sm:row-start-2">
+            {groups.length > 0 && (
+              <div className="chip-row" role="group" aria-label={t('requests.trigger')}>
                 {groups.map((g) => (
-                  <TriggerChip key={g.id} small color={g.color} on={groupId === g.id} onClick={() => setGroupId(groupId === g.id ? null : g.id)}
+                  <TriggerChip key={g.id} color={g.color} on={groupId === g.id} onClick={() => setGroupId(groupId === g.id ? null : g.id)}
                     data-testid={`request-group-${g.code}`}>{categoryLabel(g)}</TriggerChip>
                 ))}
               </div>
-            </div>
-          )}
-          <p className="mt-3 text-[11px] text-faint">{t('requests.rules')}</p>
+            )}
+            <p className="mt-4 text-[14px] text-faint">{t('requests.rules')}</p>
+          </div>
+          <button type="submit" className="btn-main mt-5 sm:col-start-2 sm:row-start-1 sm:mb-3 sm:mt-0 sm:self-end" disabled={sending || text.trim().length < 2} data-testid="request-submit">
+            {sending ? t('common.sending') : t('requests.submit')}
+          </button>
         </form>
       ) : (
-        <div className="card mt-6 p-5 text-center">
-          <p className="text-sm text-muted">{t('requests.loginToPost')}</p>
-          <BetaLoginButton className="mx-auto mt-4 max-w-sm" />
-          <Link to="/login" className="btn-line btn-sm mt-3">{t('requests.login')}</Link>
+        <div className="mt-8 max-w-[420px]">
+          <p className="text-[15px] text-muted">{t('requests.loginToPost')}</p>
+          <BetaLoginButton className="mt-4" />
+          <Link to="/login" state={{ from: '/requests' }} className="btn-text mt-2"><span>{t('requests.login')}</span></Link>
         </div>
       )}
 
-      <div className="chip-row mt-8" role="tablist">
+      <div className="tabs no-bar mt-14 overflow-x-auto" role="tablist">
         {SORTS.map((s) => (
-          <button key={s} type="button" role="tab" aria-selected={sort === s} className={`chip ${sort === s ? 'chip-on' : ''}`}
+          <button key={s} type="button" role="tab" aria-selected={sort === s} className="tab"
             onClick={() => setSort(s)} data-testid={`requests-sort-${s}`}>{t(`requests.sort.${s}`)}</button>
         ))}
       </div>
-      <div className="mt-4 space-y-3" data-testid="requests-list">
+      <div className="mt-5 max-w-[860px]" data-testid="requests-list">
         {list === null ? <BlockLoader small label={t('common.loading')} /> : list.items.length === 0 ? (
-          <p className="card p-8 text-center text-sm text-muted">{sort === 'answered' ? t('requests.emptyAnswered') : t('requests.empty')}</p>
-        ) : list.items.map((r) => <RequestCard key={r.id} request={r} onChange={update} onDelete={drop} />)}
+          <p className="border-t border-line pt-6 text-muted">{sort === 'answered' ? t('requests.emptyAnswered') : t('requests.empty')}</p>
+        ) : <div className="rows">{list.items.map((r) => <RequestCard key={r.id} request={r} onChange={update} onDelete={drop} />)}</div>}
       </div>
-      {list?.hasNext && (
-        <div className="mt-6 text-center">
-          <button type="button" className="btn-line" onClick={() => load(list.page + 1)}>{t('common.more')}</button>
-        </div>
-      )}
+      {list?.hasNext && <button type="button" className="btn-line mt-7" onClick={() => load(list.page + 1)}>{t('common.more')}</button>}
     </div>
   );
 }

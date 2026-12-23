@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { IoClose, IoWallet } from 'react-icons/io5';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
 import { errorMessage } from '../../api/api';
 import useWalletStore from '../../store/walletStore';
+import Dialog from '../common/Dialog';
 
 /**
  * 코인으로 사기 확인 창 (어디서든 useBuy.getState().open(...)으로 열기).
@@ -30,10 +30,8 @@ export function BuyModal() {
   useEffect(() => {
     if (!item) return undefined;
     load();
-    const onKey = (e) => e.key === 'Escape' && close();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [item, close, load]);
+    return undefined;
+  }, [item, load]);
   if (!item) return null;
 
   const balance = wallet?.balance ?? null;
@@ -58,48 +56,35 @@ export function BuyModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 p-4 sm:items-center" onClick={close} role="presentation">
-      <div onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="buy-title"
-        className="card w-full max-w-sm p-5 shadow-2xl" data-testid="buy-modal">
-        <div className="flex items-start gap-3">
-          <p id="buy-title" className="min-w-0 flex-1 text-lg font-extrabold">{item.kind === 'combo' ? t('coin.comboTitle') : t('coin.buyTitle')}</p>
-          <button type="button" className="btn-ghost p-1.5" onClick={close} aria-label={t('common.close')}><IoClose size={20} /></button>
-        </div>
-        <p className="mt-2 text-sm text-muted">
-          {item.kind === 'combo'
-            ? t('coin.comboBody', { blocks: item.blocks, count: item.price })
-            : t('coin.buyBody', { title: item.title, count: item.price })}
-        </p>
-
-        <div className="mt-4 space-y-1.5 rounded-xl bg-night p-4 text-sm">
-          <Row label={t('coin.have')} value={balance === null ? '…' : t('common.coins', { count: balance })} testId="buy-balance" />
-          <Row label={t('coin.price')} value={`- ${t('common.coins', { count: item.price })}`} />
-          <div className="border-t border-line pt-1.5">
-            {balance === null || enough
-              ? <Row label={t('coin.after')} value={balance === null ? '…' : t('common.coins', { count: balance - item.price })} strong />
-              : <p className="font-bold text-warn" data-testid="buy-short">{t('coin.short', { count: item.price - balance })}</p>}
-          </div>
-        </div>
-        {balance !== null && !enough && <p className="mt-3 text-xs leading-relaxed text-faint">{t('coin.chargeSoon')}</p>}
-
-        {item.notice && <p className="mt-3 text-sm font-semibold text-warn" role="alert" data-testid="buy-notice">{item.notice}</p>}
-
-        <div className="mt-5 flex items-center justify-between gap-3">
-          <Link to="/profile#coins" onClick={close} className="flex items-center gap-1 text-xs text-muted hover:text-ink"><IoWallet /> {t('coin.myWallet')}</Link>
-          <button type="button" className="btn-pink" onClick={buy} disabled={busy || !enough} data-testid="buy-confirm">
-            {busy ? t('coin.buying') : t('coin.buy', { count: item.price })}
-          </button>
-        </div>
+    <Dialog onClose={close} testId="buy-modal" title={item.kind === 'combo' ? t('coin.comboTitle') : t('coin.buyTitle')}
+      lead={item.kind === 'combo'
+        ? t('coin.comboBody', { blocks: item.blocks, count: item.price })
+        : t('coin.buyBody', { title: item.title, count: item.price })}>
+      <div className="rows mt-6">
+        <Row label={t('coin.have')} value={balance === null ? '…' : t('common.coins', { count: balance })} testId="buy-balance" />
+        <Row label={t('coin.price')} value={`-${t('common.coins', { count: item.price })}`} />
+        {balance === null || enough
+          ? <Row label={t('coin.after')} value={balance === null ? '…' : t('common.coins', { count: balance - item.price })} strong />
+          : <p className="py-3 text-warn" data-testid="buy-short">{t('coin.short', { count: item.price - balance })}</p>}
       </div>
-    </div>
+      {balance !== null && !enough && <p className="mt-4 text-[14px] leading-relaxed text-faint">{t('coin.chargeSoon')}</p>}
+      {item.notice && <p className="mt-4 text-[15px] text-warn" role="alert" data-testid="buy-notice">{item.notice}</p>}
+
+      <div className="mt-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <button type="button" className="btn-main" onClick={buy} disabled={busy || !enough} data-testid="buy-confirm">
+          {busy ? t('coin.buying') : t('coin.buy', { count: item.price })}
+        </button>
+        <Link to="/profile#coins" onClick={close} className="btn-text"><span>{t('coin.myWallet')}</span></Link>
+      </div>
+    </Dialog>
   );
 }
 
 function Row({ label, value, strong, testId }) {
   return (
-    <p className="flex items-center justify-between gap-3">
+    <p className="flex items-center justify-between gap-3 py-3">
       <span className="text-muted">{label}</span>
-      <span className={strong ? 'font-extrabold' : 'font-semibold'} data-testid={testId}>{value}</span>
+      <span className={strong ? 'font-medium text-lamp-text' : ''} data-testid={testId}>{value}</span>
     </p>
   );
 }

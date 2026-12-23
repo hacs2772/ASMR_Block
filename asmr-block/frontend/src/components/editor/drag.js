@@ -1,48 +1,54 @@
 import { create } from 'zustand';
-import { insertIndexAtX, PX_PER_SECOND, snapMixStart, tiltFor } from '../../lib/editorLogic';
+import { insertIndexAt, snapMixStart, tiltFor } from '../../lib/editorLogic';
 import useEditorStore from '../../store/editorStore';
 
 /**
  * 블록 끌어다 놓기 (마우스·터치 둘 다, pointer 이벤트).
  * - 마우스: 누르고 4px 움직이면 들기 시작 / 터치: 0.22초 꾹 누르면 들기 (그 전에 움직이면 화면 스크롤)
  * - 손가락 위치는 화면을 다시 그리지 않고 끄는 블록(DOM)만 직접 옮김 → 부드럽게 따라옴
- * - 놓일 자리(preview)는 바뀔 때만 상태를 바꿈
+ * - 놓일 자리(preview)는 바뀔 때만 상태를 바꿈. 늘 돌기에 맞는 자리만 나옴
+ * - 낮게 놓으면 첫째 줄에 끼우고, 다른 블록 위로 올리면 그 위에 얹음 (첫째 줄 ↔ 둘째 줄도 오갈 수 있음)
  * source: { kind: 'new' | 'main' | 'mix', key?, block }
  */
 export const useDragStore = create(() => ({ drag: null }));
 
-/** 바닥판·블록함 DOM (각 컴포넌트가 ref로 채움) */
-export const geo = { scroller: null, mainRow: null, lane: null, shelf: null, ghost: null };
+/** 나무판·블록함 DOM과 크기 (각 컴포넌트가 채움). u = 돌기 한 칸 px, edge = 첫 칸이 시작하는 px */
+export const geo = { scroller: null, bench: null, shelf: null, ghost: null, u: 48, edge: 0 };
+/** 블록 앞면 높이·한 줄 높이·판 바닥에서 첫째 줄까지 (칸, global.css .bench와 같은 값) */
+export const FACE = 1.851;
+const ROW = 1.871;
+const FLOOR = 1.73;
 const pointer = { x: 0, y: 0, lastX: 0, settle: null };
 
 const samePreview = (a, b) => a === b || (!!a && !!b && a.row === b.row && a.index === b.index && a.start === b.start);
-const inside = (r, x, y, padY = 0) => r && x >= r.left && x <= r.right && y >= r.top - padY && y <= r.bottom + padY;
+const inside = (r, x, y) => r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
 
-function hitTest(source, x, y, grabX, previous) {
-  const state = useEditorStore.getState();
-  const shelf = geo.shelf?.getBoundingClientRect();
-  if (inside(shelf, x, y)) return source.kind === 'new' ? null : { row: 'box' };
+function hitTest(source, x, y, grabX, grabY, previous) {
+  const { main, mix } = useEditorStore.getState();
+  if (inside(geo.shelf?.getBoundingClientRect(), x, y)) return source.kind === 'new' ? null : { row: 'box' };
   const view = geo.scroller?.getBoundingClientRect();
-  const inView = view && x >= view.left - 30 && x <= view.right + 30;
-  const lane = state.mix.enabled ? geo.lane?.getBoundingClientRect() : null;
-  if (inView && lane && source.kind !== 'main' && y >= lane.top - 18 && y <= lane.bottom + 26) {
-    const raw = (x - grabX - lane.left) / PX_PER_SECOND;
-    const exclude = source.kind === 'mix' ? source.key : undefined;
-    return { row: 'mix', start: snapMixStart(raw, source.block.duration, state.main.items, state.mix.items, exclude) };
+  const bench = geo.bench?.getBoundingClientRect();
+  if (view && bench && x >= view.left - 30 && x <= view.right + 30) {
+    const { u, edge } = geo;
+    // 끄는 블록의 바닥이 첫째 줄 바닥에서 몇 칸 위인지 → 더 가까운 줄
+    const height = (bench.bottom - (y - grabY + FACE * u)) / u - FLOOR;
+    const rest = source.kind === 'main' ? main.items.filter((i) => i.key !== source.key) : main.items;
+    const canStack = rest.length > 0;   // 얹을 블록이 있어야 얹음
+    if (height > -3 && height < 5.5) {
+      if (height > ROW / 2 && canStack) {
+        return { row: 'mix', start: snapMixStart((x - grabX - bench.left - edge) / u, source.block.duration, rest, mix.items, source.key) };
+      }
+      return { row: 'main', index: insertIndexAt(rest, (x - bench.left - edge) / u) };
+    }
   }
-  const row = geo.mainRow?.getBoundingClientRect();
-  if (inView && row && source.kind !== 'mix' && y >= row.top - 34 && y <= row.bottom + (lane ? 8 : 34)) {
-    const exclude = source.kind === 'main' ? source.key : undefined;
-    return { row: 'main', index: insertIndexAtX(state.main.items, x - row.left, exclude) };
-  }
-  // 잠깐 줄 밖으로 나가도 놓일 자리는 유지 (블록함에서 끌어온 건 취소)
+  // 잠깐 판 밖으로 나가도 놓일 자리는 유지 (블록함에서 끌어온 건 취소)
   return source.kind === 'new' || previous?.row === 'box' ? null : previous;
 }
 
 function placeGhost(tilt = 0) {
   const d = useDragStore.getState().drag;
   if (!geo.ghost || !d) return;
-  geo.ghost.style.transform = `translate(${pointer.x - d.grabX}px, ${pointer.y - d.grabY - 6}px) rotate(${tilt}deg) scale(1.08)`;
+  geo.ghost.style.transform = `translate(${pointer.x - d.grabX}px, ${pointer.y - d.grabY - 6}px) rotate(${tilt}deg) scale(1.04)`;
 }
 
 function autoScroll(x) {
@@ -57,11 +63,15 @@ function commit(source, preview) {
   if (!preview) return;
   const e = useEditorStore.getState();
   if (preview.row === 'box') { if (source.kind !== 'new') e.remove(source.key); return; }
+  const toMain = preview.row === 'main';
   if (source.kind === 'new') {
-    if (preview.row === 'main') e.addMain(source.block, preview.index);
+    if (toMain) e.addMain(source.block, preview.index);
     else e.addMix(source.block, preview.start);
-  } else if (source.kind === 'main' && preview.row === 'main') e.moveMain(source.key, preview.index);
-  else if (source.kind === 'mix' && preview.row === 'mix') e.moveMix(source.key, preview.start);
+  } else if (source.kind === 'main') {
+    if (toMain) e.moveMain(source.key, preview.index);
+    else e.mainToMix(source.key, preview.start);
+  } else if (toMain) e.mixToMain(source.key, preview.index);
+  else e.moveMix(source.key, preview.start);
 }
 
 /**
@@ -84,7 +94,10 @@ export function dragHandlers({ source, getSize, onClick }) {
         started = true;
         const { width, height } = getSize();
         useEditorStore.getState().select(null);
-        useDragStore.setState({ drag: { source: source(), grabX: Math.min(startX - rect.left, width - 4), grabY: startY - rect.top, width, height, preview: null } });
+        useDragStore.setState({ drag: {
+          source: source(), width, height, preview: null,
+          grabX: Math.min(startX - rect.left, width - 4), grabY: Math.min(startY - rect.top, height - 4),
+        } });
         pointer.lastX = pointer.x;
         requestAnimationFrame(() => placeGhost());
         if (navigator.vibrate && touch) navigator.vibrate(10);
@@ -105,7 +118,7 @@ export function dragHandlers({ source, getSize, onClick }) {
         clearTimeout(pointer.settle);
         pointer.settle = setTimeout(() => placeGhost(0), 90);
         autoScroll(ev.clientX);
-        const preview = hitTest(d.source, ev.clientX, ev.clientY, d.grabX, d.preview);
+        const preview = hitTest(d.source, ev.clientX, ev.clientY, d.grabX, d.grabY, d.preview);
         if (!samePreview(preview, d.preview)) useDragStore.setState({ drag: { ...d, preview } });
       };
       const blockScroll = (ev) => { if (started) ev.preventDefault(); };
@@ -136,5 +149,7 @@ export function dragHandlers({ source, getSize, onClick }) {
       window.addEventListener('touchmove', blockScroll, { passive: false });
       if (touch) holdTimer = setTimeout(begin, 220);
     },
+    // 터치로 꾹 누를 때 휴대폰의 메뉴가 뜨지 않게
+    onContextMenu: (e) => e.preventDefault(),
   };
 }

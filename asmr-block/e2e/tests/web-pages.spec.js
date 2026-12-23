@@ -39,3 +39,12 @@ test('공유 링크(/s/…): 공개 조합은 카톡 미리보기 태그 + 카�
   const card = await request.get(`${server}/s/${id}/card.png`);
   expect(card.headers()['content-type']).toBe('image/png');
 });
+
+test('휴대폰에서 바닥글 맨 아래 언어 고르기를 의견 보내기 버튼이 가리지 않음', async ({ page }) => {
+  await page.goto('/combos');
+  await expect(page.getByTestId('feedback-fab')).toBeVisible();
+  await page.locator('footer').getByTestId('lang-en').scrollIntoViewIfNeeded();
+  await expect(page.getByTestId('feedback-fab')).toHaveCount(0);
+  await page.locator('footer').getByTestId('lang-en').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+});

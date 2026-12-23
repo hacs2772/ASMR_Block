@@ -1,12 +1,11 @@
 import React from 'react';
-import { IoGlobeOutline } from 'react-icons/io5';
 import { useTranslation } from 'react-i18next';
 import authApi from '../api/authApi';
 import useAuthStore from '../store/authStore';
 import { LANGS, setLang } from '.';
 
 /**
- * 언어 바꾸기 (한국어 ↔ English). compact = 머리글용 작은 버튼(누르면 다른 언어로), 아니면 두 개 나란히.
+ * 언어 바꾸기 (한국어 ↔ English). compact = 머리글용 작은 글자(누르면 다른 언어로), 아니면 두 개 나란히.
  * 로그인했으면 계정에도 저장 (나중에 알림·메일을 그 언어로)
  */
 export default function LanguageSwitch({ compact = false, className = '' }) {
@@ -24,21 +23,16 @@ export default function LanguageSwitch({ compact = false, className = '' }) {
     return (
       <button type="button" onClick={() => choose(next.code)} data-testid="lang-toggle"
         aria-label={t('lang.switchTo', { lang: next.label })} title={t('lang.switchTo', { lang: next.label })}
-        className={`flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold text-muted hover:text-ink ${className}`}>
-        <IoGlobeOutline size={17} />
-        <span>{current === 'en' ? 'EN' : 'KO'}</span>
+        className={`min-h-[44px] items-center px-2 text-[14px] text-ink/70 hover:text-ink ${className}`}>
+        {current === 'en' ? 'EN' : 'KO'}
       </button>
     );
   }
   return (
-    <div className={`flex items-center gap-1 ${className}`} role="group" aria-label={t('lang.label')}>
-      <IoGlobeOutline size={15} className="mr-0.5 text-muted" aria-hidden="true" />
+    <div className={`tabs !gap-5 ${className}`} role="group" aria-label={t('lang.label')}>
       {LANGS.map((l) => (
         <button key={l.code} type="button" onClick={() => choose(l.code)} aria-pressed={current === l.code}
-          data-testid={`lang-${l.code}`}
-          className={`rounded-md px-2 py-1 text-xs font-bold ${current === l.code ? 'bg-card-active text-ink' : 'text-muted hover:text-ink'}`}>
-          {l.label}
-        </button>
+          data-testid={`lang-${l.code}`} className="tab text-[15px]">{l.label}</button>
       ))}
     </div>
   );

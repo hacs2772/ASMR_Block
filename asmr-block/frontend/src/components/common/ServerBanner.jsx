@@ -27,9 +27,10 @@ function ServerBanner() {
   if (!trouble && !back) return null;
   return (
     <div role="status" aria-live="polite" data-testid={trouble ? 'server-banner' : 'server-back'}
-      className={`border-b-2 bg-card ${trouble ? 'border-warn' : 'border-success'}`}>
-      <div className="page flex items-center gap-3 py-2.5">
-        <p className="flex-1 text-sm font-bold text-ink" data-testid={trouble ? `server-${trouble}` : undefined}>
+      className="relative z-[48] bg-card-active">
+      <div className="page flex min-h-[56px] items-center gap-3 py-2">
+        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${trouble ? 'bg-warn' : 'bg-success'}`} aria-hidden="true" />
+        <p className="flex-1 text-[15px] text-ink" data-testid={trouble ? `server-${trouble}` : undefined}>
           {trouble ? t(trouble === 'maintenance' ? 'server.maintenance' : 'server.offline') : t('server.back')}
         </p>
         {trouble ? (

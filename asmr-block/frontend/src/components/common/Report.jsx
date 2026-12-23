@@ -1,16 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { IoClose, IoFlagOutline } from 'react-icons/io5';
+import { IoFlagOutline } from 'react-icons/io5';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
 import { errorMessage, hiddenApi, reportApi } from '../../api/api';
 import useAuthStore from '../../store/authStore';
 import useHiddenStore from '../../store/hiddenStore';
+import Dialog from './Dialog';
 
 export const REPORT_REASONS = [
   { key: 'COPYRIGHT' }, { key: 'OFFENSIVE' }, { key: 'SPAM' }, { key: 'OTHER' },
 ];
-
 
 /**
  * 신고 창 (어디서든 useReport.getState().open(...)으로 열기).
@@ -41,10 +41,8 @@ export function ReportModal() {
     setAbout('target');
     setReason(null);
     setDetail('');
-    const onKey = (e) => e.key === 'Escape' && close();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [target, close]);
+    return undefined;
+  }, [target]);
   if (!target) return null;
 
   const send = async (e) => {
@@ -82,63 +80,41 @@ export function ReportModal() {
 
   if (askHide) {
     return (
-      <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 p-4 sm:items-center" onClick={close} role="presentation">
-        <div onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="report-done"
-          className="card w-full max-w-md p-5 shadow-2xl" data-testid="report-done">
-          <p id="report-done" className="text-lg font-extrabold">{t('hide.reported')}</p>
-          {/* "@"와 닉네임 사이에서 줄이 바뀌지 않게 (보이지 않는 글자 이음표) */}
-          <p className="mt-2 text-sm leading-relaxed text-muted">{t('hide.askAfterReport', { nickname: `\u2060${owner.nickname}` })}</p>
-          <div className="mt-5 flex flex-wrap justify-end gap-2">
-            <button type="button" className="btn-line" onClick={close} data-testid="report-done-close">{t('common.close')}</button>
-            <button type="button" className="btn-pink" onClick={hideOwner} data-testid="report-hide-owner">{t('hide.hideOwner', { nickname: owner.nickname })}</button>
-          </div>
+      <Dialog title={t('hide.reported')} onClose={close} testId="report-done"
+        lead={t('hide.askAfterReport', { nickname: `\u2060${owner.nickname}` })}>
+        <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2">
+          <button type="button" className="btn-main" onClick={hideOwner} data-testid="report-hide-owner">{t('hide.hideOwner', { nickname: owner.nickname })}</button>
+          <button type="button" className="btn-text" onClick={close} data-testid="report-done-close"><span>{t('common.close')}</span></button>
         </div>
-      </div>
+      </Dialog>
     );
   }
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 p-4 sm:items-center" onClick={close} role="presentation">
-      <form onSubmit={send} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="report-title"
-        className="card w-full max-w-md p-5 shadow-2xl" data-testid="report-modal">
-        <div className="flex items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <p id="report-title" className="text-lg font-extrabold">{t('report.title')}</p>
-            <p className="mt-1 truncate text-sm text-muted">{t(`report.typeCap.${target.type}`)} &lsquo;{target.title}&rsquo;</p>
-          </div>
-          <button type="button" className="btn-ghost p-1.5" onClick={close} aria-label={t('common.close')}><IoClose size={20} /></button>
+    <Dialog as="form" onSubmit={send} onClose={close} testId="report-modal" title={t('report.title')}
+      over={<span className="block truncate">{t(`report.typeCap.${target.type}`)} &lsquo;{target.title}&rsquo;</span>}>
+      {owner && (
+        <div className="mt-4 flex flex-wrap gap-x-7" role="radiogroup" aria-label={t('report.what')}>
+          <button type="button" role="radio" aria-checked={about === 'target'} onClick={() => setAbout('target')}
+            className={`tab ${about === 'target' ? 'tab-on' : ''}`}>{t('report.thisTarget', { type: t(`report.type.${target.type}`) })}</button>
+          <button type="button" role="radio" aria-checked={about === 'owner'} onClick={() => setAbout('owner')}
+            className={`tab ${about === 'owner' ? 'tab-on' : ''}`} data-testid="report-owner">{t('report.owner', { nickname: owner.nickname })}</button>
         </div>
+      )}
 
-        {owner && (
-          <div className="mt-4 flex gap-2" role="radiogroup" aria-label={t('report.what')}>
-            <button type="button" role="radio" aria-checked={about === 'target'} onClick={() => setAbout('target')}
-              className={`chip ${about === 'target' ? 'chip-on' : ''}`}>{t('report.thisTarget', { type: t(`report.type.${target.type}`) })}</button>
-            <button type="button" role="radio" aria-checked={about === 'owner'} onClick={() => setAbout('owner')}
-              className={`chip ${about === 'owner' ? 'chip-on' : ''}`} data-testid="report-owner">{t('report.owner', { nickname: owner.nickname })}</button>
-          </div>
-        )}
-
-        <div className="mt-4 space-y-2" role="radiogroup" aria-label={t('report.reasons')}>
-          {REPORT_REASONS.map((r) => (
-            <button key={r.key} type="button" role="radio" aria-checked={reason === r.key} onClick={() => setReason(r.key)}
-              data-testid={`report-reason-${r.key}`}
-              className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm font-semibold transition-colors ${
-                reason === r.key ? 'border-pink bg-pink-soft text-ink' : 'border-line hover:border-line-strong'}`}>
-              <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${reason === r.key ? 'border-pink bg-pink' : 'border-line-strong'}`}>
-                {reason === r.key && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
-              </span>
-              {t(`report.reason.${r.key}`)}
-            </button>
-          ))}
-        </div>
-        <textarea className="input mt-3 min-h-[80px]" maxLength={500} value={detail} onChange={(e) => setDetail(e.target.value)}
-          placeholder={t('report.detail')} data-testid="report-detail" />
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <p className="text-[11px] text-faint">{t('report.anonymous')}</p>
-          <button type="submit" className="btn-pink" disabled={sending} data-testid="report-send">{sending ? t('common.sending') : t('report.title')}</button>
-        </div>
-      </form>
-    </div>
+      <div className="rows mt-4" role="radiogroup" aria-label={t('report.reasons')}>
+        {REPORT_REASONS.map((r) => (
+          <button key={r.key} type="button" role="radio" aria-checked={reason === r.key} onClick={() => setReason(r.key)}
+            data-testid={`report-reason-${r.key}`} className="pick">{t(`report.reason.${r.key}`)}</button>
+        ))}
+      </div>
+      <textarea className="input mt-5 min-h-[88px]" maxLength={500} value={detail} onChange={(e) => setDetail(e.target.value)}
+        placeholder={t('report.detail')} data-testid="report-detail" />
+      <div className="mt-5 flex items-center justify-between gap-4">
+        <p className="text-[14px] text-faint">{t('report.anonymous')}</p>
+        <button type="submit" className="btn-main shrink-0" disabled={sending} data-testid="report-send">{sending ? t('common.sending') : t('report.title')}</button>
+      </div>
+    </Dialog>
   );
 }
 
@@ -149,8 +125,8 @@ export function ReportButton({ target, owner, className = '', label, testId }) {
   const text = label === undefined ? t('report.button') : label;
   return (
     <button type="button" onClick={() => open(target, owner)} aria-label={t('report.reportThis', { title: target.title })} data-testid={testId}
-      className={`inline-flex items-center gap-1 text-xs font-semibold text-faint hover:text-ink ${className}`}>
-      <IoFlagOutline size={13} />{text && <span>{text}</span>}
+      className={`inline-flex items-center gap-1.5 text-[14px] text-faint transition-colors hover:text-ink ${className}`}>
+      <IoFlagOutline size={15} aria-hidden="true" />{text && <span>{text}</span>}
     </button>
   );
 }

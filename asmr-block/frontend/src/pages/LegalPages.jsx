@@ -18,29 +18,31 @@ const useLegal = () => {
   return i18n.language === 'en' ? LEGAL_EN : LEGAL_KO;
 };
 
+const LINK = 'text-lamp-text underline decoration-lamp-text/40 underline-offset-4 hover:decoration-current';
+
 function LegalLayout({ doc, other }) {
   const { t } = useTranslation();
   const { EFFECTIVE, NOTICE } = useLegal();
   return (
-    <div className="page max-w-3xl pb-20 pt-10">
-      <h1 className="text-3xl font-black tracking-tight">{doc.title}</h1>
-      <p className="mt-2 text-sm text-muted">{t('legal.version', { date: EFFECTIVE })}</p>
-      {NOTICE && (
-        <p className="mt-4 rounded-xl bg-card-active p-3.5 text-xs leading-relaxed text-muted" data-testid="legal-notice">
-          {NOTICE.text}{' '}
-          <button type="button" className="font-bold text-pink-text underline" onClick={() => setLang('ko')}>{NOTICE.original}</button>
-        </p>
-      )}
-      <div className="legal mt-8 space-y-8 text-[15px] leading-relaxed text-ink/90">
-        <p className="text-muted">{doc.intro}</p>
+    <div className="page pt-10 sm:pt-16">
+      <div className="max-w-[720px]">
+        <h1 className="h-page">{doc.title}</h1>
+        <p className="mt-3 text-[15px] text-faint">{t('legal.version', { date: EFFECTIVE })}</p>
+        {NOTICE && (
+          <p className="mt-6 border-y border-line py-4 text-[15px] leading-relaxed text-muted" data-testid="legal-notice">
+            {NOTICE.text}{' '}
+            <button type="button" className={LINK} onClick={() => setLang('ko')}>{NOTICE.original}</button>
+          </p>
+        )}
+        <p className="mt-8 text-muted">{doc.intro}</p>
         {doc.sections.map((s, i) => (
           <Section key={s.title} n={i + 1} title={s.title}>{s.body}</Section>
         ))}
-      </div>
-      <div className="mt-12 break-words border-t border-line pt-6 text-sm text-muted">
-        <Trans i18nKey="legal.contact" values={{ email: CONTACT_EMAIL }}
-          components={{ mail: <a href={`mailto:${CONTACT_EMAIL}`} className="font-bold text-pink-text">{CONTACT_EMAIL}</a> }} />
-        {' '}{other}
+        <p className="mt-14 break-words border-t border-line pt-6 text-[15px] text-muted">
+          <Trans i18nKey="legal.contact" values={{ email: CONTACT_EMAIL }}
+            components={{ mail: <a href={`mailto:${CONTACT_EMAIL}`} className={LINK}>{CONTACT_EMAIL}</a> }} />
+          {' '}{other}
+        </p>
       </div>
     </div>
   );
@@ -48,9 +50,9 @@ function LegalLayout({ doc, other }) {
 
 function Section({ n, title, children }) {
   return (
-    <section>
-      <h2 className="mb-2 text-lg font-extrabold">{n}. {title}</h2>
-      <div className="space-y-2 text-muted [&_b]:text-ink [&_li]:ml-5 [&_li]:list-disc">{children}</div>
+    <section className="mt-11">
+      <h2 className="mb-3 font-sans text-[18px] font-semibold tracking-normal">{n}. {title}</h2>
+      <div className="space-y-2.5 text-muted [&_a]:underline [&_a]:underline-offset-4 [&_b]:font-medium [&_b]:text-ink [&_li]:ml-5 [&_li]:list-disc [&_li]:pl-1 marker:[&_li]:text-faint">{children}</div>
     </section>
   );
 }
@@ -59,7 +61,7 @@ export function PrivacyPage() {
   const { t } = useTranslation();
   const { PRIVACY } = useLegal();
   return (
-    <LegalLayout doc={PRIVACY} other={<Link to="/terms" className="underline hover:text-ink">{t('legal.viewTerms')}</Link>} />
+    <LegalLayout doc={PRIVACY} other={<Link to="/terms" className={LINK}>{t('legal.viewTerms')}</Link>} />
   );
 }
 
@@ -67,7 +69,7 @@ export function TermsPage() {
   const { t } = useTranslation();
   const { TERMS } = useLegal();
   return (
-    <LegalLayout doc={TERMS} other={<Link to="/privacy" className="underline hover:text-ink">{t('legal.viewPrivacy')}</Link>} />
+    <LegalLayout doc={TERMS} other={<Link to="/privacy" className={LINK}>{t('legal.viewPrivacy')}</Link>} />
   );
 }
 
@@ -78,27 +80,25 @@ export function TermsPage() {
 export function DeleteAccountPage() {
   const { t } = useTranslation();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const list = (keys) => <ul className="space-y-1.5">{keys.map((k) => <li key={k}>{t(`deleteAccount.${k}`)}</li>)}</ul>;
+  const list = (keys) => <ul className="space-y-2.5">{keys.map((k) => <li key={k}>{t(`deleteAccount.${k}`)}</li>)}</ul>;
   return (
-    <div className="page max-w-3xl pb-20 pt-10" data-testid="delete-account">
-      <h1 className="text-3xl font-black tracking-tight">{t('deleteAccount.title')}</h1>
-      <p className="mt-3 text-muted">{t('deleteAccount.lead')}</p>
-      <div className="legal mt-8 space-y-8 text-[15px] leading-relaxed text-ink/90">
+    <div className="page pt-10 sm:pt-16" data-testid="delete-account">
+      <div className="max-w-[720px]">
+        <h1 className="h-page">{t('deleteAccount.title')}</h1>
+        <p className="mt-4 text-muted">{t('deleteAccount.lead')}</p>
+        <Link to={isAuthenticated ? '/profile' : '/login'} state={isAuthenticated ? undefined : { from: '/profile' }}
+          className="btn-line mt-7" data-testid="delete-account-go">
+          {isAuthenticated ? t('deleteAccount.goProfile') : t('deleteAccount.goLogin')}
+        </Link>
         <Section n={1} title={t('deleteAccount.howTitle')}>
           {list(['stepApp', 'stepWeb'])}
           <p className="break-words">{t('deleteAccount.stepMail', { email: CONTACT_EMAIL })}</p>
           <p className="break-words">{t('deleteAccount.stepSubscription')}</p>
-          <Link to={isAuthenticated ? '/profile' : '/login'} state={isAuthenticated ? undefined : { from: '/profile' }}
-            className="btn-line mt-2 inline-flex" data-testid="delete-account-go">
-            {isAuthenticated ? t('deleteAccount.goProfile') : t('deleteAccount.goLogin')}
-          </Link>
         </Section>
         <Section n={2} title={t('deleteAccount.deletedTitle')}>{list(['deleted1', 'deleted2', 'deleted3', 'deleted4'])}</Section>
         <Section n={3} title={t('deleteAccount.keptTitle')}>{list(['kept1', 'kept2', 'kept3'])}</Section>
+        <p className="mt-14 border-t border-line pt-6 text-[15px]"><Link to="/privacy" className={LINK}>{t('deleteAccount.more')}</Link></p>
       </div>
-      <p className="mt-12 border-t border-line pt-6 text-sm text-muted">
-        <Link to="/privacy" className="underline hover:text-ink">{t('deleteAccount.more')}</Link>
-      </p>
     </div>
   );
 }

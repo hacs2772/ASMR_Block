@@ -7,6 +7,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import { VideoModal } from './components/block/VideoModal';
 import { ComingSoonModal } from './components/common/ComingSoon';
 import { FeedbackFab, FeedbackModal } from './components/common/Feedback';
+import NowBar from './components/common/NowBar';
 import { ReportModal } from './components/common/Report';
 import { BuyModal } from './components/coin/BuyModal';
 import { InstallModal, listenInstallPrompt } from './components/common/Install';
@@ -62,6 +63,7 @@ const ProfilePage = page(() => import('./pages/ProfilePage'));
 const PrivacyPage = page(() => import('./pages/LegalPages'), 'PrivacyPage');
 const TermsPage = page(() => import('./pages/LegalPages'), 'TermsPage');
 const DeleteAccountPage = page(() => import('./pages/LegalPages'), 'DeleteAccountPage');
+const CreditsPage = page(() => import('./pages/CreditsPage'));
 
 /** 화면을 옮기면 맨 위부터 (#내용으로 가는 링크는 그대로) */
 function ScrollToTop() {
@@ -133,6 +135,7 @@ function App() {
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/delete-account" element={<DeleteAccountPage />} />
+            <Route path="/credits" element={<CreditsPage />} />
             {/* 예전 주소 */}
             <Route path="/explore" element={<Navigate to="/shop" replace />} />
             <Route path="/playlists" element={<Navigate to="/me/combos" replace />} />
@@ -151,6 +154,7 @@ function App() {
         <BuyModal />
         <InstallModal />
         <GuideModal />
+        <NowBar />
         <FeedbackFab />
         <ToastContainer position="bottom-center" autoClose={2800} hideProgressBar theme="dark" style={{ marginBottom: 'env(safe-area-inset-bottom)' }} />
       </div>

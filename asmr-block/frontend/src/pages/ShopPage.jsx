@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { IoSearch, IoWallet } from 'react-icons/io5';
+import { IoSearchOutline } from 'react-icons/io5';
 import { useTranslation } from 'react-i18next';
 import { catalogApi, recommendApi } from '../api/api';
 import BlockLoader from '../components/brand/BlockLoader';
-import BlockProductCard from '../components/block/BlockProductCard';
+import BlockShelves from '../components/block/BlockShelves';
 import { useStopPreviewOnLeave } from '../hooks/usePreview';
 import { categoryLabel, talkLabel } from '../lib/blocks';
 import { recommendLine } from '../lib/recommend';
@@ -15,7 +15,7 @@ import { useFeelTags } from '../components/common/FeelTags';
 
 const TABS = ['trending', 'latest', 'free'];
 
-/** 블록 상점: 트리거 묶음(대분류) › 소분류, 말소리 거르기, 이름·크리에이터·녹음한 곳으로 찾기 */
+/** 블록 상점: 원목 선반 여러 줄. 트리거 묶음(대분류) › 소분류, 말소리·소리 느낌으로 좁히기, 이름·크리에이터·녹음한 곳으로 찾기 */
 function ShopPage() {
   const { t } = useTranslation();
   useStopPreviewOnLeave();
@@ -26,6 +26,7 @@ function ShopPage() {
   const talk = params.get('talk') || '';
   const tagId = params.get('feel') ? Number(params.get('feel')) : null;
   const feelTags = useFeelTags();
+  const [narrow, setNarrow] = useState(!!talk || !!tagId);
   const [keyword, setKeyword] = useState(params.get('q') || '');
   const [query, setQuery] = useState(keyword);
   const [groups, setGroups] = useState([]);
@@ -82,79 +83,84 @@ function ShopPage() {
   const shownTags = feelTags.filter((tag) => tag.id === tagId || has('tags', tag.id));
 
   return (
-    <div className="page pt-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-3xl font-black tracking-tight sm:text-4xl">{t('shop.title')}</h1>
-        <label className="relative w-full sm:w-80">
-          <IoSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-faint" />
-          <input className="input pl-10" value={keyword} onChange={(e) => setKeyword(e.target.value)}
-            placeholder={t('shop.searchPh')} aria-label={t('shop.search')} data-testid="shop-search" />
-        </label>
-      </div>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted">{t('shop.lead')}</p>
-        <MyCoins />
-      </div>
+    <div className="pt-10 sm:pt-14">
+      <div className="page">
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+          <div>
+            <h1 className="h-page">{t('shop.title')}</h1>
+            <p className="mt-3 max-w-[34em] text-muted">{t('shop.lead')}</p>
+          </div>
+          <div className="w-full sm:w-80">
+            <MyCoins />
+            <label className="line-input line-sm flex items-center gap-3">
+              <IoSearchOutline size={19} className="shrink-0 text-muted" />
+              <input className="min-w-0 flex-1" value={keyword} onChange={(e) => setKeyword(e.target.value)}
+                placeholder={t('shop.searchPh')} aria-label={t('shop.search')} data-testid="shop-search" />
+            </label>
+          </div>
+        </div>
 
-      <div className="mt-6 flex gap-2 border-b border-line">
-        {tabs.map((key) => (
-          <button key={key} type="button" onClick={() => set({ tab: key === 'trending' ? null : key })} data-testid={`shop-tab-${key}`}
-            className={`-mb-px border-b-2 px-3 pb-3 text-sm font-bold ${tab === key ? 'border-pink text-ink' : 'border-transparent text-muted hover:text-ink'}`}>
-            {t(`shop.tabs.${key}`)}
-          </button>
-        ))}
-      </div>
-
-      {/* 트리거 고르기: 휴대폰은 한 줄로 옆으로 넘기기 (여러 줄이면 첫 블록이 화면 아래로 밀림) */}
-      <div className="chip-row mt-5">
-        <button type="button" className={`chip ${!groupId ? 'chip-on' : ''}`} onClick={() => set({ group: null, sub: null })}>{t('shop.allTriggers')}</button>
-        {shownGroups.map((g) => (
-          <TriggerChip key={g.id} color={g.color} on={groupId === g.id} onClick={() => set({ group: g.id, sub: null })}
-            data-testid={`shop-group-${g.code}`}>{categoryLabel(g)}</TriggerChip>
-        ))}
-      </div>
-      {group && shownSubs.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-2 border-l-2 pl-3" style={{ borderColor: group.color }} data-testid="shop-subs">
-          {shownSubs.map((c) => (
-            <button key={c.id} type="button" className={`chip px-3 py-1 text-xs ${subId === c.id ? 'chip-on' : ''}`}
-              onClick={() => set({ sub: subId === c.id ? null : c.id })}>{categoryLabel(c)}</button>
+        <div className="tabs no-bar mt-9 overflow-x-auto">
+          {tabs.map((key) => (
+            <button key={key} type="button" className="tab" aria-pressed={tab === key} onClick={() => set({ tab: key === 'trending' ? null : key })} data-testid={`shop-tab-${key}`}>
+              {t(`shop.tabs.${key}`)}
+            </button>
           ))}
         </div>
-      )}
-      <div className="mt-3 flex flex-wrap gap-2">
-        {['', 'NONE', 'WHISPER'].map((type) => (
-          <button key={type || 'all'} type="button" className={`chip px-3 py-1 text-xs ${talk === type ? 'chip-on' : ''}`} onClick={() => set({ talk: type })}>
-            {type ? t('shop.onlyTalk', { talk: talkLabel(type) }) : t('shop.allTalk')}
-          </button>
-        ))}
-      </div>
-      {/* 소리 느낌 태그로 찾기 (하나만): 휴대폰은 한 줄로 옆으로 넘기기 */}
-      {shownTags.length > 0 && (
-        <div className="chip-row mt-3" data-testid="shop-feel">
-          <button type="button" className={`chip px-3 py-1 text-xs ${!tagId ? 'chip-on' : ''}`} onClick={() => set({ feel: null })}>{t('feel.all')}</button>
-          {shownTags.map((tag) => (
-            <button key={tag.id} type="button" className={`chip px-3 py-1 text-xs ${tagId === tag.id ? 'chip-on' : ''}`}
-              onClick={() => set({ feel: tagId === tag.id ? null : tag.id })} data-testid={`shop-feel-${tag.code}`}>#{tag.name}</button>
+
+        {/* 트리거 고르기: 휴대폰은 한 줄로 옆으로 넘기기 (여러 줄이면 첫 블록이 화면 아래로 밀림) */}
+        <div className="chip-row mt-4">
+          <button type="button" className={`chip ${!groupId ? 'chip-on' : ''}`} onClick={() => set({ group: null, sub: null })}>{t('shop.allTriggers')}</button>
+          {shownGroups.map((g) => (
+            <TriggerChip key={g.id} color={g.color} on={groupId === g.id} onClick={() => set({ group: g.id, sub: null })}
+              data-testid={`shop-group-${g.code}`}>{categoryLabel(g)}</TriggerChip>
           ))}
         </div>
-      )}
-
-      {rec && <p className="mt-6 text-sm text-muted" data-testid="rec-line">{recommendLine(rec)}</p>}
-      <div className={rec ? 'mt-4' : 'mt-8'}>
-        {error ? (
-          <p className="card p-8 text-center text-muted">{t('shop.offline')}</p>
-        ) : blocks === null ? (
-          <BlockLoader />
-        ) : blocks.length === 0 ? (
-          <p className="card p-8 text-center text-muted">{t('shop.empty')}</p>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {blocks.map((b, i) => <BlockProductCard key={b.id} block={b} rank={tab === 'trending' && !filtered && i < 10 ? i + 1 : null} />)}
+        {group && shownSubs.length > 0 && (
+          <div className="chip-row mt-2" data-testid="shop-subs">
+            {shownSubs.map((c) => (
+              <button key={c.id} type="button" className={`chip ${subId === c.id ? 'chip-on' : ''}`} aria-pressed={subId === c.id}
+                onClick={() => set({ sub: subId === c.id ? null : c.id })}>{categoryLabel(c)}</button>
+            ))}
           </div>
         )}
+
+        {/* 말소리·소리 느낌은 눌러서 펼침 (고른 것이 있으면 열린 채로) */}
+        <button type="button" className="btn-text mt-2" aria-expanded={narrow} onClick={() => setNarrow(!narrow)} data-testid="shop-narrow"><span>{t(narrow ? 'shop.narrowClose' : 'shop.narrow')}</span></button>
+        {narrow && (
+          <div className="fade-in">
+            <div className="chip-row">
+              {['', 'NONE', 'WHISPER'].map((type) => (
+                <button key={type || 'all'} type="button" className={`chip ${talk === type ? 'chip-on' : ''}`} onClick={() => set({ talk: type })}>
+                  {type ? t('shop.onlyTalk', { talk: talkLabel(type) }) : t('shop.allTalk')}
+                </button>
+              ))}
+            </div>
+            {shownTags.length > 0 && (
+              <div className="chip-row mt-2" data-testid="shop-feel">
+                <button type="button" className={`chip ${!tagId ? 'chip-on' : ''}`} onClick={() => set({ feel: null })}>{t('feel.all')}</button>
+                {shownTags.map((tag) => (
+                  <button key={tag.id} type="button" className={`chip ${tagId === tag.id ? 'chip-on' : ''}`}
+                    onClick={() => set({ feel: tagId === tag.id ? null : tag.id })} data-testid={`shop-feel-${tag.code}`}>#{tag.name}</button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        {rec && <p className="mt-6 text-muted" data-testid="rec-line">{recommendLine(rec)}</p>}
       </div>
-      <p className="mt-8 text-center text-sm text-muted">
-        {t('requests.shopAsk')} <Link to="/requests" className="font-bold text-pink-text hover:underline" data-testid="shop-request-link">{t('requests.shopLink')}</Link>
+
+      {error ? (
+        <p className="page mt-14 text-muted">{t('shop.offline')}</p>
+      ) : blocks === null ? (
+        <BlockLoader className="mt-20" />
+      ) : blocks.length === 0 ? (
+        <p className="page mt-14 text-muted">{t('shop.empty')}</p>
+      ) : (
+        <BlockShelves blocks={blocks} className="mt-2" />
+      )}
+      <p className="page mt-6 text-muted">
+        {t('requests.shopAsk')} <Link to="/requests" className="btn-text ml-1 align-middle" data-testid="shop-request-link"><span>{t('requests.shopLink')}</span></Link>
       </p>
     </div>
   );
@@ -169,9 +175,7 @@ function MyCoins() {
   useEffect(() => { if (isAuthenticated) load(); }, [isAuthenticated, load]);
   if (!isAuthenticated || !wallet) return null;
   return (
-    <Link to="/profile#coins" className="chip gap-1.5" data-testid="my-coins">
-      <IoWallet size={13} className="text-pink-text" /> {t('coin.mine', { count: wallet.balance })}
-    </Link>
+    <Link to="/profile#coins" className="btn-text" data-testid="my-coins"><span>{t('coin.mine', { count: wallet.balance })}</span></Link>
   );
 }
 

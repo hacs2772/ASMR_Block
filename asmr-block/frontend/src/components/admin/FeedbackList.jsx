@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { IoCheckmarkCircle, IoPhonePortrait, IoDesktop } from 'react-icons/io5';
 import { toast } from 'react-toastify';
 import { adminApi, errorMessage } from '../../api/api';
-import BlockLoader from '../brand/BlockLoader';
 import { shortDateTime } from '../../lib/time';
+import { AdminFilter, AdminHead, AdminList } from './AdminRow';
 
 const FILTERS = [
   { done: false, label: '새 의견' },
@@ -45,34 +44,25 @@ function FeedbackList({ onNewCount }) {
 
   return (
     <div>
-      <p className="max-w-xl text-sm text-muted">사이트·앱의 &ldquo;의견 보내기&rdquo;로 들어온 글이에요. 읽고 나면 &ldquo;확인함&rdquo;으로 넘겨 두세요.</p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {FILTERS.map((f, i) => (
-          <button key={f.label} type="button" className={`chip ${filter === i ? 'chip-on' : ''}`} onClick={() => setFilter(i)}>
-            {f.label}{filter === i && page ? ` ${page.total}` : ''}
-          </button>
-        ))}
-      </div>
-      <div className="mt-5 space-y-3">
-        {page === null ? <BlockLoader small label="불러오는 중" /> : page.content.length === 0 ? (
-          <p className="card p-8 text-center text-sm text-muted">{FILTERS[filter].done === false ? '새 의견이 없어요.' : '아직 없어요.'}</p>
-        ) : page.content.map((f) => (
-          <article key={f.id} className={`card p-4 ${f.done ? 'opacity-60' : ''}`} data-testid={`feedback-${f.id}`}>
-            <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">{f.message}</p>
-            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-              <span className="flex items-center gap-1">{f.client === 'app' ? <IoPhonePortrait /> : <IoDesktop />}{f.client === 'app' ? '앱' : '웹'}</span>
+      <AdminHead>사이트·앱의 &ldquo;의견 보내기&rdquo;로 들어온 글이에요. 읽고 나면 &ldquo;확인함&rdquo;으로 넘겨 두세요.</AdminHead>
+      <AdminFilter options={FILTERS} value={filter} onChange={setFilter} count={page?.total} />
+      <AdminList items={page && page.content} empty={FILTERS[filter].done === false ? '새 의견이 없어요.' : '아직 없어요.'}>
+        {(f) => (
+          <article key={f.id} className={`py-6 ${f.done ? 'opacity-60' : ''}`} data-testid={`feedback-${f.id}`}>
+            <p className="max-w-[46em] whitespace-pre-wrap break-words leading-relaxed">{f.message}</p>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-muted">
+              <span>{f.client === 'app' ? '앱' : '웹'}</span>
               <span>{f.who ? `@${f.who}${f.beta ? ' (베타 손님)' : ''}` : '로그인 안 함'}</span>
               {f.page && <span>{f.page}</span>}
               {f.contact && <span className="text-ink">답장: {f.contact}</span>}
               <span className="text-faint">{shortDateTime(f.createdAt)}</span>
-              <button type="button" onClick={() => toggle(f)} data-testid={`feedback-done-${f.id}`}
-                className={`ml-auto flex items-center gap-1 rounded-lg px-2.5 py-1 font-bold ${f.done ? 'text-muted hover:text-ink' : 'bg-pink-soft text-pink-text hover:bg-pink hover:text-white'}`}>
-                <IoCheckmarkCircle /> {f.done ? '새 의견으로' : '확인함'}
+              <button type="button" onClick={() => toggle(f)} data-testid={`feedback-done-${f.id}`} className="btn-text ml-auto">
+                <span>{f.done ? '새 의견으로' : '확인함'}</span>
               </button>
             </div>
           </article>
-        ))}
-      </div>
+        )}
+      </AdminList>
     </div>
   );
 }

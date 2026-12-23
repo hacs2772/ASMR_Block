@@ -1,20 +1,17 @@
 import React from 'react';
-import { TRIGGER_COLOR } from '../../lib/blocks';
-import Brick from './Brick';
+import GlassBlock from './GlassBlock';
 import i18n from '../../locales';
 
-/** 로딩 표시: 빙글빙글 원 대신 블록 셋이 떨어졌다 딸깍 붙기를 반복 (앱 BlockLoader와 같음) */
+const SOUNDS = [{ code: 'rain.sea' }, { code: 'nature.fire' }, { code: 'tap.keyboard' }];
+
+/** 불러오는 중: 유리 블록 셋에 왼쪽부터 차례로 불이 켜짐 (앱 BlockLoader와 같음) */
 function BlockLoader({ label = i18n.t('common.loading'), small = false, className = '' }) {
-  const w = small ? 30 : 52;
-  const h = small ? 22 : 38;
   return (
-    <div className={`flex flex-col items-center justify-center gap-3 py-8 ${className}`} role="progressbar" aria-label={label}>
-      <div className="loader-row pr-2">
-        <Brick color={TRIGGER_COLOR.tap} width={w} height={h} bars="tap" />
-        <Brick color={TRIGGER_COLOR.crinkle} width={w} height={h} bars="crinkle" />
-        <Brick color={TRIGGER_COLOR.whisper} width={w} height={h} bars="whisper" />
+    <div className={`flex flex-col items-center justify-center gap-5 ${small ? 'py-6' : 'py-10'} ${className}`} role="progressbar" aria-label={label}>
+      <div className="loader-row" style={{ '--u': small ? '16px' : '24px' }}>
+        {SOUNDS.map((c) => <GlassBlock key={c.code} category={c} n={2} />)}
       </div>
-      {!small && <p className="text-sm text-muted">{label}</p>}
+      {!small && <p className="text-[15px] text-muted">{label}</p>}
     </div>
   );
 }

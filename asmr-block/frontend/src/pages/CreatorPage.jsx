@@ -1,16 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { IoCheckmark, IoCloudUpload, IoEyeOffOutline, IoEyeOutline, IoPersonAdd, IoShareSocial } from 'react-icons/io5';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import CreatorLinks from '../components/common/CreatorLinks';
 import { catalogApi, errorMessage, followApi, hiddenApi } from '../api/api';
-import Brick from '../components/brand/Brick';
 import BlockLoader from '../components/brand/BlockLoader';
-import BlockProductCard from '../components/block/BlockProductCard';
+import BlockShelves from '../components/block/BlockShelves';
 import SimilarBlocks from '../components/block/SimilarBlocks';
 import { useStopPreviewOnLeave } from '../hooks/usePreview';
-import { categoryName, colorOf, iconOf, TRIGGER_COLOR } from '../lib/blocks';
+import { categoryName, unbroken } from '../lib/blocks';
 import { shareLink, shareLinks } from '../lib/share';
 import useHiddenStore from '../store/hiddenStore';
 import useAuthStore from '../store/authStore';
@@ -20,7 +18,7 @@ const PAGE = 24;
 
 /**
  * 크리에이터 페이지 (블록 카드의 @닉네임 · 블록 공유 링크로 옴): 그 사람이 올린 블록을 모아 보기.
- * ?block=12 로 오면 그 블록을 맨 위에 "공유받은 블록"으로
+ * ?block=12 로 오면 그 블록을 맨 위에 "공유받은 블록"으로 (그 아래 비슷한 소리)
  */
 function CreatorPage() {
   const { t } = useTranslation();
@@ -68,7 +66,7 @@ function CreatorPage() {
     return () => { document.title = 'ASMR Block'; };
   }, [creator]);
 
-  if (error) return <div className="page pt-16"><p className="card mx-auto max-w-md p-8 text-center text-muted">{error}</p></div>;
+  if (error) return <div className="page pt-20 sm:pt-28"><h1 className="h-page">{error}</h1><Link to="/shop" className="btn-text mt-5"><span>{t('wish.goShop')}</span></Link></div>;
   if (!creator) return <BlockLoader className="pt-24" label={t('common.loading')} />;
 
   const mine = me && String(me.id) === String(creator.id);
@@ -113,113 +111,82 @@ function CreatorPage() {
     }
   };
   const items = (list?.items || []).filter((b) => b.id !== pinned?.id);
-  const deco = (list?.items || []).slice(0, 3);
+  const triggers = (creator.triggers || []).map((name, i) => unbroken(categoryName(creator.triggerCodes?.[i], name)));
 
   return (
-    <div className="page pb-20 pt-10">
-      <section className="flex flex-col gap-5 sm:flex-row sm:items-end">
-        <div className="min-w-0 flex-1">
-          <div className="mb-4 flex h-10 items-end pr-2" aria-hidden="true">
-            {(deco.length ? deco : [null, null, null]).map((b, i) => (
-              <Brick key={b?.id ?? i} color={b ? colorOf(b.category) : TRIGGER_COLOR.noise} width={58} height={34}
-                icon={b ? iconOf(b.category) : null} />
-            ))}
-          </div>
-          <div className="flex min-w-0 items-center gap-3">
-            {creator.avatarUrl && (
-              <img src={creator.avatarUrl} alt={t('cprofile.avatarAlt', { nickname: creator.nickname })} width={56} height={56}
-                className="h-14 w-14 shrink-0 rounded-full border-2 border-line object-cover" data-testid="creator-avatar" />
-            )}
-            <h1 className="min-w-0 truncate text-3xl font-black tracking-tight sm:text-4xl" data-testid="creator-name">@{creator.nickname}</h1>
-          </div>
-          {creator.bio && <p className="mt-2 break-words text-[15px] text-ink" data-testid="creator-bio">{creator.bio}</p>}
-          <p className="mt-2 text-sm text-muted" data-testid="creator-stats">
-            {t('creator.stats', { blocks: creator.blockCount, collectors: creator.collectorCount, plays: creator.playCount })}
-          </p>
-          <p className="mt-0.5 text-sm text-muted" data-testid="creator-follow-stats">
-            {t('creator.more', { followers: creator.followerCount ?? 0, tingles: creator.tingleCount ?? 0 })}
-          </p>
-          <CreatorLinks links={creator.links} nickname={creator.nickname} />
-          {mine && (
-            <Link to="/profile#creator-profile" className="mt-2 inline-block text-sm text-muted underline hover:text-ink" data-testid="creator-edit-profile">
-              {t('cprofile.edit')}
-            </Link>
+    <div className="pt-10 sm:pt-16">
+      <section className="page">
+        <div className="flex items-center gap-5 sm:gap-7">
+          {creator.avatarUrl && (
+            <img src={creator.avatarUrl} alt={t('cprofile.avatarAlt', { nickname: creator.nickname })} width={92} height={92}
+              className="h-16 w-16 shrink-0 rounded-full object-cover sm:h-[92px] sm:w-[92px]" data-testid="creator-avatar" />
           )}
-          {creator.triggers?.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {creator.triggers.map((name, i) => (
-                <span key={name} className="rounded-full border border-line px-2.5 py-0.5 text-xs text-muted">{categoryName(creator.triggerCodes?.[i], name)}</span>
-              ))}
-            </div>
-          )}
+          <h1 className="h-page min-w-0 break-words" data-testid="creator-name">@{creator.nickname}</h1>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
+        {creator.bio && <p className="mt-5 max-w-[36em] break-words" data-testid="creator-bio">{creator.bio}</p>}
+        {triggers.length > 0 && <p className={`${creator.bio ? 'mt-1.5' : 'mt-5'} text-muted`}>{t('creator.records', { triggers: triggers.join(', ') })}</p>}
+        <CreatorLinks links={creator.links} nickname={creator.nickname} />
+        <p className="mt-3 text-[15px] text-faint">
+          <span data-testid="creator-stats">{t('creator.stats', { blocks: creator.blockCount, collectors: creator.collectorCount, plays: creator.playCount })}</span>
+          {' · '}
+          <span data-testid="creator-follow-stats">{t('creator.more', { followers: creator.followerCount ?? 0, tingles: creator.tingleCount ?? 0 })}</span>
+        </p>
+
+        <div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-2">
           {!mine && !hidden && (
-            <button type="button" className={creator.following ? 'btn-line' : 'btn-pink'} onClick={toggleFollow} disabled={followBusy}
+            <button type="button" className={creator.following ? 'btn-line' : 'btn-main'} onClick={toggleFollow} disabled={followBusy}
               aria-pressed={!!creator.following} data-testid="follow-creator">
-              {creator.following ? <><IoCheckmark /> {t('follow.following')}</> : <><IoPersonAdd /> {t('follow.follow')}</>}
+              {creator.following && <span className="lit-dot" aria-hidden="true" />}{creator.following ? t('follow.following') : t('follow.follow')}
             </button>
           )}
-          <button type="button" className="btn-line" data-testid="share-creator"
+          {mine && <Link to="/sell" className="btn-main">{t('creator.upload')}</Link>}
+          {mine && <Link to="/profile#creator-profile" className="btn-text" data-testid="creator-edit-profile"><span>{t('cprofile.edit')}</span></Link>}
+          <button type="button" className="btn-text" data-testid="share-creator"
             onClick={() => shareLink(t('creator.shareTitle', { nickname: creator.nickname }), shareLinks.creator(creator.id), t('creator.shareText', { nickname: creator.nickname }))}>
-            <IoShareSocial /> {t('share.button')}
+            <span>{t('share.button')}</span>
           </button>
-          {mine && <Link to="/sell" className="btn-pink"><IoCloudUpload /> {t('creator.upload')}</Link>}
           {me && !mine && !hidden && (
-            <button type="button" className="btn-line" onClick={toggleHidden} aria-label={t('hide.a11y', { nickname: creator.nickname })}
-              data-testid="hide-creator"><IoEyeOffOutline /> {t('hide.button')}</button>
+            <button type="button" className="min-h-[44px] text-[15px] text-faint hover:text-ink" onClick={toggleHidden} aria-label={t('hide.a11y', { nickname: creator.nickname })}
+              data-testid="hide-creator">{t('hide.button')}</button>
           )}
         </div>
+
+        {hidden && (
+          <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-1 border-y border-line py-4" data-testid="creator-hidden">
+            <p className="text-muted">{t('hide.hiddenBanner')}</p>
+            <button type="button" className="btn-text" onClick={toggleHidden} data-testid="unhide-creator"><span>{t('hide.unhide')}</span></button>
+          </div>
+        )}
       </section>
 
-      {hidden && (
-        <div className="card mt-6 flex flex-wrap items-center gap-3 border-pink/40 p-4" data-testid="creator-hidden">
-          <IoEyeOffOutline className="shrink-0 text-pink-text" size={18} aria-hidden="true" />
-          <p className="min-w-0 flex-1 text-sm text-muted">{t('hide.hiddenBanner')}</p>
-          <button type="button" className="btn-line btn-sm" onClick={toggleHidden} data-testid="unhide-creator">
-            <IoEyeOutline /> {t('hide.unhide')}
-          </button>
-        </div>
-      )}
-
       {pinned && !hidden && (
-        <section className="mt-10" data-testid="pinned-block">
-          <p className="eyebrow">{t('creator.pinned')}</p>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            <div className="rounded-2xl ring-2 ring-pink ring-offset-2 ring-offset-night"><BlockProductCard block={pinned} /></div>
-          </div>
-          <SimilarBlocks blockId={pinned.id} className="mt-10" />
-        </section>
+        <div className="mt-16" data-testid="pinned-block">
+          <h2 className="page h-section">{t('creator.pinned')}</h2>
+          <BlockShelves blocks={[pinned]} full />
+          <SimilarBlocks blockId={pinned.id} className="mt-8" />
+        </div>
       )}
 
       {!hidden && (
-      <section className="mt-10">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="mr-auto text-xl font-extrabold">{pinned ? t('creator.others') : t('creator.uploaded')}</h2>
-          {SORTS.map((s) => (
-            <button key={s} type="button" className={`chip ${sort === s ? 'chip-on' : ''}`} onClick={() => setSort(s)}>{t(`creator.sort.${s}`)}</button>
-          ))}
-        </div>
-        <div className="mt-5">
-          {list === null ? <BlockLoader small label={t('common.loading')} /> : items.length === 0 ? (
-            <div className="card p-8 text-center text-sm text-muted">
-              {pinned ? t('creator.noOthers') : t('creator.noBlocks')}
-              {mine && <div className="mt-4"><Link to="/sell" className="btn-pink btn-sm">{t('creator.first')}</Link></div>}
+        <section className="mt-16">
+          <div className="page flex flex-wrap items-end justify-between gap-x-10 gap-y-2">
+            <h2 className="h-section">{pinned ? t('creator.others') : t('creator.uploaded')}</h2>
+            <div className="tabs">
+              {SORTS.map((s) => <button key={s} type="button" className="tab" aria-pressed={sort === s} onClick={() => setSort(s)}>{t(`creator.sort.${s}`)}</button>)}
+            </div>
+          </div>
+          {list === null ? <BlockLoader className="mt-10" label={t('common.loading')} /> : items.length === 0 ? (
+            <div className="page mt-6">
+              <p className="text-muted">{pinned ? t('creator.noOthers') : t('creator.noBlocks')}</p>
+              {mine && <Link to="/sell" className="btn-text mt-2"><span>{t('creator.first')}</span></Link>}
             </div>
           ) : (
             <>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" data-testid="creator-blocks">
-                {items.map((b) => <BlockProductCard key={b.id} block={b} hideCreator />)}
-              </div>
-              {list.hasNext && (
-                <div className="mt-6 text-center">
-                  <button type="button" className="btn-line" onClick={() => load(list.page + 1)}>{t('common.more')}</button>
-                </div>
-              )}
+              <div data-testid="creator-blocks"><BlockShelves blocks={items} hideCreator /></div>
+              {list.hasNext && <div className="page mt-4"><button type="button" className="btn-line" onClick={() => load(list.page + 1)}>{t('common.more')}</button></div>}
             </>
           )}
-        </div>
-      </section>
+        </section>
       )}
     </div>
   );

@@ -58,7 +58,7 @@ export const RECORDING_SECTIONS_EN: RecordingSection[] = [
       'Listen once with earphones. Check for voices or humming in the background.',
       'We even out the volume for you. But very quiet recordings get louder noise too.',
       'Adding the talking type (no talking, whisper, talking) and where you recorded helps listeners choose.',
-      'A photo or stickers on the block cover help it stand out in the shop.',
+      'Add a close-up photo of the object and it shows inside your glass block.',
     ],
   },
 ];

@@ -77,46 +77,6 @@ export const ICON_CHOICES = Object.keys(ICONS);
 export const iconOf = (category) => ICONS[category?.icon] || ICONS[category?.parentIcon] || IoMusicalNote;
 export const colorOf = (category) => category?.color || FALLBACK_COLOR;
 
-/** "#RRGGBB" 색을 흰색(amount>0) 또는 검은색(amount<0) 쪽으로 섞음 (앱 editor/colors.ts와 같음) */
-export function shade(hex, amount) {
-  const n = String(hex || FALLBACK_COLOR).replace('#', '');
-  const full = n.length === 3 ? n.split('').map((c) => c + c).join('') : n.padEnd(6, '0').slice(0, 6);
-  const target = amount > 0 ? 255 : 0;
-  const t = Math.min(1, Math.abs(amount));
-  const channel = (i) => {
-    const v = parseInt(full.slice(i, i + 2), 16);
-    return Math.round(v + (target - v) * t).toString(16).padStart(2, '0');
-  };
-  return `#${channel(0)}${channel(2)}${channel(4)}`;
-}
-
-/** 밝은 색이면 true (그 위 글자는 어둡게): 바스락 초록·긁기 노랑처럼 흰 글자가 잘 안 보이는 색 */
-export function isLightColor(hex) {
-  const n = String(hex || FALLBACK_COLOR).replace('#', '').padEnd(6, '0');
-  const lin = (i) => {
-    const c = parseInt(n.slice(i, i + 2), 16) / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * lin(0) + 0.7152 * lin(2) + 0.0722 * lin(4) > 0.33;
-}
-
-/** 그 색의 블록 버튼·칩 (global.css --bb-*): 트리거 칩을 고르면 그 트리거 색 블록 */
-export function brickVars(color) {
-  const base = shade(color, -0.12);
-  return {
-    '--bb-top': shade(base, 0.32), '--bb-base': base, '--bb-bottom': shade(base, -0.24), '--bb-edge': shade(base, -0.42),
-    color: isLightColor(base) ? '#0C0F15' : '#FFFFFF', textShadow: 'none',
-  };
-}
-
-/** 소리 막대 박자: 트리거마다 다르게 (탭핑 톡톡 · 바스락 촘촘 · 귓속말 잔잔) */
-export const BAR_RHYTHM = {
-  tap: { heights: [0.35, 1, 0.35, 0.9], speeds: [170, 260, 210, 240], low: 0.25 },
-  crinkle: { heights: [0.75, 0.95, 0.7, 1, 0.8], speeds: [120, 150, 110, 140, 130], low: 0.5 },
-  whisper: { heights: [0.5, 0.75, 0.6, 0.8], speeds: [520, 640, 580, 700], low: 0.55 },
-  default: { heights: [0.55, 0.9, 0.7, 0.85], speeds: [380, 300, 420, 340], low: 0.4 },
-};
-
 /** 초 → "3:20" */
 export function formatDuration(seconds) {
   const s = Math.max(0, Math.round(seconds || 0));
@@ -141,3 +101,6 @@ export const listenLabel = (minutes) => (minutes >= 60 ? i18n.t('time.hours', { 
 
 /** 블록 소개에서 앞의 [테스트용 합성 음원] 같은 꼬리표를 뺌 */
 export const noteOf = (description) => (description || '').replace(/^\[[^\]]*\]\s*/, '');
+
+/** 이름 안의 가운뎃점(탭핑·타건)에서 줄이 끊기지 않게 */
+export const unbroken = (name) => String(name ?? '').replace(/·/g, '\u2060·\u2060');

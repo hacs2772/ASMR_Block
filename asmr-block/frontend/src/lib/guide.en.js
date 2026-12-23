@@ -6,17 +6,17 @@ export const WELCOME_STEPS_EN = [
   {
     art: 'collect',
     title: 'Collect sound blocks you love',
-    body: 'In the Block Shop, pick sounds that give you tingles, like tapping, crinkles or whispers, and tap “Add block”. Free blocks go straight into your block box.',
+    body: 'In the Block Shop, pick sounds that give you tingles, like tapping, crinkles or whispers, and tap “Add”. Free blocks go straight into your blocks.',
   },
   {
     art: 'drag',
     title: 'Hold, drag and stack',
-    body: 'In Build a combo, hold a block and drag it onto the baseplate. A quick tap snaps it onto the end.',
+    body: 'In Build a combo, hold a block and drag it onto the board. A quick tap snaps it onto the end.',
   },
   {
     art: 'time',
     title: 'Pick how long, then save',
-    body: 'Choose 30 minutes to 8 hours and save. We stitch everything into one seamless track. Add a rain layer on the second row if you like.',
+    body: 'Choose 30 minutes to 8 hours and save. We stitch everything into one seamless track.',
   },
   {
     art: 'sleep',
@@ -29,12 +29,12 @@ export const EDITOR_STEPS_EN = [
   {
     art: 'drag',
     title: 'Drag blocks to stack them',
-    body: 'From your block box (below on phones, on the right on big screens), hold a block and drag it onto the baseplate. A quick tap adds it to the end.',
+    body: 'From your blocks below, hold a block and drag it onto the board. A quick tap adds it to the end.',
   },
   {
     art: 'edit',
     title: 'Editing stacked blocks',
-    body: 'Tap a block on the baseplate to duplicate or remove it, drag it to move it. Drop it back into the box to take it out. Turn on “+ Layered” to overlap sounds on a second row.',
+    body: 'Tap a stacked block to duplicate or remove it, drag it to move it. Set it on top of another block and the two sounds play together.',
   },
 ];
 

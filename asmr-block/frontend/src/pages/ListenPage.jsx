@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { IoCreate, IoMoon, IoPause, IoPlay, IoStar, IoVideocam } from 'react-icons/io5';
+import { IoPause, IoPlay } from 'react-icons/io5';
 import { Trans, useTranslation } from 'react-i18next';
 import { errorMessage, playlistApi } from '../api/api';
 import BlockLoader from '../components/brand/BlockLoader';
@@ -8,10 +8,11 @@ import useLangChange from '../locales/useLangChange';
 import BetaLoginButton from '../components/common/BetaLoginButton';
 import BlockVideoPanel from '../components/playlist/BlockVideoPanel';
 import { CollectComboButton } from '../components/playlist/ComboCard';
+import ListenBench from '../components/playlist/ListenBench';
 import ShareButton from '../components/playlist/ShareButton';
 import TingleMarkButton from '../components/playlist/TingleMarkButton';
 import { ReportButton } from '../components/common/Report';
-import { colorOf, formatDuration, formatLength, listenLabel } from '../lib/blocks';
+import { formatDuration, formatLength, listenLabel } from '../lib/blocks';
 import { createListenMeter, isNewPlay } from '../lib/listen';
 import { positionState, sleepStep } from '../lib/sleep';
 import useAuthStore from '../store/authStore';
@@ -121,30 +122,13 @@ function Listen({ id }) {
     };
   }, [applySleep, checkListened]);
 
-  /** 조합 그림을 누르거나 끌면 그 위치(비율)로 이동, 멈춰 있었으면 거기서부터 재생 */
-  const seekTo = (clientX, rect, play) => {
+  /** 나무판을 누르거나 끌면 그 시간으로, 멈춰 있었으면 거기서부터 재생 */
+  const seekTo = (seconds, play) => {
     const a = audioRef.current;
     if (!a || !a.duration) return;
-    const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
-    a.currentTime = ratio * a.duration;
+    a.currentTime = Math.min(seconds, a.duration - 0.2);
     setTime({ current: a.currentTime, duration: a.duration });
     if (play && a.paused) toggle();
-  };
-  const seekHandlers = {
-    onPointerDown: (e) => {
-      const el = e.currentTarget;
-      el.setPointerCapture?.(e.pointerId);
-      const rect = el.getBoundingClientRect();
-      seekTo(e.clientX, rect, false);
-      const move = (ev) => seekTo(ev.clientX, rect, false);
-      const up = (ev) => {
-        seekTo(ev.clientX, rect, true);
-        el.removeEventListener('pointermove', move);
-        el.removeEventListener('pointerup', up);
-      };
-      el.addEventListener('pointermove', move);
-      el.addEventListener('pointerup', up);
-    },
   };
 
   const start = () => {
@@ -223,126 +207,102 @@ function Listen({ id }) {
     try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = state; } catch { /* 괜찮음 */ }
   };
 
-  if (error) return <div className="page pt-16"><p className="card p-8 text-center text-muted">{error}</p></div>;
+  if (error) {
+    return (
+      <div className="page pt-20 sm:pt-28">
+        <h1 className="h-page">{error}</h1>
+        <p className="mt-3 max-w-[30em] text-muted">{t('listen.goneHint')}</p>
+        <Link to="/combos" className="btn-text mt-5"><span>{t('home.combosMore')}</span></Link>
+      </div>
+    );
+  }
   if (!combo) return <BlockLoader className="pt-24" label={t('listen.loading')} />;
 
   const mine = user && combo.owner?.id === user.id;
   const videoCount = [...(combo.main?.items || []), ...(combo.mix?.items || [])].filter((i) => i.design?.hasVideo).length;
-  const total = combo.totalDuration || 1;
   const left = endsAt ? Math.max(0, Math.round((endsAt - now) / 1000)) : null;
+  const working = isWorking(render) || requesting;
+  const meta = [
+    t('common.loop', { length: formatLength(combo.totalDuration) }),
+    combo.listenMinutes > 0 ? t('common.repeatPlay', { time: listenLabel(combo.listenMinutes) }) : null,
+    combo.owner?.nickname ? `@${combo.owner.nickname}` : null,
+  ].filter(Boolean).join(', ');
 
   return (
-    <div className="page max-w-3xl pt-10">
-      <div className="card overflow-hidden">
-        {showVideo && ready && <BlockVideoPanel combo={combo} currentTime={time.current} playing={playing} />}
-        {/* 조합 그림: 첫째 줄 + 레이어드 (블록 폭 = 소리 길이). 누르거나 끌면 그 시간으로 */}
-        <div className="studs bg-plate px-6 pb-6 pt-8">
-          <div className={`relative ${ready ? 'cursor-pointer touch-none' : ''}`} {...(ready ? seekHandlers : {})}
-            role={ready ? 'slider' : undefined} aria-label={t('listen.seekLabel')} aria-valuemin={0}
-            aria-valuemax={Math.round(time.duration || 0)} aria-valuenow={Math.round(time.current)} data-testid="listen-strip">
-          <div className="flex h-14 overflow-hidden rounded-md">
-            {(combo.main?.items || []).flatMap((it) => Array.from({ length: it.repeat }, (_, n) => (
-              <span key={`${it.position}-${n}`} className="h-full border-r-2 border-black/40" title={it.title}
-                style={{ width: `${(it.duration / total) * 100}%`, background: colorOf(it.category), boxShadow: 'inset 0 -6px 0 rgba(0,0,0,.25), inset 0 3px 0 rgba(255,255,255,.25)' }} />
-            )))}
-          </div>
-          {combo.mix && (
-            <div className="relative mt-2 h-5">
-              {combo.mix.items.map((it) => (
-                <span key={`${it.position}`} className="absolute h-full rounded-sm"
-                  style={{ left: `${(it.startSeconds / total) * 100}%`, width: `${(it.totalDuration / total) * 100}%`, background: colorOf(it.category), opacity: 0.8 }} />
-              ))}
+    <div>
+      {showVideo && ready && <BlockVideoPanel combo={combo} currentTime={time.current} playing={playing} />}
+      <ListenBench combo={combo} time={time.current} duration={time.duration} playing={playing} ready={!!ready}
+        progress={working ? render?.progress ?? 0 : null} onSeek={seekTo} />
+
+      <div className="page mt-8">
+        <h1 className="h-page" data-testid="listen-title">{combo.title}</h1>
+        <p className="mt-2 text-muted">{meta}</p>
+        {combo.collect?.sourceOwner && <p className="mt-1 text-[15px] text-faint">{t('listen.collectedFrom', { nickname: combo.collect.sourceOwner.nickname })}</p>}
+
+        {ready ? (
+          <>
+            <input type="range" min={0} max={time.duration || 0} step={1} value={time.current} className="seek mt-6"
+              style={{ '--p': `${time.duration ? (time.current / time.duration) * 100 : 0}%` }}
+              onChange={(e) => seekTo(Number(e.target.value), false)} aria-label={t('listen.position')} />
+            <div className="flex justify-between text-[14px] tabular-nums text-muted">
+              <span>{formatDuration(time.current)}</span>
+              <span>{left !== null ? t('listen.fadesIn', { time: formatLength(left) }) : formatDuration(time.duration)}</span>
             </div>
-          )}
-          {ready && (
-            <span className="pointer-events-none absolute -bottom-1 -top-1 w-[3px] -translate-x-1/2 rounded bg-white shadow-[0_0_8px_rgba(255,255,255,.7)]"
-              style={{ left: `${time.duration ? (time.current / time.duration) * 100 : 0}%` }} data-testid="listen-playhead" />
-          )}
-          </div>
-          {ready && <p className="mt-3 text-center text-[11px] text-faint">{t('listen.seekHint')}</p>}
-        </div>
-
-        <div className="p-6 sm:p-8">
-          <h1 className="text-2xl font-black tracking-tight sm:text-3xl" data-testid="listen-title">{combo.title}</h1>
-          <p className="mt-2 text-sm text-muted">
-            @{combo.owner?.nickname} · {t('common.loop', { length: formatLength(combo.totalDuration) })}{combo.mix ? ` · ${t('common.layered')}` : ''}
-            {combo.listenMinutes > 0 ? ` · ${t('common.repeatPlay', { time: listenLabel(combo.listenMinutes) })}` : ''}
-          </p>
-          {combo.collect?.sourceOwner && <p className="mt-1 text-xs text-pink-text">{t('listen.collectedFrom', { nickname: combo.collect.sourceOwner.nickname })}</p>}
-          {videoCount > 0 && ready && (
-            <button type="button" onClick={() => setShowVideo((v) => !v)} aria-pressed={showVideo} data-testid="video-toggle"
-              className="mt-4 inline-flex items-center gap-2 rounded-full border border-line-strong bg-card-active py-1.5 pl-1.5 pr-3.5 text-sm font-bold">
-              <span className={`relative block h-5 w-9 shrink-0 rounded-full transition-colors ${showVideo ? 'bg-pink' : 'bg-line-strong'}`}>
-                <span className={`absolute left-0 top-0.5 block h-4 w-4 rounded-full bg-white transition-transform ${showVideo ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
-              </span>
-              <IoVideocam className="text-pink-text" /> {t('listen.videoToggle')}
-              <span className="text-xs font-semibold text-faint">{t('listen.videoCount', { count: videoCount })}</span>
-            </button>
-          )}
-
-          <div className="mt-6">
-            {ready ? (
-              <div className="flex items-center gap-5">
-                <button type="button" onClick={toggle} className="flex h-16 w-16 items-center justify-center rounded-full bg-pink text-white hover:bg-[#ff74a8]"
-                  aria-label={playing ? t('listen.pause') : t('listen.play')} data-testid="listen-play">
-                  {playing ? <IoPause size={28} /> : <IoPlay size={28} className="ml-1" />}
+            <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4">
+              <button type="button" onClick={toggle} className="play" aria-label={playing ? t('listen.pause') : t('listen.play')} data-testid="listen-play">
+                {playing ? <IoPause size={28} /> : <IoPlay size={28} className="ml-1" />}
+              </button>
+              <TingleMarkButton combo={combo} seconds={time.current} />
+              {videoCount > 0 && (
+                <button type="button" onClick={() => setShowVideo((v) => !v)} aria-pressed={showVideo} data-testid="video-toggle"
+                  className="flex min-h-[44px] items-center gap-3 text-[15px] text-ink">
+                  <span className={`switch ${showVideo ? 'switch-on' : ''}`} />
+                  <span>{t('listen.videoToggle')} <span className="text-faint">{t('listen.videoCount', { count: videoCount })}</span></span>
                 </button>
-                <div className="flex-1">
-                  <input type="range" min={0} max={time.duration || 0} step={1} value={time.current} className="w-full accent-[#F7609A]"
-                    onChange={(e) => { if (audioRef.current) audioRef.current.currentTime = Number(e.target.value); }} aria-label={t('listen.position')} />
-                  <div className="mt-1 flex justify-between text-xs text-faint"><span>{formatDuration(time.current)}</span><span>{formatDuration(time.duration)}</span></div>
-                  {left !== null && <p className="mt-1 flex items-center gap-1 text-xs text-pink-text"><IoMoon /> {t('listen.fadesIn', { time: formatDuration(left) })}</p>}
-                </div>
-                <audio ref={audioRef} src={render.fileUrl} preload="metadata"
-                  onPlay={() => setPlayback('playing')} onPause={() => setPlayback('paused')}
-                  onLoadedMetadata={(e) => setTime({ current: 0, duration: e.currentTarget.duration })}
-                  onTimeUpdate={onTime} data-testid="listen-audio" />
-              </div>
-            ) : isWorking(render) || requesting ? (
-              <div className="rounded-xl bg-card-active p-5 text-center">
-                <BlockLoader small />
-                <p className="text-sm text-muted">{t('listen.building', { progress: render?.progress ?? 0 })}</p>
-                <div className="mx-auto mt-3 h-1.5 max-w-sm rounded bg-line"><div className="h-1.5 rounded bg-pink transition-all" style={{ width: `${render?.progress ?? 0}%` }} /></div>
-              </div>
-            ) : !isAuthenticated ? (
-              <div className="rounded-xl bg-card-active p-5 text-center text-sm text-muted">
-                <p>{t('listen.loginToListen')}</p>
-                {/* 베타: 링크로 처음 온 사람도 가입 없이 바로 듣게 (누르면 이 화면 그대로 완성본 만들기 시작) */}
-                <BetaLoginButton className="mx-auto mt-3 max-w-xs" />
-                <p className="mt-3"><Trans i18nKey="listen.haveAccount" components={{ login: <Link to="/login" state={{ from: `/listen/${id}` }} className="font-bold text-pink-text" /> }} /></p>
-              </div>
-            ) : render?.status === 'LOCKED' ? (
-              // 아직 안 산 유료 블록이 든 남의 조합: 완성본은 담은(산) 뒤에만 (아래 "조합 담기")
-              <p className="rounded-xl bg-card-active p-5 text-center text-sm text-muted" data-testid="listen-locked">
-                {t('listen.locked', { n: combo.collect?.lockedCount ?? 1 })}
-              </p>
-            ) : (
-              <button type="button" className="btn-pink" onClick={request}>{render?.status === 'FAILED' ? t('listen.retry') : t('listen.build')}</button>
-            )}
-            {ready && (
-              <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
-                <TingleMarkButton combo={combo} seconds={time.current} />
-                <span className="text-xs text-faint">{t('tingleMark.hint')}</span>
-              </div>
-            )}
+              )}
+            </div>
+            <p className="mt-3 text-[14px] text-faint">{t('tingleMark.hint')}</p>
+            <audio ref={audioRef} src={render.fileUrl} preload="metadata"
+              onPlay={() => setPlayback('playing')} onPause={() => setPlayback('paused')}
+              onLoadedMetadata={(e) => setTime({ current: 0, duration: e.currentTarget.duration })}
+              onTimeUpdate={onTime} data-testid="listen-audio" />
+          </>
+        ) : working ? (
+          <div className="mt-7 max-w-md">
+            <div className="bar"><div className="transition-all" style={{ width: `${render?.progress ?? 0}%` }} /></div>
+            <p className="mt-4 text-muted" role="status">{t('listen.building', { progress: render?.progress ?? 0 })}</p>
           </div>
+        ) : !isAuthenticated ? (
+          <div className="mt-7 max-w-md">
+            <p className="text-ink">{t('listen.loginToListen')}</p>
+            {/* 베타: 링크로 처음 온 사람도 가입 없이 바로 듣게 (누르면 이 화면 그대로 완성본 만들기 시작) */}
+            <BetaLoginButton className="mt-5" />
+            <p className="mt-4 text-[15px] text-muted"><Trans i18nKey="listen.haveAccount" components={{ login: <Link to="/login" state={{ from: `/listen/${id}` }} className="text-lamp-text underline underline-offset-4" /> }} /></p>
+          </div>
+        ) : render?.status === 'LOCKED' ? (
+          // 아직 안 산 유료 블록이 든 남의 조합: 완성본은 담은(산) 뒤에만 (아래 "조합 담기")
+          <p className="mt-7 max-w-[34em] text-ink" data-testid="listen-locked">
+            {t('listen.locked', { n: combo.collect?.lockedCount ?? 1 })}
+          </p>
+        ) : (
+          <button type="button" className="btn-main mt-7" onClick={request}>{render?.status === 'FAILED' ? t('listen.retry') : t('listen.build')}</button>
+        )}
 
-          <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-line pt-6">
-            {mine ? (
-              <>
-                <Link to={`/create/${combo.id}`} className="btn-line"><IoCreate /> {t('listen.edit')}</Link>
-                <ShareButton combo={combo} mine onChanged={setCombo} className="ml-auto" />
-              </>
-            ) : (
-              <>
-                <span className="flex items-center gap-1 text-sm text-muted"><IoStar className="text-pink-text" /> {t('combo.collectors', { count: combo.collect?.collectCount ?? 0 })}</span>
-                <ReportButton target={{ type: 'PLAYLIST', id: combo.id, title: combo.title }} owner={combo.owner?.id ? combo.owner : null}
-                  testId="report-combo" />
-                <ShareButton combo={combo} className="ml-auto" />
-                <CollectComboButton combo={combo} />
-              </>
+        <div className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-3 border-t border-line pt-5">
+          {mine ? (
+            <Link to={`/create/${combo.id}`} className="btn-line">{t('listen.edit')}</Link>
+          ) : (
+            <>
+              <CollectComboButton combo={combo} />
+              {combo.collect?.collectCount > 0 && <span className="text-[15px] text-muted">{t('combo.collectors', { count: combo.collect.collectCount })}</span>}
+            </>
+          )}
+          <span className="ml-auto flex items-center gap-5">
+            <ShareButton combo={combo} mine={mine} onChanged={setCombo} />
+            {!mine && (
+              <ReportButton target={{ type: 'PLAYLIST', id: combo.id, title: combo.title }} owner={combo.owner?.id ? combo.owner : null} testId="report-combo" />
             )}
-          </div>
+          </span>
         </div>
       </div>
     </div>

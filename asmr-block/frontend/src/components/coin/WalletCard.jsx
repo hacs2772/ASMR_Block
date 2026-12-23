@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { IoWallet } from 'react-icons/io5';
 import { useTranslation } from 'react-i18next';
 import { coinApi } from '../../api/api';
 import { ago } from '../../lib/time';
 import { currentLang } from '../../locales';
 import useWalletStore from '../../store/walletStore';
 import BlockLoader from '../brand/BlockLoader';
+import Setting from '../profile/Setting';
 
 /**
  * 내 정보 "내 코인": 지금 코인(받은 코인·충전 코인) + 쓴 내역 (충전은 앱에서, 서버가 열었을 때).
@@ -34,41 +34,34 @@ function WalletCard() {
   }, []);
 
   return (
-    <section id="coins" className="card mt-4 scroll-mt-24 p-5" data-testid="wallet">
-      <div className="flex items-center gap-3">
-        <IoWallet size={22} className="shrink-0 text-pink-text" />
-        <p className="mr-auto font-extrabold">{t('coin.title')}</p>
-        <p className="text-xl font-black" data-testid="wallet-balance">{wallet ? t('common.coins', { count: wallet.balance }) : '…'}</p>
-      </div>
-      {wallet && <p className="mt-1 text-right text-xs text-faint">{t('coin.split', { bonus: wallet.bonus, paid: wallet.paid })}</p>}
+    <Setting id="coins" testId="wallet" title={t('coin.title')} hint={chargeOpen ? t('coin.chargeInApp') : t('coin.chargeSoon')}>
+      <p className="font-display text-[38px] leading-none tracking-[-0.04em]" data-testid="wallet-balance">{wallet ? t('common.coins', { count: wallet.balance }) : '…'}</p>
+      {wallet && <p className="mt-3 text-[15px] text-muted">{t('coin.split', { bonus: wallet.bonus, paid: wallet.paid })}</p>}
       {wallet?.debt > 0 && (
-        <div className="mt-3 rounded-xl border border-warn/40 px-3 py-2.5" data-testid="wallet-debt">
-          <p className="text-sm font-bold text-warn">{t('coin.debt', { count: wallet.debt })}</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-muted">{t('coin.debtHelp')}</p>
+        <div className="mt-5 border-t border-line pt-5" data-testid="wallet-debt">
+          <p className="text-warn">{t('coin.debt', { count: wallet.debt })}</p>
+          <p className="mt-1 text-[15px] leading-relaxed text-muted">{t('coin.debtHelp')}</p>
         </div>
       )}
-      <p className="mt-3 rounded-xl bg-night px-3 py-2.5 text-xs leading-relaxed text-muted">{chargeOpen ? t('coin.chargeInApp') : t('coin.chargeSoon')}</p>
 
-      <p className="mt-5 text-sm font-bold">{t('coin.history')}</p>
+      <h3 className="mb-3 mt-9 font-medium">{t('coin.history')}</h3>
       {items === null ? <BlockLoader small /> : items.length === 0 ? (
-        <p className="mt-2 text-sm text-faint">{t('coin.historyEmpty')}</p>
+        <p className="text-[15px] text-faint">{t('coin.historyEmpty')}</p>
       ) : (
-        <ul className="mt-2 divide-y divide-line">
+        <ul className="rows">
           {items.map((x) => (
-            <li key={x.id} className="flex items-center gap-3 py-2.5" data-testid={`coin-tx-${x.type}`}>
+            <li key={x.id} className="flex items-center gap-5 py-3" data-testid={`coin-tx-${x.type}`}>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">{txLabel(t, x)}</p>
-                <p className="truncate text-xs text-faint">{[x.note, x.type === 'REFUND' && x.debtAmount > 0 ? t('coin.debtAdded', { count: x.debtAmount }) : null, ago(x.at, Date.now(), currentLang())].filter(Boolean).join(' · ')}</p>
+                <p className="truncate">{txLabel(t, x)}</p>
+                <p className="truncate text-[14px] text-faint">{[x.note, x.type === 'REFUND' && x.debtAmount > 0 ? t('coin.debtAdded', { count: x.debtAmount }) : null, ago(x.at, Date.now(), currentLang())].filter(Boolean).join(' · ')}</p>
               </div>
-              <span className={`shrink-0 text-sm font-extrabold ${x.amount > 0 ? 'text-success' : 'text-ink'}`}>
-                {x.amount > 0 ? '+' : ''}{x.amount}
-              </span>
+              <span className={`shrink-0 tabular-nums ${x.amount > 0 ? 'text-lamp-text' : 'text-muted'}`}>{x.amount > 0 ? '+' : ''}{x.amount}</span>
             </li>
           ))}
         </ul>
       )}
-      {hasNext && <button type="button" className="btn-line btn-sm mt-3 w-full" onClick={() => more(page + 1)}>{t('coin.more')}</button>}
-    </section>
+      {hasNext && <button type="button" className="btn-text mt-2" onClick={() => more(page + 1)}><span>{t('coin.more')}</span></button>}
+    </Setting>
   );
 }
 

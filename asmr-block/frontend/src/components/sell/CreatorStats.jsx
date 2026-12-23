@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { IoBarChart } from 'react-icons/io5';
 import { useTranslation } from 'react-i18next';
 import { sellerApi } from '../../api/api';
 import { barsOf, dayLabel, ticksOf, tipOf } from '../../lib/creatorStats';
@@ -21,54 +20,45 @@ function CreatorStats({ refreshKey }) {
   const total = metric === 'plays' ? s.plays14d : s.collects14d;
 
   return (
-    <section className="card mt-5 p-5" data-testid="creator-stats">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <div className="mr-auto flex items-center gap-2">
-          <p className="font-extrabold">{t('cstats.title')}</p>
-        </div>
-        <p className="text-xs text-muted" data-testid="cstats-listed">{t('cstats.listed', { listed: num(s.listedBlocks), pending: num(s.pendingBlocks) })}</p>
+    <section className="mt-10" data-testid="creator-stats">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <h3 className="text-[19px] font-medium">{t('cstats.title')}</h3>
+        <p className="text-[15px] text-muted" data-testid="cstats-listed">{t('cstats.listed', { listed: num(s.listedBlocks), pending: num(s.pendingBlocks) })}</p>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label={t('cstats.pick')}>
+      <div className="figures mt-5" role="group" aria-label={t('cstats.pick')}>
         <Tile label={t('cstats.collectors')} value={t('cstats.people', { n: num(s.collectors) })} testId="cstats-collectors" />
         <Tile label={t('cstats.combos')} value={t('cstats.count', { n: num(s.usedInCombos) })} testId="cstats-combos" />
-        <Tile label={t('cstats.collects')} value={t('cstats.people', { n: num(s.collects14d) })} chart
+        <Tile label={t('cstats.collects')} value={t('cstats.people', { n: num(s.collects14d) })}
           active={metric === 'collects'} onClick={() => setMetric('collects')} testId="cstats-collects" />
-        <Tile label={t('cstats.plays')} value={t('cstats.times', { n: num(s.plays14d) })} chart
+        <Tile label={t('cstats.plays')} value={t('cstats.times', { n: num(s.plays14d) })}
           active={metric === 'plays'} onClick={() => setMetric('plays')} testId="cstats-plays" />
       </div>
-      <p className="mt-2 text-xs text-muted" data-testid="cstats-more">
+      <p className="mt-4 text-[15px] text-muted" data-testid="cstats-more">
         {t('cstats.more', { followers: num(s.followers ?? 0), tingles: num(s.tingles ?? 0) })}
       </p>
 
-      <p className="mt-5 text-sm font-bold" data-testid="cstats-chart-title">{t(metric === 'plays' ? 'cstats.chartPlays' : 'cstats.chartCollects')}</p>
+      <p className="mt-9 font-medium" data-testid="cstats-chart-title">{t(metric === 'plays' ? 'cstats.chartPlays' : 'cstats.chartCollects')}</p>
       {total === 0 ? (
-        <p className="mt-2 rounded-xl bg-night px-4 py-5 text-sm text-muted" data-testid="cstats-empty">{t('cstats.empty')}</p>
+        <p className="mt-2 text-[15px] text-muted" data-testid="cstats-empty">{t('cstats.empty')}</p>
       ) : (
         <Chart days={s.days} metric={metric} />
       )}
-      <p className="mt-3 text-xs leading-relaxed text-faint">{t('cstats.note')}</p>
+      <p className="mt-4 text-[14px] leading-relaxed text-faint">{t('cstats.note')}</p>
     </section>
   );
 }
 
-function Tile({ label, value, chart, active, onClick, testId }) {
+/** 숫자 한 칸. 누를 수 있는 칸은 고르면 작은 불빛 (아래 막대가 그 숫자로 바뀜) */
+function Tile({ label, value, active, onClick, testId }) {
   const body = (
     <>
-      <p className="flex items-center gap-1 truncate text-[11px] text-muted">
-        {chart && <IoBarChart size={11} className={active ? 'text-pink-text' : ''} aria-hidden="true" />}
-        <span className="truncate">{label}</span>
-      </p>
-      <p className="truncate text-base font-extrabold" data-testid={testId}>{value}</p>
+      <span className="figure-label">{active && <span className="lit-dot" aria-hidden="true" />}{label}</span>
+      <span className="figure-value" data-testid={testId}>{value}</span>
     </>
   );
-  if (!onClick) return <div className="rounded-xl bg-night px-3 py-2.5">{body}</div>;
-  return (
-    <button type="button" onClick={onClick} aria-pressed={active} data-testid={`${testId}-tile`}
-      className={`rounded-xl px-3 py-2.5 text-left transition ${active ? 'bg-pink-soft ring-1 ring-pink/50' : 'bg-night hover:bg-card-active'}`}>
-      {body}
-    </button>
-  );
+  if (!onClick) return <div className="figure">{body}</div>;
+  return <button type="button" onClick={onClick} aria-pressed={active} data-testid={`${testId}-tile`} className="figure figure-pick">{body}</button>;
 }
 
 /** 최근 14일 막대 (가장 큰 날에만 숫자, 올리거나 누르면 그날 숫자). 화면 읽기용 표도 같이 */
@@ -84,27 +74,27 @@ function Chart({ days, metric }) {
 
   return (
     <div className="mt-2">
-      <div className="h-32 pt-7">
-        <div className="flex h-full items-end gap-0.5 border-b border-line" onMouseLeave={() => setHover(null)} data-testid="cstats-chart">
+      <div className="h-40 pt-8">
+        <div className="flex h-full items-end gap-1 border-b border-line-strong" onMouseLeave={() => setHover(null)} data-testid="cstats-chart">
           {days.map((d, i) => {
             const h = b.heights[i];
             const showTip = hover === i;
             const showMax = hover === null && i === b.maxIndex;
             return (
               <button type="button" key={d.date} aria-label={tipOf(d.date, metric, b.values[i])}
-                className="relative flex h-full flex-1 items-end justify-center rounded-t outline-none focus-visible:bg-white/5"
+                className="relative flex h-full flex-1 items-end justify-center rounded-t outline-none focus-visible:bg-ink/10"
                 onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} onBlur={() => setHover(null)}
                 onClick={() => setHover(i)} data-testid={`cstats-bar-${i}`}>
                 {h > 0 && (
-                  <span className={`block w-full max-w-[24px] rounded-t bg-pink transition-opacity ${hover !== null && hover !== i ? 'opacity-50' : ''}`}
+                  <span className={`block w-full max-w-[30px] rounded-t-[3px] bg-lamp transition-opacity ${hover !== null && hover !== i ? 'opacity-40' : 'opacity-90'}`}
                     style={{ height: `${h * 100}%` }} />
                 )}
                 {showMax && (
-                  <span className="pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] font-bold text-ink"
+                  <span className="pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-[14px] tabular-nums text-ink"
                     style={{ bottom: `calc(${h * 100}% + 4px)` }}>{b.values[i].toLocaleString(localeOf())}</span>
                 )}
                 {showTip && (
-                  <span className={`pointer-events-none absolute z-10 whitespace-nowrap rounded-lg bg-card-active px-2.5 py-1 text-xs font-bold text-ink shadow-lg ring-1 ring-line ${tipSide(i)}`}
+                  <span className={`pointer-events-none absolute z-10 whitespace-nowrap rounded-[7px] bg-paper px-2.5 py-1 text-[14px] font-medium text-night ${tipSide(i)}`}
                     style={{ bottom: `calc(${h * 100}% + 6px)` }} data-testid="cstats-tip">{tipOf(d.date, metric, b.values[i])}</span>
                 )}
               </button>
@@ -112,7 +102,7 @@ function Chart({ days, metric }) {
           })}
         </div>
       </div>
-      <div className="relative mt-1.5 h-4 text-[11px] text-muted" aria-hidden="true">
+      <div className="relative mt-2 h-5 text-[13px] text-faint" aria-hidden="true">
         {ticksOf(n).map((i) => (
           <span key={i} className="absolute whitespace-nowrap" style={tickStyle(i)}>
             {i === n - 1 ? t('cstats.today') : dayLabel(days[i].date)}

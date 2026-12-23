@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { IoClose } from 'react-icons/io5';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { errorMessage, sleepApi } from '../../api/api';
@@ -44,29 +43,24 @@ function SleepCheck({ className = '' }) {
   const combos = pending.combos.map((c) => c.title).join(', ');
   const longest = Math.max(0, ...pending.combos.map((c) => c.minutes));
   return (
-    <div className={`card relative p-5 ${className}`} data-testid="sleep-check">
+    <div className={`border-y border-line py-5 ${className}`} data-testid="sleep-check">
       {answered ? (
-        <p className="flex items-center gap-2 text-sm font-bold" data-testid="sleep-thanks">
-          <span aria-hidden="true" className="text-xl">{RATINGS.find((r) => r.value === answered)?.emoji}</span>{thanksOf(answered)}
-        </p>
+        <p className="text-ink" data-testid="sleep-thanks">{thanksOf(answered)}</p>
       ) : (
-        <>
-          <button type="button" className="btn-ghost absolute right-2 top-2 p-1.5 text-faint" onClick={() => answer(0)} disabled={busy}
-            aria-label={t('sleepLog.skip')} title={t('sleepLog.skip')} data-testid="sleep-skip"><IoClose size={18} /></button>
-          <p className="pr-8 text-lg font-extrabold">{t('sleepLog.askTitle')}</p>
-          <p className="mt-1 truncate text-xs text-muted">
-            {nightLabel(pending.night)} · {listenedLabel(longest)} · {t('sleepLog.listenedCombos', { combos })}
-          </p>
-          <div className="mt-4 grid grid-cols-3 gap-2" role="group" aria-label={t('sleepLog.askTitle')}>
-            {RATINGS.map((r) => (
-              <button key={r.value} type="button" onClick={() => answer(r.value)} disabled={busy}
-                className="flex flex-col items-center gap-1 rounded-xl border border-line bg-night px-2 py-3 text-xs font-bold text-muted transition-colors hover:border-pink hover:text-ink"
-                data-testid={`sleep-${r.key}`}>
-                <span className="text-2xl" aria-hidden="true">{r.emoji}</span>{t(`sleepLog.${r.key}`)}
-              </button>
-            ))}
+        <div className="flex flex-wrap items-center gap-x-10 gap-y-3">
+          <div className="min-w-0 flex-1 basis-[260px]">
+            <p className="text-[19px] font-medium">{t('sleepLog.askTitle')}</p>
+            <p className="mt-0.5 truncate text-[14px] text-muted">
+              {nightLabel(pending.night)} · {listenedLabel(longest)} · {t('sleepLog.listenedCombos', { combos })}
+            </p>
           </div>
-        </>
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('sleepLog.askTitle')}>
+            {RATINGS.map((r) => (
+              <button key={r.value} type="button" onClick={() => answer(r.value)} disabled={busy} className="btn-line btn-sm" data-testid={`sleep-${r.key}`}>{t(`sleepLog.${r.key}`)}</button>
+            ))}
+            <button type="button" className="btn-ghost btn-sm px-3 text-faint" onClick={() => answer(0)} disabled={busy} data-testid="sleep-skip">{t('sleepLog.skip')}</button>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -1,16 +1,16 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { IoGift, IoShareSocial } from 'react-icons/io5';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { errorMessage, inviteApi } from '../../api/api';
 import { shareLink, shareLinks } from '../../lib/share';
 import useWalletStore from '../../store/walletStore';
+import Setting from './Setting';
 
 /**
  * 내 정보 "친구 초대" (V24): 내 초대 링크 보내기 · 초대한 친구 수, 환영 코인 안내,
  * 가입하고 며칠 안이면 친구에게 받은 코드 넣기. (앱 components/profile/InviteCard.tsx와 같음)
  */
-function InviteCard({ className = '' }) {
+function InviteCard() {
   const { t } = useTranslation();
   const [invite, setInvite] = useState(null);
   const [code, setCode] = useState('');
@@ -39,46 +39,39 @@ function InviteCard({ className = '' }) {
   };
 
   return (
-    <section className={`card p-5 ${className}`} data-testid="invite-card">
-      <div className="flex items-center gap-3">
-        <IoGift size={22} className="shrink-0 text-pink-text" />
-        <p className="font-extrabold">{t('invite.title')}</p>
+    <Setting title={t('invite.title')} hint={t('invite.lead', { bonus: invite.bonus })} testId="invite-card">
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+        <span className="font-display text-[32px] leading-none tracking-[0.12em]" data-testid="invite-code">{invite.code}</span>
+        <button type="button" className="btn-line" onClick={send} data-testid="invite-share">{t('invite.share')}</button>
       </div>
-      <p className="mt-2 text-sm leading-relaxed text-muted">{t('invite.lead', { bonus: invite.bonus })}</p>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <code className="min-w-[9.5rem] flex-1 truncate rounded-lg bg-night px-3 py-2 text-sm font-bold tracking-widest" data-testid="invite-code">{invite.code}</code>
-        <button type="button" className="btn-pink btn-sm shrink-0" onClick={send} data-testid="invite-share">
-          <IoShareSocial size={14} /> {t('invite.share')}
-        </button>
-      </div>
-      <p className="mt-2 text-xs text-faint" data-testid="invite-status">
+      <p className="mt-4 text-[15px] text-muted" data-testid="invite-status">
         {t('invite.status', { invited: invite.invited, rewarded: invite.rewarded, max: invite.max })}
       </p>
       {invite.welcomeBonus > 0 && (
-        <p className="mt-3 rounded-xl bg-night px-3 py-2.5 text-xs leading-relaxed text-muted" data-testid="welcome-hint">
+        <p className="mt-1 text-[15px] text-muted" data-testid="welcome-hint">
           {invite.welcomeReceived ? t('invite.welcomeDone') : t('invite.welcomeTodo', { bonus: invite.welcomeBonus })}
         </p>
       )}
       {invite.invitedBy && (
-        <p className="mt-3 text-xs leading-relaxed text-muted" data-testid="invited-by">
+        <p className="mt-1 text-[15px] text-muted" data-testid="invited-by">
           {t('invite.invitedBy', { nickname: invite.invitedBy.nickname ?? '' })}{' '}
           {invite.invitedBy.rewarded ? t('invite.invitedByDone') : t('invite.invitedByTodo')}
         </p>
       )}
       {invite.canRedeem && (
-        <form onSubmit={redeem} className="mt-4 border-t border-line pt-4">
+        <form onSubmit={redeem} className="mt-8 max-w-md">
           <label className="block">
             <span className="label">{t('invite.enter')}</span>
-            <div className="flex gap-2">
-              <input className="input min-w-0 flex-1 uppercase" value={code} onChange={(e) => setCode(e.target.value)} maxLength={20}
+            <span className="flex gap-2.5">
+              <input className="input min-w-0 flex-1 uppercase placeholder:normal-case" value={code} onChange={(e) => setCode(e.target.value)} maxLength={20}
                 placeholder={t('invite.enterPh')} data-testid="invite-input" autoComplete="off" />
               <button type="submit" className="btn-line shrink-0" disabled={busy || !code.trim()} data-testid="invite-redeem">{t('invite.enterBtn')}</button>
-            </div>
+            </span>
           </label>
-          <p className="mt-1.5 text-[11px] text-faint">{t('invite.enterHint', { days: invite.redeemDays })}</p>
+          <p className="mt-2.5 text-[14px] text-faint">{t('invite.enterHint', { days: invite.redeemDays })}</p>
         </form>
       )}
-    </section>
+    </Setting>
   );
 }
 

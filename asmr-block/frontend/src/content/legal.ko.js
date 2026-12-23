@@ -109,7 +109,7 @@ export const PRIVACY = {
       title: '개인정보 보호책임자',
       body: (
         <>
-          <p>ASMR Block 운영자 · <a href={`mailto:${CONTACT_EMAIL}`} className="text-pink-text">{CONTACT_EMAIL}</a></p>
+          <p>ASMR Block 운영자 · <a href={`mailto:${CONTACT_EMAIL}`} className="text-lamp-text">{CONTACT_EMAIL}</a></p>
           <p>개인정보 침해에 대한 상담은 개인정보침해신고센터(국번 없이 118, privacy.kisa.or.kr)에도 할 수 있어요.</p>
         </>
       ),

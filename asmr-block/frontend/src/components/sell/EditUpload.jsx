@@ -41,62 +41,64 @@ function EditUpload({ upload, priceSteps, maxPrice, onSaved, onCancel }) {
   };
 
   return (
-    <form onSubmit={save} className="space-y-4 border-t border-line bg-night/40 p-4" data-testid={`edit-upload-${upload.id}`}>
-      {rejected && <p className="rounded-lg bg-warn/10 px-3 py-2 text-xs text-warn">{t('sell.editRejectedHint')}</p>}
-      <div className="grid gap-3 sm:grid-cols-2">
+    <form onSubmit={save} className="fade-in space-y-8 pb-4 pt-7" data-testid={`edit-upload-${upload.id}`}>
+      {rejected && <p className="text-[15px] text-warn">{t('sell.editRejectedHint')}</p>}
+      <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
         <Input label={t('sell.name')} value={f.title} onChange={set('title')} max={60} testId="edit-title" />
         <Input label={t('sell.place')} value={f.recordedPlace} onChange={set('recordedPlace')} max={60} />
         <div className="sm:col-span-2"><Input label={t('sell.note')} value={f.description} onChange={set('description')} max={80} /></div>
       </div>
-      <div className="flex flex-wrap gap-2">
-        {TALK_TYPES.map((k) => (
-          <button key={k} type="button" className={`chip px-3 py-1 text-xs ${f.talkType === k ? 'chip-on' : ''}`}
-            onClick={() => setF((x) => ({ ...x, talkType: k }))}>{talkLabel(k)}</button>
-        ))}
+      <div>
+        <p className="label">{t('sell.talk')}</p>
+        <div className="-mt-2 flex flex-wrap gap-x-4 sm:gap-x-7">
+          {TALK_TYPES.map((k) => <button key={k} type="button" className="tab" aria-pressed={f.talkType === k} onClick={() => setF((x) => ({ ...x, talkType: k }))}>{talkLabel(k)}</button>)}
+        </div>
       </div>
       <div>
-        <p className="mb-1.5 text-xs font-bold text-muted">{t('feel.label')}</p>
-        <FeelTagPicker small value={f.tagIds} onChange={(ids) => setF((x) => ({ ...x, tagIds: ids }))} />
+        <p className="label">{t('feel.label')}</p>
+        <FeelTagPicker value={f.tagIds} onChange={(ids) => setF((x) => ({ ...x, tagIds: ids }))} />
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-bold text-muted">{t('sell.price')}</span>
-        {prices.map((p) => (
-          <button key={p} type="button" className={`chip px-3 py-1 text-xs ${f.price === p ? 'chip-on' : ''}`}
-            onClick={() => setF((x) => ({ ...x, price: p }))} data-testid={`edit-price-${p}`}>
-            {p === 0 ? t('common.free') : t('common.coins', { count: p })}
-          </button>
-        ))}
+      <div>
+        <p className="label">{t('sell.price')}</p>
+        <div className="-mt-2 flex flex-wrap gap-x-4 sm:gap-x-7">
+          {prices.map((p) => (
+            <button key={p} type="button" className="tab" aria-pressed={f.price === p} onClick={() => setF((x) => ({ ...x, price: p }))} data-testid={`edit-price-${p}`}>
+              {p === 0 ? t('common.free') : t('common.coins', { count: p })}
+            </button>
+          ))}
+        </div>
       </div>
       <EnglishFields value={f} onChange={(k, v) => setF((x) => ({ ...x, [k]: v }))} open={!!(upload.titleEn || upload.descriptionEn || upload.recordedPlaceEn)} />
       {upload.status === 'APPROVED' && (
-        <label className="flex cursor-pointer items-start gap-3 text-sm">
-          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#F7609A]" checked={f.listed}
-            onChange={(e) => setF((x) => ({ ...x, listed: e.target.checked }))} data-testid="edit-listed" />
-          <span><b>{t('sell.listed')}</b><span className="block text-xs text-muted">{t('sell.listedHint')}</span></span>
+        <label className="flex cursor-pointer items-start gap-3.5">
+          <input type="checkbox" className="check mt-0.5" checked={f.listed} onChange={(e) => setF((x) => ({ ...x, listed: e.target.checked }))} data-testid="edit-listed" />
+          <span><span className="block">{t('sell.listed')}</span><span className="block text-[15px] text-muted">{t('sell.listedHint')}</span></span>
         </label>
       )}
-      <div className="flex justify-end gap-2">
-        <button type="button" className="btn-ghost btn-sm" onClick={onCancel}>{t('common.cancel')}</button>
-        <button type="submit" className="btn-pink btn-sm" disabled={saving} data-testid="edit-save">
+      <div className="flex items-center gap-6">
+        <button type="submit" className="btn-main" disabled={saving} data-testid="edit-save">
           {saving ? t('create.saving') : rejected ? t('sell.editResubmit') : t('sell.editSave')}
         </button>
+        <button type="button" className="btn-text" onClick={onCancel}><span>{t('common.cancel')}</span></button>
       </div>
     </form>
   );
 }
 
-/** 영어로도 적기 (선택): 영어 화면에 보이는 제목·녹음한 곳·한 줄 소개 — 올리기·고치기 같이 씀 */
+/** 영어로도 적기 (선택): 영어 화면에 보이는 제목·녹음한 곳·한 줄 소개. 올리기·고치기 같이 씀 */
 export function EnglishFields({ value, onChange, open = false }) {
   const { t } = useTranslation();
   return (
-    <details className="rounded-xl border border-line p-3" open={open}>
-      <summary className="cursor-pointer text-sm font-bold" data-testid="en-fields">{t('sell.enTitle')}</summary>
-      <p className="mt-1 text-xs text-muted">{t('sell.enHint')}</p>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <Input label={t('sell.enName')} value={value.titleEn} onChange={(e) => onChange('titleEn', e.target.value)} max={60} ph={t('sell.enNamePh')} testId="en-title" />
-        <Input label={t('sell.enPlace')} value={value.recordedPlaceEn} onChange={(e) => onChange('recordedPlaceEn', e.target.value)} max={60} ph={t('sell.enPlacePh')} testId="en-place" />
-        <div className="sm:col-span-2">
-          <Input label={t('sell.enNote')} value={value.descriptionEn} onChange={(e) => onChange('descriptionEn', e.target.value)} max={120} ph={t('sell.enNotePh')} testId="en-note" />
+    <details className="more border-y border-line" open={open}>
+      <summary data-testid="en-fields">{t('sell.enTitle')}</summary>
+      <div className="pb-6">
+        <p className="text-[15px] text-muted">{t('sell.enHint')}</p>
+        <div className="mt-5 grid gap-x-5 gap-y-6 sm:grid-cols-2">
+          <Input label={t('sell.enName')} value={value.titleEn} onChange={(e) => onChange('titleEn', e.target.value)} max={60} ph={t('sell.enNamePh')} testId="en-title" />
+          <Input label={t('sell.enPlace')} value={value.recordedPlaceEn} onChange={(e) => onChange('recordedPlaceEn', e.target.value)} max={60} ph={t('sell.enPlacePh')} testId="en-place" />
+          <div className="sm:col-span-2">
+            <Input label={t('sell.enNote')} value={value.descriptionEn} onChange={(e) => onChange('descriptionEn', e.target.value)} max={120} ph={t('sell.enNotePh')} testId="en-note" />
+          </div>
         </div>
       </div>
     </details>

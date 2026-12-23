@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import LanguageSwitch from '../locales/LanguageSwitch';
 import authApi from '../api/authApi';
 import { errorMessage } from '../api/api';
+import { useStopPreviewOnLeave } from '../hooks/usePreview';
 import useAuthStore from '../store/authStore';
 import WalletCard from '../components/coin/WalletCard';
 import SleepWeek from '../components/sleep/SleepWeek';
@@ -12,9 +13,10 @@ import CreatorProfileCard from '../components/profile/CreatorProfileCard';
 import Following from '../components/profile/Following';
 import HiddenCreators from '../components/profile/HiddenCreators';
 import InviteCard from '../components/profile/InviteCard';
+import Setting from '../components/profile/Setting';
 import Wishlist from '../components/profile/Wishlist';
 
-/** 내 정보: 닉네임 바꾸기 · 바로 가기 · 로그아웃 · 회원 탈퇴 */
+/** 내 정보: 최근 7일 잠 기록 → 찜한 블록 → 내 코인 → 친구 초대 → 팔로우 → 크리에이터 소개 → 숨긴 크리에이터 → 계정(닉네임·언어·로그아웃·탈퇴) */
 function ProfilePage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -22,13 +24,14 @@ function ProfilePage() {
   const [nickname, setNickname] = useState(user?.nickname || '');
   const [saving, setSaving] = useState(false);
   const { hash } = useLocation();
+  useStopPreviewOnLeave();
   // "내 코인 보기"(/profile#coins)·"소개 꾸미기"(/profile#creator-profile)로 오면 그 칸으로
   useEffect(() => {
     if (hash !== '#coins' && hash !== '#creator-profile') return undefined;
     const timer = setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' }), 150);
     return () => clearTimeout(timer);
   }, [hash]);
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: `/profile${hash}` }} />;
 
   const save = async (e) => {
     e.preventDefault();
@@ -51,37 +54,41 @@ function ProfilePage() {
   };
 
   return (
-    <div className="page max-w-lg pt-10">
-      <h1 className="text-3xl font-black">{user?.nickname}</h1>
-      <p className="mt-1 text-sm text-muted">{user?.email}</p>
-
-      <div className="mt-6 grid grid-cols-3 gap-2">
-        <Link to="/me/combos" className="btn-line text-center">{t('profile.myCombos')}</Link>
-        <Link to="/sell#mine" className="btn-line text-center">{t('profile.uploads')}</Link>
-        <Link to="/shop" className="btn-line text-center">{t('profile.shop')}</Link>
+    <div className="pt-10 sm:pt-16">
+      <div className="page">
+        <h1 className="h-page break-words">{user?.nickname}</h1>
+        <p className="mt-2 text-muted">{user?.email}</p>
+        <nav className="mb-9 mt-5 flex flex-wrap gap-x-8 sm:mb-11">
+          <Link to="/me/combos" className="btn-text"><span>{t('profile.myCombos')}</span></Link>
+          <Link to="/sell#mine" className="btn-text"><span>{t('profile.uploads')}</span></Link>
+        </nav>
+        <SleepWeek />
       </div>
-
-      <WalletCard />
-      <InviteCard className="mt-4" />
-      <Wishlist className="mt-4" />
-      <Following className="mt-4" />
-      <SleepWeek className="mt-4" />
-      <HiddenCreators className="mt-4" />
-      <CreatorProfileCard className="mt-4" />
-
-      <form onSubmit={save} className="card mt-6 space-y-4 p-6">
-        <label className="block"><span className="label">{t('profile.nickname')}</span>
-          <input className="input" value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={20} required />
-        </label>
-        <button type="submit" className="btn-pink w-full" disabled={saving}>{t('profile.save')}</button>
-      </form>
-
-      <div className="card mt-4 flex items-center justify-between gap-3 p-4">
-        <span className="text-sm font-bold">{t('profile.language')}</span>
-        <LanguageSwitch />
+      <Wishlist />
+      <div className="page">
+        <WalletCard />
+        <InviteCard />
+        <Following />
+        <CreatorProfileCard />
+        <HiddenCreators />
+        <Setting title={t('profile.account')} testId="account">
+          <form onSubmit={save} className="max-w-xl">
+            <label className="block" htmlFor="nickname"><span className="label">{t('profile.nickname')}</span></label>
+            <div className="flex gap-2.5">
+              <input id="nickname" className="input min-w-0 flex-1" value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={20} required />
+              <button type="submit" className="btn-line shrink-0" disabled={saving || nickname.trim() === user?.nickname}>{t('profile.save')}</button>
+            </div>
+          </form>
+          <div className="mt-7 flex flex-wrap items-center gap-x-8">
+            <span className="font-medium">{t('profile.language')}</span>
+            <LanguageSwitch />
+          </div>
+          <div className="mt-7 flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+            <button type="button" className="btn-line" onClick={async () => { await logout(); navigate('/'); }}>{t('profile.logout')}</button>
+            <button type="button" className="min-h-[44px] text-[15px] text-faint hover:text-danger" onClick={leave}>{t('profile.leave')}</button>
+          </div>
+        </Setting>
       </div>
-      <button type="button" className="btn-line mt-4 w-full" onClick={async () => { await logout(); navigate('/'); }}>{t('profile.logout')}</button>
-      <button type="button" className="mt-4 w-full text-sm text-faint hover:text-danger" onClick={leave}>{t('profile.leave')}</button>
     </div>
   );
 }

@@ -26,7 +26,7 @@ export function useFeelTags() {
 /**
  * 소리 느낌 태그 고르기 (올리기·고치기): 작은 칩, 3개까지. value = 태그 id 목록
  */
-export function FeelTagPicker({ value, onChange, small = false }) {
+export function FeelTagPicker({ value, onChange }) {
   const { t } = useTranslation();
   const tags = useFeelTags();
   const full = value.length >= MAX_FEEL_TAGS;
@@ -38,7 +38,7 @@ export function FeelTagPicker({ value, onChange, small = false }) {
         const on = value.includes(tag.id);
         return (
           <button key={tag.id} type="button" aria-pressed={on} disabled={!on && full}
-            className={`chip ${small ? 'px-3 py-1 text-xs' : 'px-3 py-1 text-xs sm:text-[15px]'} ${on ? 'chip-on' : ''} disabled:opacity-40`}
+            className={`chip ${on ? 'chip-on' : ''} disabled:opacity-40`}
             onClick={() => toggle(tag.id)} data-testid={`feel-tag-${tag.code}`}>
             {tag.name}
           </button>
@@ -53,7 +53,7 @@ export function FeelTagPicker({ value, onChange, small = false }) {
 export function FeelTagLine({ tags, className = '' }) {
   if (!tags?.length) return null;
   return (
-    <p className={`flex flex-wrap gap-x-2 text-[11px] text-faint ${className}`} data-testid="block-tags">
+    <p className={`flex flex-wrap gap-x-2 text-[14px] leading-normal text-faint ${className}`} data-testid="block-tags">
       {tags.slice(0, MAX_FEEL_TAGS).map((tag) => <span key={tag.id} className="whitespace-nowrap">#{tag.name}</span>)}
     </p>
   );

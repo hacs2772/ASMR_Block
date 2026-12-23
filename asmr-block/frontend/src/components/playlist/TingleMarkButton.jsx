@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { IoPulse } from 'react-icons/io5';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { errorMessage, tingleApi } from '../../api/api';
@@ -56,8 +55,8 @@ function TingleMarkButton({ combo, seconds }) {
 
   return (
     <button type="button" onClick={press} disabled={busy} aria-pressed={on} title={t('tingleMark.hint')}
-      className={`chip gap-1.5 px-3 py-1.5 text-sm ${on ? 'chip-on' : ''}`} data-testid="tingle-mark">
-      <IoPulse /> {t('tingleMark.button')}
+      className={`chip min-h-[48px] px-5 text-[16px] text-ink ${on ? 'chip-on' : ''}`} data-testid="tingle-mark">
+      {t('tingleMark.button')}
     </button>
   );
 }

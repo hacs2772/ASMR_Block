@@ -29,14 +29,12 @@ class ErrorBoundary extends React.Component {
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <div className="page pb-20 pt-16" data-testid="crash">
-        <div className="card mx-auto max-w-md p-8 text-center">
-          <h1 className="text-2xl">{i18n.t('crash.title')}</h1>
-          <p className="mt-3 text-sm text-muted">{i18n.t('crash.body')}</p>
-          <div className="mt-6 flex flex-wrap justify-center gap-2">
-            <button type="button" className="btn-pink" onClick={() => window.location.reload()} data-testid="crash-reload">{i18n.t('crash.reload')}</button>
-            <a href="/" className="btn-line">{i18n.t('crash.home')}</a>
-          </div>
+      <div className="page pt-20 sm:pt-28" data-testid="crash">
+        <h1 className="h-page">{i18n.t('crash.title')}</h1>
+        <p className="mt-4 max-w-[32em] text-muted">{i18n.t('crash.body')}</p>
+        <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-3">
+          <button type="button" className="btn-main" onClick={() => window.location.reload()} data-testid="crash-reload">{i18n.t('crash.reload')}</button>
+          <a href="/" className="btn-text"><span>{i18n.t('crash.home')}</span></a>
         </div>
       </div>
     );

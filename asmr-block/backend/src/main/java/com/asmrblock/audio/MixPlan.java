@@ -10,7 +10,7 @@ import java.util.List;
 public record MixPlan(Layer main, Layer mix, Path output) {
 
     /**
-     * 레고 한 조각: file을 repeat번 연속 재생. start는 믹스 트랙에서의 시작 시각(초), 메인은 null.
+     * 블록 하나: file을 repeat번 연속 재생. start는 믹스 트랙에서의 시작 시각(초), 메인은 null.
      * pan = 소리 위치 -100(왼쪽 귀) ~ 0 ~ 100(오른쪽 귀), volume = 이 조각만의 크기(%) (V29)
      */
     public record Clip(Path file, int durationSeconds, int repeat, Integer start, int pan, int volume) {

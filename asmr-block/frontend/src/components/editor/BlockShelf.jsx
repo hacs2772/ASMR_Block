@@ -1,21 +1,22 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { brickWidth, editorBlockOf } from '../../lib/editorLogic';
-import { categoryName, colorOf, formatDuration, iconOf } from '../../lib/blocks';
+import { editorBlockOf, mainLayout } from '../../lib/editorLogic';
+import { categoryName, formatDuration, formatLength } from '../../lib/blocks';
+import { studsOf } from '../../lib/glass';
 import useEditorStore from '../../store/editorStore';
-import Brick from '../brand/Brick';
+import GlassBlock from '../brand/GlassBlock';
 import BlockLoader from '../brand/BlockLoader';
-import { dragHandlers, geo, useDragStore } from './drag';
+import { dragHandlers, FACE, geo, useDragStore } from './drag';
 import TriggerChip from '../common/TriggerChip';
 
-const TILE_H = 40;
+const TRAY_U = 24;
 
 /**
- * 내 블록함 (블록 상점에서 담은 블록만): 누르면 첫째 줄 끝에 딸깍, 끌면 원하는 자리·시간에.
- * 바닥판 블록을 여기로 끌어오면 빼기
+ * 내 블록함 (블록 상점에서 담은 블록만, 로그인 전이면 무료 블록): 누르면 첫째 줄 끝에 딸깍, 끌면 원하는 자리에.
+ * 나무판 블록을 여기로 끌어오면 빼기
  */
-function BlockShelf({ library }) {
+function BlockShelf({ library, guest = false }) {
   const { t } = useTranslation();
   const [groupId, setGroupId] = useState(null);
   const mixTarget = useEditorStore((s) => s.mixTarget);
@@ -34,95 +35,98 @@ function BlockShelf({ library }) {
   const blocks = (library || []).filter((b) => groupId === null || (b.category?.parentId ?? b.category?.id) === groupId);
 
   return (
-    <aside ref={(el) => { geo.shelf = el; }} className="card relative flex max-h-[calc(100vh-7rem)] flex-col overflow-hidden" data-testid="shelf">
-      <div className="flex items-baseline gap-2 border-b border-line px-5 py-4">
+    <section ref={(el) => { geo.shelf = el; }} className="relative border-t border-line pt-6" aria-label={t('shelf.title')} data-testid="shelf">
+      <div className="flex flex-wrap items-baseline gap-x-3">
         {mixTarget !== null ? (
           <>
-            <p className="text-lg font-extrabold">{t('shelf.forLayer')}</p>
-            <span className="text-xs text-pink-text">{t('shelf.from', { time: formatDuration(mixTarget) })}</span>
-            <button type="button" className="ml-auto text-sm font-bold text-muted hover:text-ink" onClick={() => setMixTarget(null)}>{t('common.cancel')}</button>
+            <p className="font-medium text-lamp-text">{t('shelf.forLayer', { time: formatDuration(mixTarget) })}</p>
+            <button type="button" className="btn-text ml-auto" onClick={() => setMixTarget(null)}><span>{t('common.cancel')}</span></button>
           </>
         ) : (
           <>
-            <p className="text-lg font-extrabold">{t('shelf.title')} <span className="text-sm font-semibold text-faint">{library?.length ?? ''}</span></p>
-            <Link to="/shop" className="ml-auto text-sm font-bold text-pink-text hover:underline">{t('shelf.more')}</Link>
+            <p className="font-medium">{t(guest ? 'shelf.guestTitle' : 'shelf.title')}</p>
+            <p className="order-last w-full text-[15px] text-faint sm:order-none sm:w-auto">{t('shelf.tapHint')}</p>
+            <Link to="/shop" className="btn-text ml-auto"><span>{t('shelf.more')}</span></Link>
           </>
         )}
       </div>
 
       {library === null ? <BlockLoader small /> : library.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 p-6 text-center">
-          <p className="font-bold">{t('shelf.emptyTitle')}</p>
-          <p className="text-sm text-muted">{t('shelf.emptyBody')}</p>
-          <Link to="/shop" className="btn-pink">{t('shelf.goShop')}</Link>
+        <div className="py-6">
+          <p className="text-ink">{t('shelf.emptyTitle')}</p>
+          <p className="mt-1 max-w-[34em] text-[15px] text-muted">{t('shelf.emptyBody')}</p>
+          <Link to="/shop" className="btn-line mt-5">{t('shelf.goShop')}</Link>
         </div>
       ) : (
         <>
-          <div className="flex gap-1.5 overflow-x-auto px-5 pt-3">
-            <button type="button" className={`chip px-3 py-1 text-xs ${groupId === null ? 'chip-on' : ''}`} onClick={() => setGroupId(null)}>{t('shelf.all')}</button>
-            {groups.map((g) => (
-              <TriggerChip key={g.id} small color={g.color} on={groupId === g.id} onClick={() => setGroupId(g.id)}>
-                {categoryName(g.code, g.name)}
-              </TriggerChip>
-            ))}
-          </div>
-          <p className="px-5 pt-2 text-[11px] text-faint">{t('shelf.tapHint')}</p>
-          <div className="grid grid-cols-2 gap-x-3 gap-y-4 overflow-y-auto p-5">
+          {groups.length > 1 && (
+            <div className="chip-row mt-1">
+              <button type="button" className={`chip ${groupId === null ? 'chip-on' : ''}`} aria-pressed={groupId === null} onClick={() => setGroupId(null)}>{t('shelf.all')}</button>
+              {groups.map((g) => (
+                <TriggerChip key={g.id} color={g.color} on={groupId === g.id} onClick={() => setGroupId(g.id)}>{categoryName(g.code, g.name)}</TriggerChip>
+              ))}
+            </div>
+          )}
+          <div className={`tray no-bar ${blocks.length > 6 ? 'tray-two' : ''}`} style={{ '--u': `${TRAY_U}px` }}>
             {blocks.map((b) => <Tile key={b.id} block={b} />)}
           </div>
         </>
       )}
 
       {dragFromBoard && (
-        <div className={`pointer-events-none absolute inset-2 flex items-center justify-center rounded-xl border-2 border-dashed border-danger text-base font-extrabold text-danger ${
-          dropHere ? 'bg-[rgba(70,16,28,0.95)]' : 'bg-[rgba(24,12,18,0.9)]'}`}>
-          {t('shelf.dropToRemove')}
+        <div className={`pointer-events-none absolute -inset-x-5 bottom-0 top-px z-10 flex items-center justify-center gap-3 bg-night/90 text-[17px] transition-colors sm:-inset-x-2 ${dropHere ? 'text-ink' : 'text-muted'}`}>
+          {dropHere && <span className="lit-dot" aria-hidden="true" />}{t('shelf.dropToRemove')}
         </div>
       )}
-    </aside>
+    </section>
   );
 }
 
 function Tile({ block }) {
   const { t } = useTranslation();
-  const width = Math.min(brickWidth(block.duration), 130);
+  const n = studsOf(block.duration);
   const add = () => {
     const e = useEditorStore.getState();
     const b = editorBlockOf(block);
-    if (e.mixTarget !== null && e.mix.enabled) e.addMix(b, e.mixTarget);
+    if (e.mixTarget !== null) e.addMix(b, e.mixTarget);
     else {
       e.addMain(b);
-      setTimeout(() => { if (geo.scroller) geo.scroller.scrollTo({ left: geo.scroller.scrollWidth, behavior: 'smooth' }); }, 50);
+      // 방금 끼운 블록이 보이게 판을 넘김 (판이 그만큼 길어진 다음에)
+      setTimeout(() => {
+        const s = geo.scroller;
+        const placed = mainLayout(useEditorStore.getState().main.items);
+        const end = placed.length ? geo.edge + (placed[placed.length - 1].x + placed[placed.length - 1].n) * geo.u : 0;
+        if (s && (end > s.scrollLeft + s.clientWidth - 24 || end < s.scrollLeft)) s.scrollTo({ left: end - s.clientWidth * 0.8, behavior: 'smooth' });
+      }, 50);
     }
   };
   const handlers = dragHandlers({
     source: () => ({ kind: 'new', block: editorBlockOf(block) }),
-    getSize: () => ({ width: brickWidth(block.duration), height: 56 }),
+    getSize: () => ({ width: n * geo.u, height: FACE * geo.u }),
     onClick: add,
   });
   return (
-    <div className="min-w-0">
-      <div {...handlers} className="cursor-grab select-none pr-2 transition-transform hover:-translate-y-0.5" role="button" tabIndex={0}
-        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); add(); } }}
-        aria-label={t('shelf.insert', { title: block.title })} data-testid={`tile-${block.id}`}>
-        <Brick color={colorOf(block.category)} width={Math.max(width, 60)} height={TILE_H} icon={iconOf(block.category)} minutes={block.duration / 60}
-          design={block.design} />
-      </div>
-      <p className="mt-1.5 truncate text-xs font-semibold" title={block.title}>{block.title}</p>
-      <p className="text-[11px] text-faint">{formatDuration(block.duration)}</p>
+    <div {...handlers} className="tray-item lightable" style={{ '--n': n }} role="button" tabIndex={0}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); add(); } }}
+      aria-label={t('shelf.insert', { title: block.title })} data-testid={`tile-${block.id}`}>
+      <GlassBlock category={block.category} cover={block.design?.coverUrl} n={n} />
+      <span className="mt-3 line-clamp-2 text-[14px] leading-snug text-muted">{block.title}</span>
+      <span className="text-[13px] text-faint">{formatLength(block.duration)}</span>
     </div>
   );
 }
 
-/** 끄는 동안 손가락(마우스)을 따라다니는 블록. 위치는 drag.js가 DOM에 직접 넣음 */
+/** 끄는 동안 손가락(마우스)을 따라다니는 블록: 들고 있는 동안 불이 켜지고, 얹을 자리면 그 시각이 보임. 위치는 drag.js가 DOM에 직접 넣음 */
 export function DragGhost() {
+  const { t } = useTranslation();
   const drag = useDragStore((s) => s.drag);
   if (!drag) return null;
   const b = drag.source.block;
   return (
-    <div ref={(el) => { geo.ghost = el; }} className="drag-ghost left-0 top-0" style={{ transform: 'translate(-999px,-999px)' }} data-testid="drag-ghost">
-      <Brick color={colorOf(b.category)} width={drag.width} height={drag.height} icon={iconOf(b.category)} minutes={b.duration / 60}
-        label={drag.width >= 76 ? formatDuration(b.duration) : null} design={b.design} />
+    <div ref={(el) => { geo.ghost = el; }} className="drag-ghost left-0 top-0" style={{ '--u': `${geo.u}px`, transform: 'translate(-999px,-999px)' }} data-testid="drag-ghost">
+      <GlassBlock category={b.category} cover={b.design?.coverUrl} n={studsOf(b.duration)} on={0.95}>
+        {drag.preview?.row === 'mix' && <span className="board-time">{t('board.fromTime', { time: formatDuration(drag.preview.start) })}</span>}
+      </GlassBlock>
     </div>
   );
 }

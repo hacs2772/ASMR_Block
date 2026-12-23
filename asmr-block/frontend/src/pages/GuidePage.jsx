@@ -1,75 +1,71 @@
 import React, { useEffect } from 'react';
-import { IoHeadset, IoPlayCircle } from 'react-icons/io5';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import Brick from '../components/brand/Brick';
+import Bench, { benchEdge, benchUnit } from '../components/brand/Bench';
 import { useGuide } from '../components/guide/GuideModal';
-import AssembleButton from '../components/home/AssembleButton';
-import { TRIGGER_COLOR } from '../lib/blocks';
+import useWidth from '../hooks/useWidth';
 
 /** 단어장: 키 → 사전 guide.words.{key} (word·body). 한국어 화면에서는 영어 이름도 작게 */
 const WORDS = [
-  { key: 'tingle', en: 'TINGLE' }, { key: 'trigger', en: 'TRIGGER' }, { key: 'layered', en: 'LAYERED' },
-  { key: 'noTalking', en: 'NO TALKING' }, { key: 'tapping', en: 'TAPPING' }, { key: 'mouth', en: 'MOUTH SOUNDS' },
+  { key: 'tingle', en: 'Tingle' }, { key: 'trigger', en: 'Trigger' }, { key: 'layered', en: 'Layered' },
+  { key: 'noTalking', en: 'No talking' }, { key: 'tapping', en: 'Tapping' }, { key: 'mouth', en: 'Mouth sounds' },
 ];
 const STEPS = ['s1', 's2', 's3', 's4'];
+/** 설명 아래 나무판: 탭핑·바스락·촛불(귓속말) 위에 빗소리를 겹친 조합 */
+const EXAMPLE = {
+  main: [{ code: 'tap.tapping', duration: 240 }, { code: 'crinkle.leaf', duration: 180 }, { code: 'whisper.whisper', duration: 240 }, { code: 'scratch.brush', duration: 180 }, { code: 'tap.keyboard', duration: 240 }],
+  mix: [{ code: 'rain.rain', duration: 360, startSeconds: 180 }, { code: 'nature.fire', duration: 240, startSeconds: 660 }],
+};
 
 /** 팅글 가이드: 처음 온 사람을 위한 설명 · 쓰는 법 · 단어장 (앱의 ? 도움말과 같은 내용) */
 function GuidePage() {
   const { t, i18n } = useTranslation();
   const { hash } = useLocation();
+  const [ref, width] = useWidth();
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' });
   }, [hash]);
+  const u = benchUnit(width);
 
   return (
-    <div className="page max-w-3xl pt-12">
-      <h1 className="text-4xl font-black leading-tight tracking-tight">{t('guide.title')}</h1>
-      <div className="mt-6 flex pr-2">
-        <Brick color={TRIGGER_COLOR.tap} width={110} height={52} bars="tap" minutes={3} />
-        <Brick color={TRIGGER_COLOR.crinkle} width={110} height={52} bars="crinkle" minutes={3} />
-        <Brick color={TRIGGER_COLOR.whisper} width={110} height={52} bars="whisper" minutes={3} />
+    <div className="pt-10 sm:pt-16">
+      <div className="page">
+        <h1 className="h-page">{t('guide.title')}</h1>
+        <p className="mt-4 max-w-[40em] text-muted">{t('guide.lead')}</p>
+        <Link to="/tingle-test" className="btn-text mt-4" data-testid="guide-tingle-test"><span>{t('tingleTest.entry')}</span></Link>
       </div>
-      <p className="mt-6 text-lg leading-relaxed text-muted">
-        {t('guide.lead')}
-      </p>
-      <Link to="/tingle-test" className="btn-line mt-5" data-testid="guide-tingle-test">
-        <IoHeadset className="text-pink-text" /> {t('tingleTest.entry')}
-        <span className="text-xs font-normal text-faint">{t('tingleTest.entryHint')}</span>
-      </Link>
+      <div ref={ref} className="mt-2">
+        {width > 0 && <Bench combo={EXAMPLE} u={u} glow className="bench-wide bench-cut bench-lit" style={{ '--s': benchEdge(width) / u, '--h': 7.4 }} />}
+      </div>
 
-      <div className="mt-14 flex flex-wrap items-center gap-3">
-        <h2 className="mr-auto text-2xl font-extrabold">{t('guide.howTitle')}</h2>
-        <button type="button" className="btn-line btn-sm" onClick={() => useGuide.getState().show('full')} data-testid="guide-replay">
-          <IoPlayCircle size={18} className="text-pink-text" /> {t('guide.replay')}
-        </button>
-      </div>
-      <ol className="mt-5 space-y-4">
-        {STEPS.map((s, i) => (
-          <li key={s} className="card flex gap-4 p-5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-pink font-extrabold text-white">{i + 1}</span>
-            <div>
-              <p className="font-bold">{t(`guide.steps.${s}.title`)}</p>
-              <p className="mt-1 text-sm leading-relaxed text-muted">{t(`guide.steps.${s}.body`)}</p>
+      <div className="page mt-14">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-x-10 gap-y-1">
+          <h2 className="h-section">{t('guide.howTitle')}</h2>
+          <button type="button" className="btn-text" onClick={() => useGuide.getState().show('full')} data-testid="guide-replay"><span>{t('guide.replay')}</span></button>
+        </div>
+        <dl className="rows">
+          {STEPS.map((s) => (
+            <div key={s} className="grid gap-x-16 gap-y-1 py-5 lg:grid-cols-[300px_minmax(0,1fr)]">
+              <dt className="text-[18px]">{t(`guide.steps.${s}.title`)}</dt>
+              <dd className="max-w-[42em] text-muted">{t(`guide.steps.${s}.body`)}</dd>
             </div>
-          </li>
-        ))}
-      </ol>
+          ))}
+        </dl>
 
-      <h2 id="glossary" className="mt-14 scroll-mt-24 text-2xl font-extrabold">{t('guide.glossary')}</h2>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
-        {WORDS.map((w) => (
-          <div key={w.key} className="card p-5">
-            <p className="font-extrabold">
-              {t(`guide.words.${w.key}.word`)}
-              {i18n.language !== 'en' && <span className="ml-1 text-[11px] font-bold tracking-wider text-faint">{w.en}</span>}
-            </p>
-            <p className="mt-1.5 text-sm text-muted">{t(`guide.words.${w.key}.body`)}</p>
-          </div>
-        ))}
+        <h2 id="glossary" className="h-section mb-6 mt-20 scroll-mt-24">{t('guide.glossary')}</h2>
+        <dl className="grid gap-x-16 sm:grid-cols-2">
+          {WORDS.map((w) => (
+            <div key={w.key} className="border-t border-line py-5">
+              <dt className="font-display text-[23px] leading-snug tracking-[-0.03em]">
+                {t(`guide.words.${w.key}.word`)}
+                {i18n.language !== 'en' && <span className="ml-2.5 font-sans text-[14px] tracking-normal text-faint">{w.en}</span>}
+              </dt>
+              <dd className="mt-1.5 text-muted">{t(`guide.words.${w.key}.body`)}</dd>
+            </div>
+          ))}
+        </dl>
+        <Link to="/create" className="btn-main mt-10" data-testid="make-combo">{t('guide.build')}</Link>
       </div>
-
-      <div className="mt-14 flex justify-center"><AssembleButton label={t('guide.build')} /></div>
     </div>
   );
 }

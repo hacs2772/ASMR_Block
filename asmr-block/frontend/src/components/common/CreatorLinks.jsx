@@ -12,18 +12,18 @@ export function CreatorLinkIcon({ url, size = 18, className = '' }) {
   return <Icon size={size} className={className} aria-hidden="true" />;
 }
 
-/** 크리에이터 페이지: 링크 칩 (새 창, 검색 엔진이 따라가지 않게 nofollow ugc) */
+/** 크리에이터 페이지: 링크 (새 창, 검색 엔진이 따라가지 않게 nofollow ugc) */
 function CreatorLinks({ links, nickname }) {
   const { t } = useTranslation();
   const items = (links || []).map((url) => ({ url, info: linkInfo(url) })).filter((x) => x.info);
   if (!items.length) return null;
   return (
-    <ul className="mt-3 flex flex-wrap gap-2" aria-label={t('cprofile.linksA11y', { nickname })} data-testid="creator-links">
+    <ul className="mt-2 flex flex-wrap gap-x-7" aria-label={t('cprofile.linksA11y', { nickname })} data-testid="creator-links">
       {items.map(({ url, info }) => (
         <li key={url}>
           <a href={url} target="_blank" rel="noopener noreferrer nofollow ugc" data-testid="creator-link"
-            className="flex max-w-[14rem] items-center gap-1.5 rounded-full border border-line px-3 py-1 text-sm text-muted hover:border-pink hover:text-ink">
-            <CreatorLinkIcon url={url} size={15} />
+            className="flex min-h-[44px] max-w-[15rem] items-center gap-2 text-[15px] text-muted transition-colors hover:text-ink">
+            <CreatorLinkIcon url={url} size={17} />
             <span className="truncate">{info.label}</span>
           </a>
         </li>

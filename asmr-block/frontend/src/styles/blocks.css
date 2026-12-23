@@ -1,0 +1,61 @@
+/* 유리 블록 그림 이름표. design/README.md의 스크립트가 만들어 줌 (손으로 고치지 않음) */
+.gl-tap { --l: url(./img/b/tap_off_l.webp); --m: url(./img/b/tap_off_m.webp); --r: url(./img/b/tap_off_r.webp); --ll: url(./img/b/tap_on_l.webp); --lm: url(./img/b/tap_on_m.webp); --lr: url(./img/b/tap_on_r.webp); --o1: url(./img/b/tap_off_1.webp); --i1: url(./img/b/tap_on_1.webp); --o2: url(./img/b/tap_off_2.webp); --i2: url(./img/b/tap_on_2.webp); --o3: url(./img/b/tap_off_3.webp); --i3: url(./img/b/tap_on_3.webp); }
+.gl-scratch { --l: url(./img/b/scratch_off_l.webp); --m: url(./img/b/scratch_off_m.webp); --r: url(./img/b/scratch_off_r.webp); --ll: url(./img/b/scratch_on_l.webp); --lm: url(./img/b/scratch_on_m.webp); --lr: url(./img/b/scratch_on_r.webp); --o1: url(./img/b/scratch_off_1.webp); --i1: url(./img/b/scratch_on_1.webp); --o2: url(./img/b/scratch_off_2.webp); --i2: url(./img/b/scratch_on_2.webp); --o3: url(./img/b/scratch_off_3.webp); --i3: url(./img/b/scratch_on_3.webp); }
+.gl-crinkle { --l: url(./img/b/crinkle_off_l.webp); --m: url(./img/b/crinkle_off_m.webp); --r: url(./img/b/crinkle_off_r.webp); --ll: url(./img/b/crinkle_on_l.webp); --lm: url(./img/b/crinkle_on_m.webp); --lr: url(./img/b/crinkle_on_r.webp); --o1: url(./img/b/crinkle_off_1.webp); --i1: url(./img/b/crinkle_on_1.webp); --o2: url(./img/b/crinkle_off_2.webp); --i2: url(./img/b/crinkle_on_2.webp); --o3: url(./img/b/crinkle_off_3.webp); --i3: url(./img/b/crinkle_on_3.webp); }
+.gl-whisper { --l: url(./img/b/whisper_off_l.webp); --m: url(./img/b/whisper_off_m.webp); --r: url(./img/b/whisper_off_r.webp); --ll: url(./img/b/whisper_on_l.webp); --lm: url(./img/b/whisper_on_m.webp); --lr: url(./img/b/whisper_on_r.webp); --o1: url(./img/b/whisper_off_1.webp); --i1: url(./img/b/whisper_on_1.webp); --o2: url(./img/b/whisper_off_2.webp); --i2: url(./img/b/whisper_on_2.webp); --o3: url(./img/b/whisper_off_3.webp); --i3: url(./img/b/whisper_on_3.webp); }
+.gl-slime { --l: url(./img/b/slime_off_l.webp); --m: url(./img/b/slime_off_m.webp); --r: url(./img/b/slime_off_r.webp); --ll: url(./img/b/slime_on_l.webp); --lm: url(./img/b/slime_on_m.webp); --lr: url(./img/b/slime_on_r.webp); --o1: url(./img/b/slime_off_1.webp); --i1: url(./img/b/slime_on_1.webp); --o2: url(./img/b/slime_off_2.webp); --i2: url(./img/b/slime_on_2.webp); --o3: url(./img/b/slime_off_3.webp); --i3: url(./img/b/slime_on_3.webp); }
+.gl-cut { --l: url(./img/b/cut_off_l.webp); --m: url(./img/b/cut_off_m.webp); --r: url(./img/b/cut_off_r.webp); --ll: url(./img/b/cut_on_l.webp); --lm: url(./img/b/cut_on_m.webp); --lr: url(./img/b/cut_on_r.webp); --o1: url(./img/b/cut_off_1.webp); --i1: url(./img/b/cut_on_1.webp); --o2: url(./img/b/cut_off_2.webp); --i2: url(./img/b/cut_on_2.webp); --o3: url(./img/b/cut_off_3.webp); --i3: url(./img/b/cut_on_3.webp); }
+.gl-rain { --l: url(./img/b/rain_off_l.webp); --m: url(./img/b/rain_off_m.webp); --r: url(./img/b/rain_off_r.webp); --ll: url(./img/b/rain_on_l.webp); --lm: url(./img/b/rain_on_m.webp); --lr: url(./img/b/rain_on_r.webp); --o1: url(./img/b/rain_off_1.webp); --i1: url(./img/b/rain_on_1.webp); --o2: url(./img/b/rain_off_2.webp); --i2: url(./img/b/rain_on_2.webp); --o3: url(./img/b/rain_off_3.webp); --i3: url(./img/b/rain_on_3.webp); }
+.gl-nature { --l: url(./img/b/nature_off_l.webp); --m: url(./img/b/nature_off_m.webp); --r: url(./img/b/nature_off_r.webp); --ll: url(./img/b/nature_on_l.webp); --lm: url(./img/b/nature_on_m.webp); --lr: url(./img/b/nature_on_r.webp); --o1: url(./img/b/nature_off_1.webp); --i1: url(./img/b/nature_on_1.webp); --o2: url(./img/b/nature_off_2.webp); --i2: url(./img/b/nature_on_2.webp); --o3: url(./img/b/nature_off_3.webp); --i3: url(./img/b/nature_on_3.webp); }
+.gl-place { --l: url(./img/b/place_off_l.webp); --m: url(./img/b/place_off_m.webp); --r: url(./img/b/place_off_r.webp); --ll: url(./img/b/place_on_l.webp); --lm: url(./img/b/place_on_m.webp); --lr: url(./img/b/place_on_r.webp); --o1: url(./img/b/place_off_1.webp); --i1: url(./img/b/place_on_1.webp); --o2: url(./img/b/place_off_2.webp); --i2: url(./img/b/place_on_2.webp); --o3: url(./img/b/place_off_3.webp); --i3: url(./img/b/place_on_3.webp); }
+.gl-noise { --l: url(./img/b/noise_off_l.webp); --m: url(./img/b/noise_off_m.webp); --r: url(./img/b/noise_off_r.webp); --ll: url(./img/b/noise_on_l.webp); --lm: url(./img/b/noise_on_m.webp); --lr: url(./img/b/noise_on_r.webp); --o1: url(./img/b/noise_off_1.webp); --i1: url(./img/b/noise_on_1.webp); --o2: url(./img/b/noise_off_2.webp); --i2: url(./img/b/noise_on_2.webp); --o3: url(./img/b/noise_off_3.webp); --i3: url(./img/b/noise_on_3.webp); }
+.gw-b { --ml: url(./img/g/b_l.webp); --mm: url(./img/g/b_m.webp); --mr: url(./img/g/b_r.webp); --m1: url(./img/g/b_1.webp); --m2: url(./img/g/b_2.webp); --m3: url(./img/g/b_3.webp); }
+.gw-e { --ml: url(./img/g/e_l.webp); --mm: url(./img/g/e_m.webp); --mr: url(./img/g/e_r.webp); --m1: url(./img/g/e_1.webp); --m2: url(./img/g/e_2.webp); --m3: url(./img/g/e_3.webp); }
+.gw-u { --ml: url(./img/g/u_l.webp); --mm: url(./img/g/u_m.webp); --mr: url(./img/g/u_r.webp); --m1: url(./img/g/u_1.webp); --m2: url(./img/g/u_2.webp); --m3: url(./img/g/u_3.webp); }
+.gw-s { --ml: url(./img/g/s_l.webp); --mm: url(./img/g/s_m.webp); --mr: url(./img/g/s_r.webp); --m1: url(./img/g/s_1.webp); --m2: url(./img/g/s_2.webp); --m3: url(./img/g/s_3.webp); }
+/* 기본 사진 (블록에 올린 사진이 없을 때, lib/glass.js PHOTO_BY_CODE) */
+.ph-bed { background-image: url(./img/p/bed.webp); }
+.ph-bird { background-image: url(./img/p/bird.webp); }
+.ph-books { background-image: url(./img/p/books.webp); }
+.ph-brush { background-image: url(./img/p/brush.webp); }
+.ph-candle { background-image: url(./img/p/candle.webp); }
+.ph-candles { background-image: url(./img/p/candles.webp); }
+.ph-cherries { background-image: url(./img/p/cherries.webp); }
+.ph-clock { background-image: url(./img/p/clock.webp); }
+.ph-clouds { background-image: url(./img/p/clouds.webp); }
+.ph-coffee { background-image: url(./img/p/coffee.webp); }
+.ph-comb { background-image: url(./img/p/comb.webp); }
+.ph-crossing { background-image: url(./img/p/crossing.webp); }
+.ph-drive { background-image: url(./img/p/drive.webp); }
+.ph-fire { background-image: url(./img/p/fire.webp); }
+.ph-foil { background-image: url(./img/p/foil.webp); }
+.ph-forest { background-image: url(./img/p/forest.webp); }
+.ph-fries { background-image: url(./img/p/fries.webp); }
+.ph-frost { background-image: url(./img/p/frost.webp); }
+.ph-glass { background-image: url(./img/p/glass.webp); }
+.ph-headphones { background-image: url(./img/p/headphones.webp); }
+.ph-honey { background-image: url(./img/p/honey.webp); }
+.ph-keyboard { background-image: url(./img/p/keyboard.webp); }
+.ph-laundry { background-image: url(./img/p/laundry.webp); }
+.ph-leaves { background-image: url(./img/p/leaves.webp); }
+.ph-market { background-image: url(./img/p/market.webp); }
+.ph-mic { background-image: url(./img/p/mic.webp); }
+.ph-nails { background-image: url(./img/p/nails.webp); }
+.ph-pages { background-image: url(./img/p/pages.webp); }
+.ph-plane { background-image: url(./img/p/plane.webp); }
+.ph-pot { background-image: url(./img/p/pot.webp); }
+.ph-radio { background-image: url(./img/p/radio.webp); }
+.ph-rain { background-image: url(./img/p/rain.webp); }
+.ph-rope { background-image: url(./img/p/rope.webp); }
+.ph-sand { background-image: url(./img/p/sand.webp); }
+.ph-scissors { background-image: url(./img/p/scissors.webp); }
+.ph-snow { background-image: url(./img/p/snow.webp); }
+.ph-stars { background-image: url(./img/p/stars.webp); }
+.ph-stream { background-image: url(./img/p/stream.webp); }
+.ph-tent { background-image: url(./img/p/tent.webp); }
+.ph-thunder { background-image: url(./img/p/thunder.webp); }
+.ph-towel { background-image: url(./img/p/towel.webp); }
+.ph-tweed { background-image: url(./img/p/tweed.webp); }
+.ph-wave { background-image: url(./img/p/wave.webp); }
+.ph-wax { background-image: url(./img/p/wax.webp); }
+.ph-wood { background-image: url(./img/p/wood.webp); }

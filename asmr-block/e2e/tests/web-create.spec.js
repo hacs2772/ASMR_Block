@@ -22,3 +22,17 @@ test('조합 만들기: 담은 블록을 눌러 쌓고 저장 → 완성본이 �
   await expect(page.getByTestId('listen-title')).toHaveText('자동 검사 조합');
   await expect(page.getByTestId('listen-play')).toBeVisible({ timeout: 80_000 });
 });
+
+test('로그인 전에도 쌓아 보기: 저장을 누르면 베타로 바로 시작 → 쌓은 그대로 저장되어 듣기 화면', async ({ page }) => {
+  await page.goto('/create');
+  const tiles = page.locator('[data-testid^="tile-"]');
+  await tiles.first().click();
+  await tiles.nth(1).click();
+  await expect(page.getByTestId('board').locator('[data-testid^="brick-"]')).toHaveCount(2);
+  await page.getByTestId('title-input').fill('로그인 전에 쌓은 조합');
+  await page.getByTestId('save').click();
+  await page.getByTestId('save-login').getByTestId('beta-login').click();
+  await page.waitForURL(/\/listen\/\d+/);
+  await expect(page.getByTestId('listen-title')).toHaveText('로그인 전에 쌓은 조합');
+  await expect(page.getByTestId('listen-play')).toBeVisible({ timeout: 60_000 });
+});

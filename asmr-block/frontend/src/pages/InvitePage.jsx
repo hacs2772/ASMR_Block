@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { IoGift } from 'react-icons/io5';
 import { useTranslation } from 'react-i18next';
 import { errorMessage, inviteApi } from '../api/api';
 import BlockLoader from '../components/brand/BlockLoader';
-import BetaLoginButton from '../components/common/BetaLoginButton';
+import BetaLoginButton, { useBetaOpen } from '../components/common/BetaLoginButton';
+import NightSplit from '../components/common/NightSplit';
 import { savePendingInvite } from '../lib/invite';
 import useAuthStore from '../store/authStore';
 
@@ -16,6 +16,7 @@ function InvitePage() {
   const { t } = useTranslation();
   const { code } = useParams();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const beta = useBetaOpen();
   const [info, setInfo] = useState(null);
   const [error, setError] = useState(null);
 
@@ -26,11 +27,9 @@ function InvitePage() {
 
   if (error) {
     return (
-      <div className="page pt-16">
-        <div className="card mx-auto max-w-md p-8 text-center" data-testid="invite-page">
-          <p className="text-muted">{error}</p>
-          <Link to="/" className="btn-line mt-5">{t('invite.page.home')}</Link>
-        </div>
+      <div className="page pt-20 sm:pt-28" data-testid="invite-page">
+        <h1 className="h-page">{error}</h1>
+        <Link to="/" className="btn-text mt-5"><span>{t('invite.page.home')}</span></Link>
       </div>
     );
   }
@@ -38,19 +37,16 @@ function InvitePage() {
   if (isAuthenticated) return <Navigate to="/" replace />;
 
   return (
-    <div className="page pt-12">
-      <div className="card mx-auto max-w-md p-7 text-center" data-testid="invite-page">
-        <IoGift size={34} className="mx-auto text-pink-text" />
-        <h1 className="mt-3 text-2xl font-black">{info.nickname ? t('invite.page.title', { nickname: info.nickname }) : t('invite.page.titleNoName')}</h1>
-        <p className="mt-3 text-sm leading-relaxed text-muted">{t('invite.page.lead', { bonus: info.bonus })}</p>
-        <BetaLoginButton to="/" className="mt-6" />
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <Link to="/signup" className="btn-pink" data-testid="invite-signup">{t('invite.page.signup')}</Link>
-          <Link to="/login" className="btn-line">{t('invite.page.login')}</Link>
-        </div>
-        <p className="mt-4 text-xs text-faint">{t('invite.page.saved')}</p>
+    <NightSplit testId="invite-page">
+      <h1 className="h-page">{info.nickname ? t('invite.page.title', { nickname: info.nickname }) : t('invite.page.titleNoName')}</h1>
+      <p className="mt-4 text-muted">{t('invite.page.lead', { bonus: info.bonus })}</p>
+      <BetaLoginButton to="/" className="mt-9" />
+      <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-2">
+        <Link to="/signup" className={beta ? 'btn-line' : 'btn-main'} data-testid="invite-signup">{t('invite.page.signup')}</Link>
+        <Link to="/login" className="btn-text"><span>{t('invite.page.login')}</span></Link>
       </div>
-    </div>
+      <p className="mt-5 text-[14px] text-faint">{t('invite.page.saved')}</p>
+    </NightSplit>
   );
 }
 

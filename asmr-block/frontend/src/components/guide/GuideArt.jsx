@@ -1,135 +1,113 @@
 import React from 'react';
-import {
-  IoAddCircle, IoArrowForward, IoChatbubbleEllipses, IoColorFill, IoDocumentText, IoFileTrayFull, IoHandLeft, IoMoon, IoPause, IoRainy,
-} from 'react-icons/io5';
 import { useTranslation } from 'react-i18next';
-import Brick from '../brand/Brick';
-import { TRIGGER_COLOR } from '../../lib/blocks';
+import lampPhoto from '../../assets/hero/lamp.webp';
+import nightPhoto from '../../assets/hero/night.webp';
+import GlassBlock from '../brand/GlassBlock';
 
 /**
- * 사용법 카드 위의 움직이는 그림 (264×150, 앱 GuideArt.tsx와 같은 장면). 움직임은 global.css의 .g-* 키프레임.
- * "동작 줄이기"를 켠 사람에게는 끝난 모습으로 멈춰 있음
+ * 사용법 카드 위의 움직이는 그림: 진짜 화면과 같은 선반·나무판 위에서 손가락이 하는 일을 보여 줌 (4초마다 되풀이, 앱 GuideArt.tsx와 같은 장면).
+ * 움직임은 global.css의 .g-*. "동작 줄이기"를 켠 사람에게는 끝난 모습으로 멈춰 있음
  */
-const H = 30;
-const at = (x, y, extra) => ({ position: 'absolute', left: x, top: y, ...extra });
+const U = 32;
+const unit = { '--u': `${U}px` };
+const cat = (code) => ({ code, groupCode: code.split('.')[0] });
+const Finger = ({ className, style }) => <span className={`g-finger g-anim ${className}`} style={style} />;
 
-function Piece({ color, icon, width, x, y, selected }) {
-  return <div style={at(x, y)}><Brick color={color} icon={icon} width={width} height={H} selected={selected} /></div>;
-}
-
-/** 블록함 → 바닥판으로 꾹 눌러 끌어 놓기 */
-function DragArt() {
-  const { t } = useTranslation();
-  const from = { x: 102, y: 108 };
-  const to = { x: 152, y: 18 };
-  return (
-    <div className="g-art" data-testid="guide-art-drag">
-      <div className="absolute inset-x-0 rounded-lg border border-line bg-plate" style={{ top: 6, height: 58 }}>
-        <span className="absolute right-2 top-1 text-[9px] font-bold text-faint">{t('guideArt.plate')}</span>
-      </div>
-      <Piece color={TRIGGER_COLOR.tap} icon={IoHandLeft} width={64} x={14} y={18} />
-      <Piece color={TRIGGER_COLOR.rain} icon={IoRainy} width={72} x={80} y={18} />
-      <div className="g-slot g-anim absolute rounded-md border-2 border-dashed border-pink-text" style={at(to.x, to.y, { width: 62, height: H })} />
-      <div className="absolute inset-x-0 rounded-lg bg-card-active" style={{ top: 92, height: 54 }}>
-        <span className="absolute right-2 top-1 text-[9px] font-bold text-faint">{t('guideArt.myBlocks')}</span>
-      </div>
-      <Piece color={TRIGGER_COLOR.whisper} icon={IoChatbubbleEllipses} width={58} x={22} y={from.y} />
-      <div className="absolute rounded-md border border-dashed border-line-strong" style={at(from.x, from.y, { width: 62, height: H })} />
-      <Piece color={TRIGGER_COLOR.slime} icon={IoColorFill} width={58} x={186} y={from.y} />
-      <div className="g-drag g-anim" style={at(from.x, from.y, { '--dx': `${to.x - from.x}px`, '--dy': `${to.y - from.y}px` })}>
-        <Brick color={TRIGGER_COLOR.crinkle} icon={IoDocumentText} width={62} height={H} />
-        <span className="g-finger g-anim absolute z-10 h-[26px] w-[26px] rounded-full border-2 border-white bg-white/55" style={{ left: 18, top: 8 }} />
-      </div>
-    </div>
-  );
-}
-
-/** 상점 카드의 "블록 담기" → 내 블록함으로 쏙 */
+/** 상점 선반에서 "담기"를 누르면 불이 켜지고 블록함으로 */
 function CollectArt() {
   const { t } = useTranslation();
+  const item = (code, n, first) => (
+    <div className={`shelf-item ${first ? 'g-lit' : ''}`} style={{ '--n': n, '--on': 0.3, width: 144 }}>
+      <span className="shelf-block"><GlassBlock category={cat(code)} n={n} glow="s" /></span>
+      <div className="shelf-label text-[15px] leading-snug">
+        {t(`cat.${code.replace('.', '__')}`)}
+        <span className="relative mt-1 block h-7 text-[14px] text-lamp-text">
+          <span className={`absolute left-0 top-0 whitespace-nowrap border-b border-lamp-text/40 ${first ? 'g-swap-out g-anim' : ''}`}>{t('guideArt.add')}</span>
+          {first && <span className="g-swap-in g-anim absolute left-0 top-0 whitespace-nowrap text-muted">{t('guideArt.inBox')}</span>}
+        </span>
+      </div>
+    </div>
+  );
   return (
     <div className="g-art" data-testid="guide-art-collect">
-      <div className="absolute rounded-lg border border-line bg-plate" style={at(6, 10, { width: 128, height: 130 })} />
-      <Piece color={TRIGGER_COLOR.tap} icon={IoHandLeft} width={92} x={24} y={34} />
-      <span className="g-press g-anim absolute flex items-center gap-1 rounded-full bg-pink px-2.5 py-1 text-[11px] font-extrabold text-white" style={at(26, 94)}>
-        <IoAddCircle size={13} /> {t('guideArt.add')}
-      </span>
-      <IoArrowForward className="absolute text-faint" size={18} style={at(148, 62)} />
-      <div className="g-bump g-anim absolute flex flex-col items-center gap-1" style={at(184, 46)}>
-        <IoFileTrayFull className="text-pink-text" size={34} />
-        <span className="text-[10px] font-bold text-muted">{t('guideArt.myBlocks')}</span>
+      <div className="shelf" style={{ ...unit, marginTop: -46 }}>
+        <div className="shelf-line gap-6 pl-10">
+          {item('tap.tapping', 3, true)}{item('rain.rain', 4)}{item('crinkle.leaf', 3)}
+        </div>
       </div>
-      <div className="g-fly g-anim" style={at(40, 34)}>
-        <Brick color={TRIGGER_COLOR.tap} icon={IoHandLeft} width={60} height={H} />
+      <Finger className="g-tap" style={{ left: 58, top: 196 }} />
+    </div>
+  );
+}
+
+/** 블록함의 블록을 꾹 눌러 나무판으로: 돌기에 딸깍 */
+function DragArt() {
+  const { t } = useTranslation();
+  return (
+    <div className="g-art" data-testid="guide-art-drag" style={unit}>
+      <div className="bench bench-cut" style={{ '--s': 1.25, '--h': 4.7, '--on': 0.3 }}>
+        <GlassBlock category={cat('rain.rain')} n={3} x={0} glow="b" />
+        <GlassBlock category={cat('crinkle.leaf')} n={2} x={3} glow="b" />
+      </div>
+      <span className="absolute bottom-3 left-10 text-[13px] text-faint">{t('guideArt.myBlocks')}</span>
+      {/* 끌리는 블록: 놓일 자리(셋째)에 그려 두고, 블록함 자리에서 옮겨 옴 */}
+      <div className="g-drag g-anim g-lit absolute" style={{ left: 6.25 * U, top: 1.119 * U, '--dx': `${-2.9 * U}px`, '--dy': `${3.35 * U}px` }}>
+        <GlassBlock category={cat('tap.tapping')} n={3} />
+        <Finger className="g-hold" style={{ left: 48, top: 34 }} />
       </div>
     </div>
   );
 }
 
-const TIMES = ['loop', 'm30', 'h1', 'h3', 'h8'];
+const TIMES = ['m30', 'h1', 'h3', 'h8'];
 /** 얼마나 들을까요? 고르기 → 저장 → 완성본 만드는 중 */
 function TimeArt() {
   const { t } = useTranslation();
   return (
-    <div className="g-art" data-testid="guide-art-time">
-      <p className="absolute inset-x-0 text-center text-[11px] font-bold text-muted" style={{ top: 6 }}>{t('guideArt.howLong')}</p>
-      <div className="absolute flex" style={at(12, 28)}>
-        {TIMES.map((k) => (
-          <span key={k} className="mr-1 flex w-[44px] items-center justify-center whitespace-nowrap rounded-full border border-line py-1.5 text-[10px] font-bold text-muted">{t(`guideArt.${k}`)}</span>
-        ))}
-        <span className="g-chip g-anim absolute left-0 top-0 h-full w-[44px] rounded-full border-2 border-pink bg-pink-soft" />
+    <div className="g-art flex flex-col justify-center px-8 sm:px-10" data-testid="guide-art-time">
+      <p className="font-display text-[22px] tracking-[-0.03em]">{t('guideArt.howLong')}</p>
+      <div className="g-times mt-2.5">
+        {TIMES.map((k) => <span key={k}>{t(`guideArt.${k}`)}</span>)}
+        <i className="g-dot g-anim lit-dot" />
       </div>
-      <span className="g-press g-press-late g-anim absolute flex w-20 justify-center rounded-xl bg-pink py-1.5 text-xs font-extrabold text-white" style={at(92, 70)}>{t('guideArt.save')}</span>
-      <div className="absolute overflow-hidden rounded bg-line" style={at(32, 112, { width: 200, height: 6 })}>
-        <div className="g-fill g-anim h-full w-full bg-pink" />
+      <div className="mt-5 flex items-center gap-5">
+        <span className="g-press g-anim btn-main btn-sm pointer-events-none">{t('guideArt.save')}</span>
+        <div className="min-w-0 flex-1">
+          <div className="bar overflow-hidden"><div className="g-fill g-anim" /></div>
+          <p className="g-late g-anim mt-2 text-[13px] leading-snug text-muted">{t('guideArt.building')}</p>
+        </div>
       </div>
-      <p className="absolute inset-x-0 text-center text-[11px] font-bold text-muted" style={{ top: 126 }}>{t('guideArt.building')}</p>
     </div>
   );
 }
 
-/** 화면을 꺼도 들리고, 정한 시간에 스르르 */
+/** 불을 끄면 블록이 켜지고, 정한 시간이 되면 스르르 꺼짐 */
 function SleepArt() {
   const { t } = useTranslation();
   return (
     <div className="g-art" data-testid="guide-art-sleep">
-      <div className="absolute overflow-hidden rounded-[18px] border-2 border-line-strong bg-plate p-2.5" style={at(62, 4, { width: 140, height: 142 })}>
-        <p className="mt-1.5 text-center text-lg font-light text-ink">{t('guideArt.clock')}</p>
-        <div className="mt-3.5 flex items-center gap-1.5 rounded-[10px] bg-card-active p-2">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[11px] font-extrabold text-ink">{t('guideArt.comboName')}</p>
-            <div className="mt-1 flex h-4 items-center gap-[3px]">
-              {[340, 460, 300, 520].map((ms) => (
-                <i key={ms} className="g-beat block h-4 w-1 rounded-sm bg-pink-text" style={{ '--spd': `${ms}ms` }} />
-              ))}
-            </div>
-          </div>
-          <IoPause className="text-ink" size={16} />
-        </div>
-        <p className="mt-2.5 text-center text-[9px] font-bold text-pink-text">{t('guideArt.fades')}</p>
-        <span className="g-dim g-anim pointer-events-none absolute inset-0 bg-black" />
-      </div>
-      <IoMoon className="absolute text-pink-text" size={22} style={{ right: 34, top: 18 }} />
+      <img src={nightPhoto} alt="" className="g-photo" />
+      <img src={lampPhoto} alt="" className="g-photo g-lamp g-anim" />
+      <span className="g-dark g-anim absolute inset-0 bg-night" />
+      <p className="g-late g-anim absolute bottom-4 left-8 text-[14px] text-ink sm:left-10">{t('guideArt.fades')}</p>
     </div>
   );
 }
 
-/** 바닥판 블록 누르면 복제·빼기, 레이어드로 둘째 줄 */
+/** 쌓은 블록을 누르면 복제·빼기, 위에 얹으면 레이어드(둘째 줄) */
 function EditArt() {
   const { t } = useTranslation();
   return (
-    <div className="g-art" data-testid="guide-art-edit">
-      <div className="absolute inset-x-0 rounded-lg border border-line bg-plate" style={{ top: 34, height: 104 }} />
-      <Piece color={TRIGGER_COLOR.tap} icon={IoHandLeft} width={66} x={16} y={52} />
-      <Piece color={TRIGGER_COLOR.crinkle} icon={IoDocumentText} width={66} x={86} y={52} selected />
-      <Piece color={TRIGGER_COLOR.whisper} icon={IoChatbubbleEllipses} width={66} x={156} y={52} />
-      <span className="g-bubble g-anim absolute rounded-lg border border-line-strong bg-card-active px-2.5 py-1.5 text-[11px] font-extrabold text-ink" style={at(78, 6)}>
-        {t('guideArt.copyRemove')}
-      </span>
-      <div className="g-layer g-anim" style={at(60, 98)}>
-        <Brick color={TRIGGER_COLOR.rain} icon={IoRainy} width={120} height={24} />
+    <div className="g-art" data-testid="guide-art-edit" style={unit}>
+      <div className="bench bench-cut" style={{ '--s': 1.25, '--h': 7.3, '--on': 0.3 }}>
+        <GlassBlock category={cat('tap.tapping')} n={3} x={0} glow="b" />
+        <span className="g-pick"><GlassBlock category={cat('crinkle.leaf')} n={3} x={3} glow="b" /></span>
+        <GlassBlock category={cat('whisper.whisper')} n={4} x={6} glow="b" />
+        <GlassBlock category={cat('rain.rain')} n={3} x={5} row={1} className="g-layer g-anim" on={0.85} />
       </div>
-      <span className="g-layer-tag g-anim absolute text-[9px] font-bold text-faint" style={at(16, 104)}>{t('guideArt.layered')}</span>
+      <Finger className="g-tap" style={{ left: 5.75 * U, top: 150 }} />
+      <span className="g-bubble g-anim absolute rounded-lg bg-card-active px-3 py-2 text-[14px]" style={{ left: 4.3 * U, top: 66, boxShadow: 'inset 0 0 0 1px var(--hair-strong)' }}>{t('guideArt.copyRemove')}</span>
+      <span className="g-late g-anim absolute text-[14px] text-ink" style={{ right: `calc(100% - ${5.9 * U}px)`, top: 58 }}>{t('guideArt.layered')}</span>
     </div>
   );
 }
@@ -138,7 +116,7 @@ const ARTS = { collect: CollectArt, drag: DragArt, time: TimeArt, sleep: SleepAr
 
 function GuideArt({ kind }) {
   const Art = ARTS[kind];
-  return Art ? <Art /> : null;
+  return Art ? <div aria-hidden="true"><Art /></div> : null;
 }
 
 export default GuideArt;

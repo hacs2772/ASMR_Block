@@ -1,20 +1,16 @@
 /**
  * 조합 만들기(웹) 계산 — 앱 mobile/src/store/editor.ts와 같은 규칙 (순수 함수, jest로 테스트)
  * - 첫째 줄(main): 블록이 빈틈없이 딸깍 이어짐
- * - 둘째 줄(mix = 레이어드, 선택): 원하는 시각(5초 단위)에 놓고 사이사이는 빈칸, 겹침 금지
- * - 블록 길이 = 소리 길이 (1분 = PX_PER_MINUTE)
+ * - 둘째 줄(mix = 레이어드, 선택): 첫째 줄 블록 위 돌기에 얹음. 사이사이는 빈칸, 겹침 금지
+ * - 블록 길이 = 소리 길이 (1분 = 돌기 한 칸, 짧아도 한 칸). 자리는 모두 돌기 칸으로 셈 (lib/glass.js)
  */
 
 import i18n from '../locales';
 import { listenLabel } from './blocks';
+import { comboLayout, studAt, studsOf, timeAtStud } from './glass';
 
 export const MAX_TOTAL_SECONDS = 10 * 60 * 60;
 export const MAX_REPEAT = 200;
-export const PX_PER_MINUTE = 26;
-export const PX_PER_SECOND = PX_PER_MINUTE / 60;
-export const MIN_BRICK_WIDTH = 44;
-export const SNAP_SECONDS = 5;
-export const MAGNET_PX = 10;
 /** 얼마나 들을까요 (0 = 한 바퀴만). 이름은 listenOptionLabel로 (지금 언어) */
 export const LISTEN_OPTIONS = [0, 30, 60, 180, 480].map((minutes) => ({ minutes }));
 export const listenOptionLabel = (minutes) => (minutes === 0 ? i18n.t('time.onceAround') : listenLabel(minutes));
@@ -24,7 +20,7 @@ export const newKey = () => `b${Date.now().toString(36)}${(counter++).toString(3
 
 /** 내 블록함 블록 / 서버 트랙 항목 → 편집기 블록 */
 export const editorBlockOf = (b) => ({
-  id: b.id ?? b.blockId, title: b.title, duration: b.duration, fileUrl: b.fileUrl, category: b.category, owned: b.owned ?? true,
+  id: b.id ?? b.blockId, title: b.title, duration: b.duration, fileUrl: b.fileUrl || b.previewUrl, category: b.category, owned: b.owned ?? true,
   design: b.design || null,
 });
 
@@ -50,19 +46,19 @@ const soundFields = (item) => ({
   ...(volumeOf(item) !== 100 ? { volume: volumeOf(item) } : {}),
 });
 
-export const brickWidth = (seconds) => Math.max(MIN_BRICK_WIDTH, Math.round(seconds * PX_PER_SECOND));
-
-/** 첫째 줄 각 블록의 시작 시각(초)과 화면 위치(px) */
-export function mainLayout(items) {
-  let time = 0;
-  let x = 0;
-  return items.map((item) => {
-    const entry = { key: item.key, start: time, length: item.block.duration, x, width: brickWidth(item.block.duration) };
-    time += entry.length;
-    x += entry.width;
-    return entry;
-  });
+/**
+ * 나무판 위 자리: { main: [{ key, x, n, start, length }], mix: [...], studs }.
+ * x·n = 왼쪽에서 몇 칸째·몇 칸짜리, start·length = 몇 초부터·몇 초 동안
+ */
+export function boardLayout(mainItems, mixItems = []) {
+  const { main, mix, studs } = comboLayout(
+    mainItems.map((i) => ({ key: i.key, duration: i.block.duration })),
+    mixItems.map((i) => ({ key: i.key, duration: i.block.duration, startSeconds: i.start })),
+  );
+  const place = (b) => ({ key: b.item.key, x: b.x, n: b.n, start: b.start, length: b.length });
+  return { main: main.map(place), mix: mix.map(place), studs };
 }
+export const mainLayout = (items) => boardLayout(items).main;
 
 export const mainLength = (items) => items.reduce((t, i) => t + i.block.duration, 0);
 export const mixEnd = (items, excludeKey) =>
@@ -87,20 +83,25 @@ export function findFreeStart(items, length, desired, excludeKey) {
   return candidates.reduce((best, c) => (Math.abs(c - target) < Math.abs(best - target) ? c : best));
 }
 
-/** 둘째 줄에 놓을 시각: 첫째 줄 경계·옆 블록 끝 근처면 거기에 착, 아니면 5초 단위 → 겹치지 않는 가장 가까운 빈자리 */
-export function snapMixStart(raw, length, mainItems, mixItems, excludeKey) {
-  const magnet = MAGNET_PX / PX_PER_SECOND;
-  const edges = [...mainLayout(mainItems).map((l) => l.start), mainLength(mainItems)];
-  mixItems.forEach((i) => { if (i.key !== excludeKey) edges.push(i.start + i.block.duration, i.start - length); });
-  const nearest = edges.reduce((best, e) => (
-    Math.abs(e - raw) <= magnet && (best === null || Math.abs(e - raw) < Math.abs(best - raw)) ? e : best), null);
-  const snapped = nearest ?? Math.round(raw / SNAP_SECONDS) * SNAP_SECONDS;
-  return findFreeStart(mixItems, length, Math.max(0, snapped), excludeKey);
+/**
+ * 둘째 줄에 놓을 시각: 블록 왼쪽 끝이 닿은 돌기에 착. 옆 블록에 붙여 놓으면 소리도 빈틈없이 이어지게 그 블록이 끝나는 시각,
+ * 겹치면 가장 가까운 빈자리. stud = 왼쪽에서 몇 칸째 (소수)
+ */
+export function snapMixStart(stud, length, mainItems, mixItems, excludeKey) {
+  const others = mixItems.filter((i) => i.key !== excludeKey);
+  const { main, mix } = boardLayout(mainItems, others);
+  const at = Math.max(0, Math.round(stud));
+  const before = mix.find((b) => b.x + b.n === at);
+  const after = mix.find((b) => b.x === at + studsOf(length));
+  const start = before ? before.start + before.length : after ? after.start - length : timeAtStud(main, at);
+  return findFreeStart(others, length, start);
 }
+/** 첫째 줄 기준으로 그 돌기가 몇 초인지 (둘째 줄 빈 곳을 눌러 "여기에 얹기") */
+export const timeOfStud = (items, stud) => Math.max(0, Math.round(timeAtStud(mainLayout(items), Math.max(0, Math.round(stud)))));
 
-/** 첫째 줄 x(px)에 놓으면 몇 번째 자리인지 (블록 가운데보다 오른쪽이면 그 뒤) */
-export function insertIndexAtX(items, x, excludeKey) {
-  return mainLayout(items.filter((i) => i.key !== excludeKey)).filter((l) => l.x + l.width / 2 < x).length;
+/** 첫째 줄 stud칸째에 놓으면 몇 번째 자리인지 (블록 가운데보다 오른쪽이면 그 뒤) */
+export function insertIndexAt(items, stud, excludeKey) {
+  return mainLayout(items.filter((i) => i.key !== excludeKey)).filter((l) => l.x + l.n / 2 < stud).length;
 }
 
 /** 이어진 같은 블록(소리 위치·크기도 같을 때)은 반복 1개로 묶어서 보냄 */
@@ -157,15 +158,8 @@ export function previewAt(state, t) {
   return { main, mix: m ? { key: m.key, block: m.block, offset: t - m.start, volume: volumeOf(m) } : null };
 }
 
-/** t초가 바닥판에서 몇 px인지 (아주 짧은 블록은 폭이 넓혀져 있어서 첫째 줄 블록 폭 기준) */
-export function xAtTime(items, t) {
-  const layout = mainLayout(items);
-  for (const l of layout) {
-    if (t < l.start + l.length) return l.x + ((t - l.start) / l.length) * l.width;
-  }
-  const last = layout[layout.length - 1];
-  return last ? last.x + last.width + (t - (last.start + last.length)) * PX_PER_SECOND : t * PX_PER_SECOND;
-}
+/** t초가 왼쪽에서 몇 칸째인지 (재생 불빛 자리) */
+export const studAtTime = (items, t) => studAt(mainLayout(items), t);
 
 /** 끄는 블록 기울기: 옆으로 움직인 만큼, 최대 ±9도 */
 export const tiltFor = (dx) => Math.max(-9, Math.min(9, Math.round(dx * 8) / 10));

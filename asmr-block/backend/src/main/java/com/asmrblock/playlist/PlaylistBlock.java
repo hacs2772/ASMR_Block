@@ -7,7 +7,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** 트랙에 놓인 블록 하나 (레고 한 조각). 같은 블록을 여러 번 놓거나 반복할 수 있음 */
+/** 줄에 놓인 블록 하나. 같은 블록을 여러 번 놓거나 반복할 수 있음 */
 @Getter
 @Setter
 @Builder

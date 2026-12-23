@@ -8,22 +8,24 @@ function BlockSound({ item, onChange }) {
   const pan = panOf(item);
   const volume = volumeOf(item);
   return (
-    <div className="basis-full space-y-2 border-t border-line pt-2" data-testid="block-sound">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="w-20 text-xs font-bold text-muted">{t('blockSound.position')}</span>
-        {PAN_OPTIONS.map((o) => (
-          <button key={o.key} type="button" className={`chip px-3 py-1 text-xs ${pan === o.value ? 'chip-on' : ''}`} aria-pressed={pan === o.value}
-            onClick={() => onChange({ pan: o.value })} data-testid={`pan-${o.key}`}>{t(`blockSound.${o.key}`)}</button>
-        ))}
+    <div data-testid="block-sound">
+      <div className="flex flex-wrap gap-x-12">
+        <div className="flex flex-wrap items-center gap-x-5 sm:gap-x-6" role="group" aria-label={t('blockSound.position')}>
+          <span className="pb-2 text-[15px] text-faint">{t('blockSound.position')}</span>
+          {PAN_OPTIONS.map((o) => (
+            <button key={o.key} type="button" className="tab" aria-pressed={pan === o.value}
+              onClick={() => onChange({ pan: o.value })} data-testid={`pan-${o.key}`}>{t(`blockSound.${o.key}`)}</button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-5 sm:gap-x-6" role="group" aria-label={t('blockSound.size')}>
+          <span className="pb-2 text-[15px] text-faint">{t('blockSound.size')}</span>
+          {VOLUME_OPTIONS.map((v) => (
+            <button key={v} type="button" className="tab" aria-pressed={volume === v}
+              onClick={() => onChange({ volume: v })} data-testid={`vol-${v}`}>{t(`blockSound.v${v}`)}</button>
+          ))}
+        </div>
       </div>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="w-20 text-xs font-bold text-muted">{t('blockSound.size')}</span>
-        {VOLUME_OPTIONS.map((v) => (
-          <button key={v} type="button" className={`chip px-3 py-1 text-xs ${volume === v ? 'chip-on' : ''}`} aria-pressed={volume === v}
-            onClick={() => onChange({ volume: v })} data-testid={`vol-${v}`}>{t(`blockSound.v${v}`)}</button>
-        ))}
-      </div>
-      {pan !== 0 && <p className="text-xs text-faint">{t('blockSound.note')}</p>}
+      {pan !== 0 && <p className="mt-1 text-[14px] text-faint">{t('blockSound.note')}</p>}
     </div>
   );
 }

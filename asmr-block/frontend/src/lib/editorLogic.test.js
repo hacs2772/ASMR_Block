@@ -1,6 +1,6 @@
 import {
-  autoTitle, brickWidth, compressRuns, cycleLength, findFreeStart, insertIndexAtX, itemsFromDetail, mainLayout,
-  MIN_BRICK_WIDTH, previewAt, PX_PER_SECOND, snapMixStart, soundBadge, tiltFor, toSaveRequest, xAtTime,
+  autoTitle, boardLayout, compressRuns, cycleLength, findFreeStart, insertIndexAt, itemsFromDetail, mainLayout,
+  previewAt, snapMixStart, soundBadge, studAtTime, tiltFor, timeOfStud, toSaveRequest,
 } from './editorLogic';
 
 const block = (id, duration, title = `블록${id}`) => ({ id, duration, title, fileUrl: null, category: null, owned: true });
@@ -10,20 +10,18 @@ const mx = (key, b, start) => ({ key, block: b, start });
 describe('첫째 줄', () => {
   const items = [m('a', block(1, 180)), m('b', block(2, 240)), m('c', block(3, 2))];
 
-  it('블록이 빈틈없이 이어지고 아주 짧은 블록도 누를 수 있는 폭', () => {
+  it('1분 = 돌기 한 칸, 블록이 빈틈없이 이어지고 아주 짧은 블록도 한 칸', () => {
     const l = mainLayout(items);
     expect(l.map((x) => x.start)).toEqual([0, 180, 420]);
-    expect(l[1].x).toBe(brickWidth(180));
-    expect(l[2].width).toBe(MIN_BRICK_WIDTH);
+    expect(l.map((x) => [x.x, x.n])).toEqual([[0, 3], [3, 4], [7, 1]]);
   });
 
   it('놓는 자리: 블록 가운데를 지나면 그 뒤', () => {
-    const w = brickWidth(180);
-    expect(insertIndexAtX(items, w / 2 - 1)).toBe(0);
-    expect(insertIndexAtX(items, w / 2 + 1)).toBe(1);
-    expect(insertIndexAtX(items, 99999)).toBe(3);
+    expect(insertIndexAt(items, 1.4)).toBe(0);
+    expect(insertIndexAt(items, 1.6)).toBe(1);
+    expect(insertIndexAt(items, 999)).toBe(3);
     // 끄는 블록 자신은 빼고 셈
-    expect(insertIndexAtX(items, 99999, 'a')).toBe(2);
+    expect(insertIndexAt(items, 999, 'a')).toBe(2);
   });
 
   it('이어진 같은 블록은 반복으로 묶어 저장', () => {
@@ -42,11 +40,31 @@ describe('레이어드(둘째 줄)', () => {
     expect(findFreeStart(mixItems, 60, 30)).toBe(30);
   });
 
-  it('5초 단위로 놓이고, 첫째 줄 경계 근처면 거기에 착', () => {
-    const main = [m('a', block(1, 180)), m('b', block(2, 180))];
-    expect(snapMixStart(402, 60, main, [])).toBe(400);
-    const nearEdge = 360 - 5 / PX_PER_SECOND / 3;
-    expect(snapMixStart(nearEdge, 60, main, [])).toBe(360);
+  it('늘 돌기에 착: 첫째 줄 블록 폭 기준으로 그 칸의 시각', () => {
+    const main = [m('a', block(1, 180)), m('b', block(2, 200))];
+    expect(snapMixStart(1.4, 60, main, [])).toBe(60);
+    expect(snapMixStart(-2, 60, main, [])).toBe(0);
+    // 200초짜리 블록은 3칸 → 넷째 칸은 180 + 66.7초
+    expect(snapMixStart(4, 60, main, [])).toBe(247);
+    expect(timeOfStud(main, 3.2)).toBe(180);
+    // 첫째 줄이 끝난 뒤는 1분에 한 칸
+    expect(snapMixStart(8, 60, main, [])).toBe(500);
+  });
+
+  it('옆 블록에 붙이면 소리도 빈틈없이 이어짐', () => {
+    const main = [m('a', block(1, 600))];
+    const short = [mx('s', block(3, 160), 0)]; // 2분 40초 = 3칸
+    expect(snapMixStart(3, 60, main, short)).toBe(160);
+    const later = [mx('s', block(3, 160), 300)]; // 5칸째부터
+    expect(snapMixStart(3, 100, main, later)).toBe(200);
+    // 자기 자신은 빼고 봄
+    expect(snapMixStart(1, 160, main, short, 's')).toBe(60);
+  });
+
+  it('둘째 줄은 시작 시각에 가장 가까운 돌기에 얹힘', () => {
+    const { mix, studs } = boardLayout([m('a', block(1, 180))], [mx('x', block(5, 180), 125), mx('y', block(6, 60), 305)]);
+    expect(mix.map((b) => [b.key, b.x, b.n])).toEqual([['x', 2, 3], ['y', 5, 1]]);
+    expect(studs).toBe(6);
   });
 
   it('한 바퀴 = 첫째 줄과 둘째 줄 중 늦게 끝나는 쪽', () => {
@@ -85,9 +103,9 @@ describe('저장 · 불러오기', () => {
 });
 
 describe('움직임', () => {
-  it('재생선 위치는 블록 폭을 따라감', () => {
-    const items = [m('a', block(1, 120))];
-    expect(xAtTime(items, 60)).toBe(brickWidth(120) / 2);
+  it('재생 불빛은 블록 폭을 따라감', () => {
+    expect(studAtTime([m('a', block(1, 120))], 60)).toBe(1);
+    expect(studAtTime([m('a', block(1, 20))], 10)).toBe(0.5);
   });
   it('끄는 블록은 최대 ±9도까지만 기움', () => {
     expect(tiltFor(3)).toBeGreaterThan(0);

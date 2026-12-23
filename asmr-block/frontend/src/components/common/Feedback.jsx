@@ -1,14 +1,18 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { IoChatbubbleEllipses, IoClose } from 'react-icons/io5';
+import { IoChatbubbleOutline } from 'react-icons/io5';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
 import { errorMessage, feedbackApi } from '../../api/api';
+import { usePreviewStore } from '../../hooks/usePreview';
+import Dialog from './Dialog';
 
 /** 의견 보내기 창 (어디서든 useFeedback.getState().open()으로 열기) */
 export const useFeedback = create((set) => ({
   isOpen: false,
+  /** 바닥글 맨 아래가 보이는지 (Footer.jsx) */
+  atFooter: false,
   open: () => set({ isOpen: true }),
   close: () => set({ isOpen: false }),
 }));
@@ -21,12 +25,6 @@ export function FeedbackModal() {
   const [contact, setContact] = useState('');
   const [sending, setSending] = useState(false);
 
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const onKey = (e) => e.key === 'Escape' && close();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, close]);
   if (!isOpen) return null;
 
   const send = async (e) => {
@@ -48,41 +46,32 @@ export function FeedbackModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 p-4 sm:items-center" onClick={close} role="presentation">
-      <form onSubmit={send} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="feedback-title"
-        className="card w-full max-w-md p-5 shadow-2xl" data-testid="feedback-modal">
-        <div className="flex items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <p id="feedback-title" className="text-lg font-extrabold">{t('feedback.title')}</p>
-            <p className="mt-1 text-sm text-muted">{t('feedback.lead')}</p>
-          </div>
-          <button type="button" className="btn-ghost p-1.5" onClick={close} aria-label={t('common.close')}><IoClose size={20} /></button>
-        </div>
-        <textarea className="input mt-4 min-h-[120px]" maxLength={2000} value={message} onChange={(e) => setMessage(e.target.value)}
-          placeholder={t('feedback.placeholder')} autoFocus data-testid="feedback-message" />
-        <input className="input mt-2" maxLength={100} value={contact} onChange={(e) => setContact(e.target.value)}
-          placeholder={t('feedback.contact')} data-testid="feedback-contact" />
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <p className="text-[11px] text-faint">{t('feedback.pageNote')}</p>
-          <button type="submit" className="btn-pink" disabled={sending} data-testid="feedback-send">{sending ? t('common.sending') : t('common.send')}</button>
-        </div>
-      </form>
-    </div>
+    <Dialog as="form" onSubmit={send} onClose={close} title={t('feedback.title')} lead={t('feedback.lead')} testId="feedback-modal">
+      <textarea className="input mt-6 min-h-[130px]" maxLength={2000} value={message} onChange={(e) => setMessage(e.target.value)}
+        placeholder={t('feedback.placeholder')} autoFocus data-testid="feedback-message" />
+      <input className="input mt-3" maxLength={100} value={contact} onChange={(e) => setContact(e.target.value)}
+        placeholder={t('feedback.contact')} data-testid="feedback-contact" />
+      <div className="mt-6 flex items-center justify-between gap-4">
+        <p className="text-[14px] text-faint">{t('feedback.pageNote')}</p>
+        <button type="submit" className="btn-main shrink-0" disabled={sending} data-testid="feedback-send">{sending ? t('common.sending') : t('common.send')}</button>
+      </div>
+    </Dialog>
   );
 }
 
-/** 화면 오른쪽 아래 작은 "의견" 버튼 (편집기·관리자 화면에서는 숨김) */
+/** 화면 오른쪽 아래 작은 "의견" 버튼 (편집기·관리자 화면, 소리를 듣는 동안, 바닥글까지 내려왔을 때는 숨김) */
 export function FeedbackFab() {
   const { t } = useTranslation();
   const open = useFeedback((s) => s.open);
+  const atFooter = useFeedback((s) => s.atFooter);
+  const playing = usePreviewStore((s) => !!s.now);
   const { pathname } = useLocation();
-  if (pathname.startsWith('/create') || pathname.startsWith('/admin')) return null;
+  if (playing || atFooter || pathname.startsWith('/create') || pathname.startsWith('/admin')) return null;
   return (
-    // 휴대폰: 작은 동그라미 아이콘만 (글자까지 있으면 카드 버튼을 가림), 태블릿·PC: 글자와 함께
     <button type="button" onClick={open} data-testid="feedback-fab" aria-label={t('feedback.title')} title={t('feedback.title')}
-      style={{ bottom: 'calc(1rem + env(safe-area-inset-bottom))' }}
-      className="fixed right-3 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-line-strong bg-card/95 text-sm font-bold text-ink shadow-xl backdrop-blur hover:border-pink sm:right-4 sm:h-auto sm:w-auto sm:gap-1.5 sm:px-3.5 sm:py-2.5">
-      <IoChatbubbleEllipses className="text-pink-text" size={19} /><span className="hidden sm:inline">{t('feedback.title')}</span>
+      style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}
+      className="fixed right-4 z-40 flex h-12 w-12 items-center justify-center rounded-[13px] bg-card-active/95 text-ink/80 shadow-[0_0_0_1px_rgba(245,240,231,.14),0_10px_30px_rgba(0,0,0,.45)] transition hover:text-ink sm:right-8">
+      <IoChatbubbleOutline size={20} />
     </button>
   );
 }

@@ -1,7 +1,9 @@
 package com.asmrblock.playlist;
 
+import com.asmrblock.block.Block;
 import com.asmrblock.block.BlockDtos.DesignResponse;
 import com.asmrblock.category.CategoryDtos.CategoryResponse;
+import com.asmrblock.category.SoundCategory;
 import com.asmrblock.i18n.Lang;
 import com.asmrblock.render.RenderResponse;
 import com.asmrblock.storage.StorageService;
@@ -33,7 +35,7 @@ public final class PlaylistDtos {
     // ===================== 요청 =====================
 
     /**
-     * 플레이리스트 저장 (생성/수정 동일) = 레고 타임라인.
+     * 조합 저장 (생성/수정 동일) = 두 줄로 쌓은 블록.
      * main: 메인 트랙 (필수) - 순서대로 이어 재생
      * mix:  믹스 트랙 (선택) - startSeconds 위치에만 블록을 놓아 겹쳐 재생, 사이사이 빈칸 가능
      * listenMinutes: 얼마나 들을까요? 0(또는 생략) = 한 바퀴만, 그 외 = 그 시간 동안 이어서 반복 재생
@@ -73,7 +75,7 @@ public final class PlaylistDtos {
     }
 
     /**
-     * 트랙에 놓는 블록 (레고 한 조각).
+     * 줄에 놓는 블록 하나.
      * repeat: 연속 반복 횟수 (생략 시 1, 최대 200)
      * startSeconds: 믹스 트랙에서 시작 시각(초) - 믹스 트랙에서는 필수, 메인 트랙에서는 무시
      * pan: 소리 위치 -100(왼쪽 귀) ~ 0(가운데, 생략 시) ~ 100(오른쪽 귀), volume: 이 블록만의 크기 10~150%(생략 시 100) (V29)
@@ -221,7 +223,40 @@ public final class PlaylistDtos {
         }
     }
 
-    /** 목록용 요약. previewColors: 메인 트랙 왼쪽부터 블록 색 (반복은 1개로, 최대 8개), recentPlays: 요즘 뜨는 조합에서만 */
+    /**
+     * 조합 카드에 그리는 작은 블록: 색(묶음 색)·분류 코드(기본 사진 고르기)·겉면 사진·길이(초)·반복.
+     * startSeconds: 둘째 줄에서만 (시작 시각)
+     */
+    public record PreviewBlock(String code, String groupCode, String color, String coverUrl, int duration, int repeat,
+                               Integer startSeconds) {
+
+        static PreviewBlock of(PlaylistBlock item, StorageService storage) {
+            Block block = item.getBlock();
+            SoundCategory category = block.getCategory();
+            return new PreviewBlock(
+                    category == null ? null : category.getCode(),
+                    category == null ? null : category.getParentCode() == null ? category.getCode() : category.getParentCode(),
+                    category == null ? null : category.getColor(),
+                    storage.publicUrl(block.getThumbnailKey()), block.getDuration(), item.getRepeatCount(), item.getStartSeconds());
+        }
+    }
+
+    /** 조합 미리보기: 첫째 줄·둘째 줄 앞부분 블록 (줄마다 최대 8개) */
+    public record PreviewResponse(List<PreviewBlock> main, List<PreviewBlock> mix) {
+
+        private static final int MAX_BLOCKS = 8;
+
+        static PreviewResponse of(Playlist playlist, StorageService storage) {
+            return new PreviewResponse(row(playlist, LayerRole.MAIN, storage), row(playlist, LayerRole.MIX, storage));
+        }
+
+        private static List<PreviewBlock> row(Playlist playlist, LayerRole role, StorageService storage) {
+            return playlist.layer(role).map(PlaylistLayer::getBlocks).orElse(List.of()).stream()
+                    .limit(MAX_BLOCKS).map(item -> PreviewBlock.of(item, storage)).toList();
+        }
+    }
+
+    /** 목록용 요약. preview: 카드에 그릴 블록 (줄마다 최대 8개), recentPlays: 요즘 뜨는 조합에서만 */
     public record PlaylistSummaryResponse(
             Long id,
             String title,
@@ -234,11 +269,12 @@ public final class PlaylistDtos {
             int blockCount,
             boolean hasMix,
             List<String> previewColors,
+            PreviewResponse preview,
             Integer recentPlays,
             CollectInfo collect,
             LocalDateTime createdAt) {
 
-        public static PlaylistSummaryResponse from(Playlist playlist, Long collectedId, Set<Long> ownedBlockIds) {
+        public static PlaylistSummaryResponse from(Playlist playlist, Long collectedId, Set<Long> ownedBlockIds, StorageService storage) {
             List<PlaylistBlock> mainBlocks = playlist.layer(LayerRole.MAIN)
                     .map(PlaylistLayer::getBlocks).orElse(List.of());
             return new PlaylistSummaryResponse(
@@ -252,6 +288,7 @@ public final class PlaylistDtos {
                             .map(pb -> pb.getBlock().getCategory() == null ? "#666666"
                                     : pb.getBlock().getCategory().getColor())
                             .toList(),
+                    PreviewResponse.of(playlist, storage),
                     playlist.getRecentPlays(),
                     CollectInfo.of(playlist, collectedId, ownedBlockIds),
                     playlist.getCreatedAt());

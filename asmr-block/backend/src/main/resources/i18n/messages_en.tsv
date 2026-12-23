@@ -42,13 +42,13 @@ refreshToken은 필수입니다.	refreshToken is required.
 사용자를 찾을 수 없습니다.	User not found.
 프로필 이미지 주소가 너무 깁니다.	The profile image address is too long.
 
-# ---------- 조합 (플레이리스트) ----------
-플레이리스트가 생성되었습니다.	Combo created.
+# ---------- 조합 ----------
+조합을 만들었어요.	Combo created.
 첫 조합을 쌓았어요.	Your first combo is stacked.
-플레이리스트가 수정되었습니다.	Combo updated.
+조합을 고쳤어요.	Combo updated.
 공개로 바꿨어요.	It's public now.
 비공개로 바꿨어요.	It's private now.
-플레이리스트가 삭제되었습니다.	Combo deleted.
+조합을 지웠어요.	Combo deleted.
 내 조합에 담았어요.	Saved to My combos.
 제목은 필수입니다.	A title is required.
 제목은 100자 이내여야 합니다.	The title can be up to 100 characters.
@@ -71,7 +71,7 @@ isPublic은 필수입니다.	isPublic is required.
 트리거는 5개까지 고를 수 있어요.	You can pick up to 5 triggers.
 트리거가 비어 있어요.	A trigger is empty.
 조합 이름은 100자까지예요.	A combo name can be up to 100 characters.
-비공개 플레이리스트입니다.	This combo is private.
+비공개 조합이에요.	This combo is private.
 수정 권한이 없습니다.	You can't edit this combo.
 삭제 권한이 없습니다.	You can't delete this combo.
 내 조합만 바꿀 수 있어요.	You can only change your own combos.
@@ -84,7 +84,7 @@ isPublic은 필수입니다.	isPublic is required.
 믹스 트랙의 블록끼리 겹쳐요. 위치를 조정해주세요.	Blocks on the second row overlap. Please move them apart.
 사용할 수 없는 블록입니다: {0}	This block can't be used: {0}
 담아 온 조합은 공개할 수 없어요. 원래 조합을 공유해 주세요.	A saved copy can't be made public. Please share the original combo.
-플레이리스트를 찾을 수 없습니다.	Combo not found.
+조합을 찾을 수 없어요.	Combo not found.
 모르는 트리거예요: {0}	Unknown trigger: {0}
 고른 트리거에 아직 무료 블록이 없어요. 다른 트리거를 골라 주세요.	There are no free blocks for the triggers you picked yet. Please pick other triggers.
 재생할 수 있는 블록이 없습니다.	There are no playable blocks.

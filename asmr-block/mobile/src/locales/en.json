@@ -238,7 +238,7 @@
   "guideArt": {
     "plate": "Baseplate",
     "myBlocks": "My blocks",
-    "add": "Add block",
+    "add": "Add",
     "loop": "Loop",
     "m30": "30m",
     "h1": "1h",
@@ -251,7 +251,8 @@
     "comboName": "Rainy night",
     "fades": "Fades out in 29:58",
     "copyRemove": "Copy · Remove",
-    "layered": "Layered"
+    "layered": "Layered",
+    "inBox": "In your blocks"
   },
   "report": {
     "reason": {
@@ -988,7 +989,8 @@
     "vsLess_one": "{{count}} fewer good night than last week",
     "vsLess_other": "{{count}} fewer good nights than last week",
     "vsSame": "Same number of good nights as last week",
-    "best": "Best combo this week"
+    "best": "Best combo this week",
+    "weekHint": "The better you slept, the brighter the window. Press a night to rate or change it."
   },
   "feel": {
     "label": "Sound feel",
@@ -1159,7 +1161,8 @@
     "blocks_one": "{{count}} block",
     "blocks_other": "{{count}} blocks",
     "unfollow": "Unfollow",
-    "unfollowA11y": "Unfollow @{{name}}"
+    "unfollowA11y": "Unfollow @{{name}}",
+    "listHint": "We let you know when they add a new block."
   },
   "crash": {
     "title": "Something went wrong",

@@ -70,7 +70,7 @@ public class PlaylistController {
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<PlaylistDetailResponse> create(@AuthenticationPrincipal Long userId,
                                                       @Valid @RequestBody PlaylistSaveRequest request) {
-        return ApiResponse.ok("플레이리스트가 생성되었습니다.", detail(playlistService.create(userId, request), userId));
+        return ApiResponse.ok("조합을 만들었어요.", detail(playlistService.create(userId, request), userId));
     }
 
     // 첫 조합 바로 만들기: 트리거를 고르면 무료 블록을 담고 조합을 쌓아 완성본까지 시작 → 듣기 화면으로
@@ -85,7 +85,7 @@ public class PlaylistController {
     public ApiResponse<PlaylistDetailResponse> update(@AuthenticationPrincipal Long userId,
                                                       @PathVariable Long playlistId,
                                                       @Valid @RequestBody PlaylistSaveRequest request) {
-        return ApiResponse.ok("플레이리스트가 수정되었습니다.",
+        return ApiResponse.ok("조합을 고쳤어요.",
                 detail(playlistService.update(playlistId, userId, request), userId));
     }
 
@@ -101,7 +101,7 @@ public class PlaylistController {
     @DeleteMapping("/{playlistId}")
     public ApiResponse<Void> delete(@AuthenticationPrincipal Long userId, @PathVariable Long playlistId) {
         playlistService.delete(playlistId, userId);
-        return ApiResponse.message("플레이리스트가 삭제되었습니다.");
+        return ApiResponse.message("조합을 지웠어요.");
     }
 
     // 조합 한 번에 담기: 블록은 내 블록함에, 조합은 내 조합(비공개)으로 복사 (로그인 필요)

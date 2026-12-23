@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { IoShareSocial } from 'react-icons/io5';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../locales';
@@ -45,16 +44,14 @@ function ShareButton({ combo, mine, onChanged, className = '' }) {
 
   return (
     <div className={`relative ${className}`}>
-      <button type="button" className="btn-line" onClick={share} data-testid="share-combo">
-        <IoShareSocial /> {t('share.button')}
-      </button>
+      <button type="button" className="btn-text" onClick={share} data-testid="share-combo"><span>{t('share.button')}</span></button>
       {asking && (
-        <div className="absolute bottom-full right-0 z-20 mb-2 w-[min(300px,calc(100vw-48px))] rounded-xl border border-line-strong bg-card-active p-4 shadow-2xl"
+        <div className="absolute bottom-full right-0 z-20 mb-2 w-[min(320px,calc(100vw-40px))] rounded-[14px] bg-card-active p-5 shadow-[inset_0_0_0_1px_rgba(245,240,231,.14),0_24px_60px_rgba(0,0,0,.6)]"
           role="dialog" aria-label={t('shareCombo.makePublic')} data-testid="share-ask">
-          <p className="text-sm font-bold">{t('shareCombo.askTitle')}</p>
-          <p className="mt-1 text-xs leading-relaxed text-muted">{t('shareCombo.askBody')}</p>
-          <div className="mt-3 flex gap-2">
-            <button type="button" className="btn-pink btn-sm flex-1 justify-center" onClick={makePublicAndShare} disabled={busy}
+          <p className="font-medium">{t('shareCombo.askTitle')}</p>
+          <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{t('shareCombo.askBody')}</p>
+          <div className="mt-4 flex gap-2">
+            <button type="button" className="btn-main btn-sm flex-1 justify-center" onClick={makePublicAndShare} disabled={busy}
               data-testid="share-make-public">
               {busy ? t('shareCombo.changing') : t('shareCombo.publicAndShare')}
             </button>
