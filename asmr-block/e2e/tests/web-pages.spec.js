@@ -36,8 +36,20 @@ test('공유 링크(/s/…): 공개 조합은 카톡 미리보기 태그 + 카�
   const html = await (await request.get(`${server}/s/${id}`)).text();
   expect(html).toContain('og:title');
   expect(html).toContain(`/listen/${id}`);
-  const card = await request.get(`${server}/s/${id}/card.png`);
-  expect(card.headers()['content-type']).toBe('image/png');
+  const card = await request.get(`${server}/s/${id}/card.jpg`);
+  expect(card.headers()['content-type']).toBe('image/jpeg');
+});
+
+test('휴대폰 첫 화면에서 홈 화면에 추가 띠를 의견 보내기 버튼이 가리지 않음', async ({ page }) => {
+  // 검사 도우미가 "본 것"으로 적어 둔 띠를 다시 보이게 한 뒤, 새로 고치지 않고 홈으로
+  await page.goto('/shop');
+  await page.evaluate(() => localStorage.removeItem('installBannerHidden'));
+  await page.locator('header a[href="/"]').first().click();
+  await page.getByTestId('install-banner').scrollIntoViewIfNeeded();
+  await expect(page.getByTestId('feedback-fab')).toHaveCount(0);
+  await page.getByTestId('install-banner').getByRole('button').last().click();
+  await expect(page.getByTestId('install-banner')).toHaveCount(0);
+  await expect(page.getByTestId('feedback-fab')).toBeVisible();
 });
 
 test('휴대폰에서 바닥글 맨 아래 언어 고르기를 의견 보내기 버튼이 가리지 않음', async ({ page }) => {

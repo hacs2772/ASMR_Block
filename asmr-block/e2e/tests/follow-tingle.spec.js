@@ -152,8 +152,8 @@ test('웹: 친구 결과 링크 → 친구 결과 먼저 · 공유 미리보기 
   const html = await share.text();
   expect(html).toContain('og:title');
   expect(html).toContain('/tingle-test?r=rain,tap');
-  const card = await request.get(`${API.replace(/\/api\/v1$/, '')}/s/t/card.png?r=rain,tap`);
-  expect(card.headers()['content-type']).toContain('image/png');
+  const card = await request.get(`${API.replace(/\/api\/v1$/, '')}/s/t/card.jpg?r=rain,tap`);
+  expect(card.headers()['content-type']).toContain('image/jpeg');
 
   // 영어 화면
   await page.goto('/tingle-test?lang=en');

@@ -89,21 +89,39 @@ test.describe('앱', () => {
     const pause = page.getByRole('button', { name: /^(멈춤|일시정지)$/ }).last();
     const play = page.getByRole('button', { name: /^재생$/ }).last();
     await expect(pause).toBeVisible();
-    await expect(page.getByText(/(60:00|59:\d\d) 남음/)).toBeVisible();
+    await expect(page.getByText(/(1시간|59분) 뒤에 스르르/)).toBeVisible();
     await expect.poll(() => count.plays).toBe(1);
 
     // 한 시간이 지나 타이머가 다 됨 → 저절로 멈춤
     await page.clock.fastForward(61 * 60 * 1000);
     await expect(play).toBeVisible();
-    await expect(page.getByText(/ 남음/)).toHaveCount(0);
+    await expect(page.getByText(/뒤에 스르르/)).toHaveCount(0);
 
     await page.clock.fastForward(DAY);
     await play.click();
     await expect(pause).toBeVisible();
-    await expect(page.getByText(/(60:00|59:\d\d) 남음/)).toBeVisible();
+    await expect(page.getByText(/(1시간|59분) 뒤에 스르르/)).toBeVisible();
     await expect.poll(() => count.plays).toBe(2);
     await page.clock.runFor(3000);
     await expect(pause).toBeVisible();
+  });
+
+  test('재생을 누르자마자 블록을 눌러도 멈추지 않고 그 자리부터 나옴', async ({ page, request }) => {
+    const user = await newUser(request, 'replay');
+    const combo = await nightCombo(request, user);
+    await loginApp(page, user);
+    // 소리 파일이 늦게 오게 해서 "틀기 시작했지만 아직 소리가 안 나는" 순간을 만듦 (예전엔 이때 누르면 도로 멈췄음)
+    await page.route('**/files/renders/**', async (route) => {
+      await new Promise((r) => setTimeout(r, 1500));
+      await route.continue().catch(() => undefined);
+    });
+    await page.goto(`/player/${combo.id}`);
+    await page.getByTestId('player-play').click();
+    const art = await page.getByTestId('timeline-art').boundingBox();
+    await page.mouse.click(art.x + 110, art.y + art.height - 90);
+    await expect(page.getByTestId('player-play')).toHaveAttribute('aria-label', '일시정지');
+    await page.waitForTimeout(1200);
+    await expect(page.getByTestId('player-play')).toHaveAttribute('aria-label', '일시정지');
   });
 
   test('틀어 둔 조합을 고쳐서 저장하면 옛 소리가 아니라 새로 만든 소리를 틂', async ({ page, request }) => {

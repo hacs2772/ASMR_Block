@@ -202,11 +202,6 @@ export const adminApi = {
   addTag: (body) => data(axiosInstance.post('/admin/tags', body)),
   updateTag: (id, body) => data(axiosInstance.patch(`/admin/tags/${id}`, body)),
   orderTags: (ids) => data(axiosInstance.put('/admin/tags/order', { ids })),
-  /** 스티커 (목록은 공개 GET /stickers, 숨긴 것 포함) */
-  stickers: () => data(axiosInstance.get('/stickers', { params: { lang: 'ko' } })),
-  addSticker: (form) => data(axiosInstance.post('/admin/stickers', form, multipart)),
-  updateSticker: (code, body) => data(axiosInstance.patch(`/admin/stickers/${code}`, body)),
-  orderStickers: (codes) => data(axiosInstance.put('/admin/stickers/order', { codes })),
   /** 의견: done 없으면 전부, false 새 의견, true 확인함 */
   feedback: (done, page = 0, size = 50) => data(axiosInstance.get('/admin/feedback', { params: { done, page, size } })),
   markFeedback: (id, done) => data(axiosInstance.patch(`/admin/feedback/${id}`, { done })),

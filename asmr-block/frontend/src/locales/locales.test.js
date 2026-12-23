@@ -74,7 +74,6 @@ const ALLOWED = [
   /^locales\//,
   /^content\/.*\.ko\.js$/,
   /^lib\/(recording|guide)\.js$/, // 앱과 글자까지 같은지 검사하는 한국어 원문 (영어는 *.en.js)
-  /^lib\/stickers\.js$/, // 기본 스티커 16개 (서버를 못 받을 때만, 화면 이름은 stickerName → 사전)
   /^components\/admin\//,
   /^pages\/AdminPage\.jsx$/,
   /\.test\.js$/,

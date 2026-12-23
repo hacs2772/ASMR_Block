@@ -1,22 +1,16 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitch from '../../locales/LanguageSwitch';
 import { AppBadges } from './ComingSoon';
-import { useFeedback } from './Feedback';
+import { useFeedback, useNoFabOver } from './Feedback';
 import { useGuide } from '../guide/GuideModal';
 import { Logo, NAV } from './Header';
 
 function Footer() {
   const { t } = useTranslation();
-  const endRef = useRef(null);
-  // 맨 아래 줄(언어 고르기)이 보이는 동안은 떠 있는 의견 버튼을 숨김: 휴대폰에서 "English"를 가렸음. 의견 보내기는 바로 위에 있음
-  useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return undefined;
-    const watch = new IntersectionObserver(([row]) => useFeedback.setState({ atFooter: row.isIntersecting }));
-    watch.observe(endRef.current);
-    return () => { watch.disconnect(); useFeedback.setState({ atFooter: false }); };
-  }, []);
+  // 맨 아래 줄(언어 고르기)이 보이는 동안은 의견 버튼을 숨김. 의견 보내기는 바로 위에 있음
+  const endRef = useNoFabOver('footer');
   const link = 'inline-flex min-h-[40px] items-center hover:text-ink';
   return (
     <footer className="mt-28 border-t border-line text-[15px] text-muted sm:mt-36">

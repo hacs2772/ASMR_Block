@@ -1,19 +1,8 @@
 import i18n from '../locales';
-import {
-  IoAirplane, IoAlarm, IoApps, IoBagHandle, IoBasketball, IoBeaker, IoBed, IoBicycle, IoBoat, IoBody, IoBonfire, IoBook, IoBrush,
-  IoBulb, IoBus, IoBusiness, IoCafe, IoCar, IoChatbubbleEllipses, IoChatbubbles, IoCloud, IoColorFill,
-  IoColorPalette, IoConstruct, IoCube, IoCut, IoDocumentText, IoEar, IoEgg, IoFastFood, IoFingerPrint, IoFish, IoFitness,
-  IoFlame, IoFlower, IoFootball, IoFootsteps, IoGameController, IoGift, IoGlasses, IoGlobe, IoHammer, IoHandLeft,
-  IoHandRight, IoHappy, IoHeadset, IoHeart, IoHome, IoHourglass, IoIceCream, IoKey, IoKeypad, IoLaptop, IoLeaf, IoLibrary,
-  IoLocation, IoMap, IoMedical, IoMic, IoMoon, IoMusicalNote, IoMusicalNotes, IoNotifications, IoNutrition,
-  IoPaperPlane, IoPaw, IoPencil, IoPhonePortrait, IoPizza, IoPlanet, IoPulse, IoRadio, IoRainy, IoRestaurant,
-  IoSchool, IoShirt, IoSnow, IoSparkles, IoStar, IoStorefront, IoSunny, IoSync, IoThunderstorm, IoTime, IoTimer, IoTrailSign,
-  IoTrain, IoTv, IoUmbrella, IoWatch, IoWater, IoWine,
-} from 'react-icons/io5';
 
 /**
- * 블록 공통 규칙 (앱 mobile/src/theme.ts · Brick.tsx와 같게)
- * - 블록 색 = 대분류(트리거 묶음), 아이콘 = 소분류(category.icon, Ionicons 이름)
+ * 블록 공통 규칙 (앱 mobile/src/theme.ts · lib/labels.ts와 같게)
+ * - 유리 색 = 대분류(트리거 묶음), 안의 사진 = 소분류 (lib/glass.js)
  */
 
 export const TRIGGER_COLOR = {
@@ -45,36 +34,6 @@ export const groupDescription = (group) => (group?.code && isEn()
 export const TALK_TYPES = ['NONE', 'WHISPER', 'TALK'];
 export const talkLabel = (type) => i18n.t(`talk.${type || 'NONE'}`);
 
-/**
- * 카테고리 아이콘: Ionicons 이름 → 웹 아이콘. 관리자 페이지에서 고를 수 있는 목록도 이것 (앱 Ionicons에도 다 있음).
- * 늘리려면 여기에 추가 (react-icons/io5에 있는 이름만)
- */
-const ICONS = {
-  'bag-handle': IoBagHandle, beaker: IoBeaker, bonfire: IoBonfire, book: IoBook, brush: IoBrush, cafe: IoCafe,
-  'chatbubble-ellipses': IoChatbubbleEllipses, 'color-fill': IoColorFill, cut: IoCut,
-  'document-text': IoDocumentText, ear: IoEar, 'fast-food': IoFastFood, 'finger-print': IoFingerPrint,
-  'hand-left': IoHandLeft, happy: IoHappy, heart: IoHeart, home: IoHome, keypad: IoKeypad, leaf: IoLeaf,
-  location: IoLocation, map: IoMap, 'musical-notes': IoMusicalNotes, notifications: IoNotifications, pulse: IoPulse,
-  rainy: IoRainy, restaurant: IoRestaurant, sparkles: IoSparkles, time: IoTime, train: IoTrain, water: IoWater,
-  star: IoStar, moon: IoMoon, sunny: IoSunny, cloud: IoCloud, snow: IoSnow, thunderstorm: IoThunderstorm,
-  flame: IoFlame, flower: IoFlower, paw: IoPaw, fish: IoFish, boat: IoBoat, car: IoCar, bus: IoBus,
-  airplane: IoAirplane, bicycle: IoBicycle, bed: IoBed, wine: IoWine, pizza: IoPizza, 'ice-cream': IoIceCream,
-  egg: IoEgg, nutrition: IoNutrition, shirt: IoShirt, hammer: IoHammer, construct: IoConstruct,
-  'color-palette': IoColorPalette, mic: IoMic, headset: IoHeadset, chatbubbles: IoChatbubbles,
-  'hand-right': IoHandRight, footsteps: IoFootsteps, planet: IoPlanet, globe: IoGlobe,
-  'game-controller': IoGameController, gift: IoGift, key: IoKey, glasses: IoGlasses, bulb: IoBulb, alarm: IoAlarm,
-  timer: IoTimer, 'musical-note': IoMusicalNote, radio: IoRadio, tv: IoTv, 'phone-portrait': IoPhonePortrait,
-  laptop: IoLaptop, watch: IoWatch, umbrella: IoUmbrella, 'trail-sign': IoTrailSign, storefront: IoStorefront,
-  school: IoSchool, library: IoLibrary, business: IoBusiness, medical: IoMedical, fitness: IoFitness,
-  basketball: IoBasketball, football: IoFootball, 'paper-plane': IoPaperPlane, pencil: IoPencil,
-  // V22 소분류 (뽁뽁이·마사지·키네틱 샌드·비누 깎기·선풍기)
-  apps: IoApps, body: IoBody, hourglass: IoHourglass, cube: IoCube, sync: IoSync,
-};
-
-/** 관리자 페이지 아이콘 고르기 목록 */
-export const ICON_CHOICES = Object.keys(ICONS);
-
-export const iconOf = (category) => ICONS[category?.icon] || ICONS[category?.parentIcon] || IoMusicalNote;
 export const colorOf = (category) => category?.color || FALLBACK_COLOR;
 
 /** 초 → "3:20" */

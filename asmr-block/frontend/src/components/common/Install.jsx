@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { IoCloseOutline, IoEllipsisVertical, IoShareOutline } from 'react-icons/io5';
 import { Trans, useTranslation } from 'react-i18next';
 import Dialog from './Dialog';
+import { useNoFabOver } from './Feedback';
 
 /**
  * 홈 화면에 추가 (웹을 앱처럼): 안드로이드·PC 크롬은 버튼 한 번(beforeinstallprompt),
@@ -122,13 +123,14 @@ export function InstallBanner() {
   const [hidden, setHidden] = React.useState(() => {
     try { return isStandalone() || localStorage.getItem('installBannerHidden') === '1'; } catch { return isStandalone(); }
   });
+  const ref = useNoFabOver('install', !hidden);
   if (hidden) return null;
   const hide = () => {
     setHidden(true);
     try { localStorage.setItem('installBannerHidden', '1'); } catch { /* 괜찮음 */ }
   };
   return (
-    <div className="page mt-2 sm:hidden" data-testid="install-banner">
+    <div ref={ref} className="page mt-2 sm:hidden" data-testid="install-banner">
       <div className="flex items-center gap-3 border-y border-line py-1.5">
         <p className="min-w-0 flex-1 text-[14px] leading-snug text-muted">
           <Trans i18nKey="install.banner" components={{ b: <span className="text-ink" /> }} />

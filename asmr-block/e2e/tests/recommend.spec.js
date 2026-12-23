@@ -40,7 +40,7 @@ test.describe('앱', () => {
     test.skip(!up, `앱 미리보기가 꺼져 있어요 (${APP})`);
   });
 
-  test('앱: 빗소리 취향 → 블록 구매 "내 취향" 탭과 홈 "취향 저격 블록"', async ({ page, request }) => {
+  test('앱: 빗소리 취향 → 상점 "내 취향" 탭과 홈 "취향 저격 블록"', async ({ page, request }) => {
     const user = await rainLover(request);
     await page.goto('/');
     await page.getByTestId('home-login').click();

@@ -49,6 +49,8 @@ function DragArt() {
         <GlassBlock category={cat('rain.rain')} n={3} x={0} glow="b" />
         <GlassBlock category={cat('crinkle.leaf')} n={2} x={3} glow="b" />
       </div>
+      {/* 블록함의 블록은 몇 번이고 다시 쓸 수 있어서 끌고 나도 그 자리에 남음 */}
+      <div className="absolute opacity-45" style={{ left: 3.35 * U, top: 4.469 * U }}><GlassBlock category={cat('tap.tapping')} n={3} on={0} /></div>
       <span className="absolute bottom-3 left-10 text-[13px] text-faint">{t('guideArt.myBlocks')}</span>
       {/* 끌리는 블록: 놓일 자리(셋째)에 그려 두고, 블록함 자리에서 옮겨 옴 */}
       <div className="g-drag g-anim g-lit absolute" style={{ left: 6.25 * U, top: 1.119 * U, '--dx': `${-2.9 * U}px`, '--dy': `${3.35 * U}px` }}>
@@ -107,7 +109,7 @@ function EditArt() {
       </div>
       <Finger className="g-tap" style={{ left: 5.75 * U, top: 150 }} />
       <span className="g-bubble g-anim absolute rounded-lg bg-card-active px-3 py-2 text-[14px]" style={{ left: 4.3 * U, top: 66, boxShadow: 'inset 0 0 0 1px var(--hair-strong)' }}>{t('guideArt.copyRemove')}</span>
-      <span className="g-late g-anim absolute text-[14px] text-ink" style={{ right: `calc(100% - ${5.9 * U}px)`, top: 58 }}>{t('guideArt.layered')}</span>
+      <span className="g-late g-anim absolute text-[14px] text-ink" style={{ right: `calc(100% - ${5.4 * U}px)`, top: 58 }}>{t('guideArt.layered')}</span>
     </div>
   );
 }

@@ -10,7 +10,7 @@ test.describe('앱', () => {
     test.skip(!up, `앱 미리보기가 꺼져 있어요 (${APP})`);
   });
 
-  test('블록 구매 → @닉네임 → 크리에이터 페이지, 블록 판매 → 녹음 가이드', async ({ page }) => {
+  test('상점 → @닉네임 → 크리에이터 페이지, 판매 → 녹음 가이드', async ({ page }) => {
     await page.goto('/explore');
     const link = page.locator('[data-testid^="creator-link-"]').first();
     await link.click();
@@ -131,9 +131,9 @@ test.describe('앱 영어판', () => {
     await page.getByTestId('open-profile').click();
     await page.getByTestId('lang-ko').click();
     await page.goBack();
-    await expect(page.locator('a[href="/explore"]').first()).toContainText('블록 구매');
+    await expect(page.locator('a[href="/explore"]').first()).toContainText('상점');
     await page.reload();
-    await expect(page.locator('a[href="/explore"]').first()).toContainText('블록 구매');
+    await expect(page.locator('a[href="/explore"]').first()).toContainText('상점');
     await page.getByTestId('open-profile').click();
     await page.getByTestId('lang-en').click();
     await page.goBack();

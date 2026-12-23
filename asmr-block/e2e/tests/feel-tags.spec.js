@@ -54,7 +54,7 @@ test.describe('앱', () => {
     test.skip(!up, `앱 미리보기가 꺼져 있어요 (${APP})`);
   });
 
-  test('앱: 블록 구매에서 #태그로 찾기 → 카드에 태그', async ({ page, request }) => {
+  test('앱: 상점에서 #태그로 찾기 → 카드에 태그', async ({ page, request }) => {
     const admin = await adminToken(request);
     const creator = await newUser(request, 'appfeel');
     const id = await uploadApproved(request, creator, admin, '앱 태그 블록');
@@ -70,6 +70,7 @@ test.describe('앱', () => {
 
     await page.goto('/explore');
     await page.getByTestId('tab-all').click();
+    await page.getByTestId('shop-narrow').click();
     await page.getByTestId('shop-feel-squishy').click();
     const card = page.getByTestId(`block-${id}`);
     await expect(card).toBeVisible();

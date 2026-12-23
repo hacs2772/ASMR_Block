@@ -8,7 +8,6 @@
     "minutes": "{{count}} min",
     "seconds": "{{count}} sec",
     "onceAround": "One loop",
-    "onceOnly": "Plays once",
     "justNow": "just now",
     "minutesAgo": "{{count}}m ago",
     "hoursAgo": "{{count}}h ago",
@@ -23,29 +22,6 @@
     "autoTitleEmpty": "My combo",
     "autoTitle_one": "{{first}} + {{count}} more",
     "autoTitle_other": "{{first}} + {{count}} more"
-  },
-  "stickers": {
-    "flagjp": "Japan",
-    "flagkr": "Korea",
-    "signal": "Signal",
-    "train": "Train",
-    "bird": "Bird",
-    "tree": "Tree",
-    "mountain": "Mountain",
-    "rain": "Rain",
-    "wave": "Waves",
-    "fire": "Campfire",
-    "moon": "Moon",
-    "wax": "Wax",
-    "soap": "Soap",
-    "keyboard": "Keyboard",
-    "brush": "Brush",
-    "mic": "Mic",
-    "pattern": {
-      "dots": "Dots",
-      "lines": "Stripes",
-      "none": "None"
-    }
   },
   "share": {
     "copied": "Link copied. Paste it into a chat to show a preview card.",
@@ -467,10 +443,8 @@
     "next": "Next"
   },
   "guideArt": {
-    "plate": "Baseplate",
     "myBlocks": "My blocks",
     "add": "Add",
-    "loop": "Loop",
     "m30": "30m",
     "h1": "1h",
     "h3": "3h",
@@ -478,8 +452,6 @@
     "howLong": "How long?",
     "save": "Save",
     "building": "We build one seamless track",
-    "clock": "11:40 PM",
-    "comboName": "Rainy night",
     "fades": "Fades out in 29:58",
     "copyRemove": "Copy · Remove",
     "layered": "Layered",
@@ -898,8 +870,6 @@
     "rowCombos_one": "in {{count}} combo",
     "rowCombos_other": "in {{count}} combos",
     "rowWeek": "+{{count}} this week",
-    "tingles": "Tingles",
-    "followers": "Followers",
     "more": "Followers {{followers}} · Tingles {{tingles}}",
     "rowTingles_one": "{{count}} tingle",
     "rowTingles_other": "{{count}} tingles"
@@ -1089,7 +1059,6 @@
     "saved": "Saved to your taste. We'll use it for picks.",
     "guestNote": "Log in to save this to your taste for picks.",
     "entry": "Tingle test",
-    "entryHint": "Listen 10 sec each and pick",
     "typeOf": "{{name}} type",
     "types": {
       "tap": "Tapping type",
@@ -1108,7 +1077,6 @@
     "button": "Got tingles",
     "hint": "Marks the block playing now",
     "done": "Marked ‘{{title}}’ as a tingle",
-    "undo": "Undo",
     "undone": "Tingle mark removed",
     "own": "You can't mark your own block",
     "nothing": "Nothing is playing right now",

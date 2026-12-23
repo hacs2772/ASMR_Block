@@ -94,7 +94,7 @@ function MicDistance() {
       <svg viewBox="0 0 150 150" className="h-[150px] w-[150px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round">
         <path d="M46 138V80h22v58M51 89h12M51 95h12" className="text-faint" />
         <g transform="rotate(-19 96 138)"><rect x="86" y="24" width="12" height="114" rx="4" /><path d="M98 34v92" className="text-faint" /></g>
-        <circle cx="101" cy="137" r="3" fill="#ffe9c4" stroke="none" /><circle cx="101" cy="137" r="8" fill="#ffe9c4" opacity="0.2" stroke="none" />
+        <circle cx="101" cy="137" r="3" style={{ fill: 'var(--dot)' }} stroke="none" /><circle cx="101" cy="137" r="8" style={{ fill: 'var(--dot)' }} opacity="0.2" stroke="none" />
       </svg>
       <span className="mic-line"><span>{t('rec.distance')}</span></span>
       <GlassBlock category={{ code: 'tap.tapping', groupCode: 'tap' }} n={2} u={40} on={0.85} />

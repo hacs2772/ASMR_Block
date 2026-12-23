@@ -146,7 +146,7 @@ test.describe('앱', () => {
     await page.goto('/notifications');
     const phone = page.getByTestId('notif-toggle-phone');
     await expect(phone).toBeVisible();
-    await expect(phone.getByRole('switch')).toBeDisabled();
+    await expect(phone).toBeDisabled();
     await expect(page.getByText('설치용 앱에서 켤 수 있어요.')).toBeVisible();
     await expectNoSideScroll(page);
 

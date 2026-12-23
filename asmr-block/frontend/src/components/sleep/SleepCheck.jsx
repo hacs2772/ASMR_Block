@@ -58,7 +58,7 @@ function SleepCheck({ className = '' }) {
             {RATINGS.map((r) => (
               <button key={r.value} type="button" onClick={() => answer(r.value)} disabled={busy} className="btn-line btn-sm" data-testid={`sleep-${r.key}`}>{t(`sleepLog.${r.key}`)}</button>
             ))}
-            <button type="button" className="btn-ghost btn-sm px-3 text-faint" onClick={() => answer(0)} disabled={busy} data-testid="sleep-skip">{t('sleepLog.skip')}</button>
+            <button type="button" className="btn-ghost btn-sm px-1 text-faint" onClick={() => answer(0)} disabled={busy} data-testid="sleep-skip">{t('sleepLog.skip')}</button>
           </div>
         </div>
       )}

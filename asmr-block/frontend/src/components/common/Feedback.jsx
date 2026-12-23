@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { IoChatbubbleOutline } from 'react-icons/io5';
 import { toast } from 'react-toastify';
@@ -11,8 +11,9 @@ import Dialog from './Dialog';
 /** 의견 보내기 창 (어디서든 useFeedback.getState().open()으로 열기) */
 export const useFeedback = create((set) => ({
   isOpen: false,
-  /** 바닥글 맨 아래가 보이는지 (Footer.jsx) */
-  atFooter: false,
+  /** 떠 있는 의견 버튼이 가리면 안 되는 줄 중 지금 보이는 것 (useNoFabOver) */
+  covers: [],
+  cover: (name, on) => set((s) => ({ covers: on ? [...s.covers.filter((n) => n !== name), name] : s.covers.filter((n) => n !== name) })),
   open: () => set({ isOpen: true }),
   close: () => set({ isOpen: false }),
 }));
@@ -59,14 +60,27 @@ export function FeedbackModal() {
   );
 }
 
-/** 화면 오른쪽 아래 작은 "의견" 버튼 (편집기·관리자 화면, 소리를 듣는 동안, 바닥글까지 내려왔을 때는 숨김) */
+/** 이 줄이 보이는 동안은 떠 있는 의견 버튼을 숨김: 휴대폰에서 바닥글의 "English"와 홈 화면에 추가 띠의 닫기를 가렸음 */
+export function useNoFabOver(name, on = true) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!on || !ref.current || typeof IntersectionObserver === 'undefined') return undefined;
+    const { cover } = useFeedback.getState();
+    const watch = new IntersectionObserver((rows) => cover(name, rows[rows.length - 1].isIntersecting));
+    watch.observe(ref.current);
+    return () => { watch.disconnect(); cover(name, false); };
+  }, [name, on]);
+  return ref;
+}
+
+/** 화면 오른쪽 아래 작은 "의견" 버튼 (편집기·관리자 화면, 소리를 듣는 동안, 가리면 안 되는 줄이 보일 때는 숨김) */
 export function FeedbackFab() {
   const { t } = useTranslation();
   const open = useFeedback((s) => s.open);
-  const atFooter = useFeedback((s) => s.atFooter);
+  const covered = useFeedback((s) => s.covers.length > 0);
   const playing = usePreviewStore((s) => !!s.now);
   const { pathname } = useLocation();
-  if (playing || atFooter || pathname.startsWith('/create') || pathname.startsWith('/admin')) return null;
+  if (playing || covered || pathname.startsWith('/create') || pathname.startsWith('/admin')) return null;
   return (
     <button type="button" onClick={open} data-testid="feedback-fab" aria-label={t('feedback.title')} title={t('feedback.title')}
       style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}

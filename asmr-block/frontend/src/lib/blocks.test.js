@@ -1,7 +1,6 @@
 import i18n from '../locales';
 import en from '../locales/en.json';
 import { categoryLabel, groupDescription, groupLabel } from './blocks';
-import { stickerName } from './stickers';
 
 // 서버 블록 응답의 category 모양 (소분류 + groupCode · parentName)
 const sub = { id: 42, name: '탭핑', code: 'tap.tapping', groupCode: 'tap', parentId: 2, parentName: '탭핑·타건' };
@@ -34,15 +33,6 @@ describe('분류 이름 (화면 언어)', () => {
     expect(groupLabel({ code: 'new.thing', groupCode: 'new', parentName: 'New group' })).toBe('New group');
     expect(groupDescription({ code: 'tap', description: '탭핑 설명' })).toBe(en.catDesc.tap);
     expect(groupDescription({ code: 'tap', description: 'Taps' })).toBe('Taps');
-  });
-
-  it('스티커 이름: 영어면 nameEn → 사전 → 한국어 이름, 한국어면 이름 그대로', async () => {
-    const custom = { code: 'moon1', name: '보름달', nameEn: 'Full moon' };
-    expect(stickerName(custom)).toBe('보름달');
-    await i18n.changeLanguage('en');
-    expect(stickerName(custom)).toBe('Full moon');
-    expect(stickerName({ code: 'flagjp', name: '일본' })).toBe(en.stickers.flagjp);
-    expect(stickerName({ code: 'moon2', name: '반달' })).toBe('반달');
   });
 });
 

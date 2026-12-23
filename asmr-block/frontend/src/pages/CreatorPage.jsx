@@ -128,7 +128,7 @@ function CreatorPage() {
         <CreatorLinks links={creator.links} nickname={creator.nickname} />
         <p className="mt-3 text-[15px] text-faint">
           <span data-testid="creator-stats">{t('creator.stats', { blocks: creator.blockCount, collectors: creator.collectorCount, plays: creator.playCount })}</span>
-          {' · '}
+          {'\u00A0· '}
           <span data-testid="creator-follow-stats">{t('creator.more', { followers: creator.followerCount ?? 0, tingles: creator.tingleCount ?? 0 })}</span>
         </p>
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { adminApi, errorMessage } from '../../api/api';
-import { ICON_CHOICES, iconOf, TRIGGER_COLOR } from '../../lib/blocks';
+import { TRIGGER_COLOR } from '../../lib/blocks';
 import BlockLoader from '../brand/BlockLoader';
 import GlassBlock from '../brand/GlassBlock';
 import TagManager from './TagManager';
@@ -10,7 +10,7 @@ import { AdminHead, HiddenBadge, RowActions } from './AdminRow';
 const COLOR_PRESETS = [...Object.values(TRIGGER_COLOR), '#E879F9', '#F59E0B', '#14B8A6', '#6366F1'];
 
 /**
- * 트리거 종류 관리: 묶음(대분류) = 블록 색, 소분류 = 블록 아이콘.
+ * 트리거 종류 관리: 묶음(대분류) = 유리 색, 소분류 = 그 묶음 안의 소리.
  * 바꾸면 앱·웹 메뉴에 바로 (앱 업데이트 필요 없음). 블록이 달려 있을 수 있어 지우지 않고 숨김
  */
 function CategoryManager() {
@@ -131,7 +131,6 @@ function CategoryForm({ initial, isGroup, parentColor, parentCode, onSave, onCan
   const [name, setName] = useState(initial?.name || '');
   const [code, setCode] = useState('');
   const [color, setColor] = useState(initial?.color || COLOR_PRESETS[0]);
-  const [icon, setIcon] = useState(initial?.icon || 'musical-notes');
   const [description, setDescription] = useState(initial?.description || '');
   const [nameEn, setNameEn] = useState(initial?.nameEn || '');
   const [descriptionEn, setDescriptionEn] = useState(initial?.descriptionEn || '');
@@ -141,7 +140,7 @@ function CategoryForm({ initial, isGroup, parentColor, parentCode, onSave, onCan
   const submit = async (e) => {
     e.preventDefault();
     // 영어 이름·설명: 빈 칸으로 저장하면 지움 (영어 화면은 기본 영어 이름이나 한국어 이름)
-    const body = { name: name.trim(), nameEn: nameEn.trim(), icon };
+    const body = { name: name.trim(), nameEn: nameEn.trim() };
     if (isGroup) Object.assign(body, { color, description: description.trim(), descriptionEn: descriptionEn.trim() });
     if (!editing && code.trim()) body.code = code.trim();
     setSaving(true);
@@ -206,20 +205,6 @@ function CategoryForm({ initial, isGroup, parentColor, parentCode, onSave, onCan
           </div>
         </div>
       )}
-      <div className="mt-6">
-        <span className="label">앱 아이콘 <span className="font-normal text-muted">{icon}</span></span>
-        <div className="grid max-h-44 grid-cols-8 gap-1 overflow-y-auto rounded-[10px] bg-plate p-2 sm:grid-cols-12">
-          {ICON_CHOICES.map((name) => {
-            const Icon = iconOf({ icon: name });
-            return (
-              <button key={name} type="button" onClick={() => setIcon(name)} title={name} aria-label={name}
-                className={`flex h-9 items-center justify-center rounded-lg ${icon === name ? 'bg-lamp-soft text-lamp-text' : 'text-muted hover:text-ink'}`} aria-pressed={icon === name}>
-                <Icon size={18} />
-              </button>
-            );
-          })}
-        </div>
-      </div>
       <div className="mt-6 flex gap-3">
         <button type="submit" className="btn-main btn-sm" disabled={saving || !name.trim()} data-testid="category-save">
           {saving ? '저장 중…' : editing ? '저장' : '추가'}

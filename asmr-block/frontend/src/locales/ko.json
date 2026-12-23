@@ -8,7 +8,6 @@
     "minutes": "{{count}}분",
     "seconds": "{{count}}초",
     "onceAround": "한 바퀴",
-    "onceOnly": "한 바퀴만",
     "justNow": "방금",
     "minutesAgo": "{{count}}분 전",
     "hoursAgo": "{{count}}시간 전",
@@ -22,29 +21,6 @@
   "editor": {
     "autoTitleEmpty": "나만의 조합",
     "autoTitle": "{{first}} 외 {{count}}개"
-  },
-  "stickers": {
-    "flagjp": "일본",
-    "flagkr": "한국",
-    "signal": "신호등",
-    "train": "기차",
-    "bird": "새",
-    "tree": "나무",
-    "mountain": "산",
-    "rain": "비",
-    "wave": "파도",
-    "fire": "모닥불",
-    "moon": "달",
-    "wax": "왁스",
-    "soap": "비누",
-    "keyboard": "키보드",
-    "brush": "브러시",
-    "mic": "마이크",
-    "pattern": {
-      "dots": "점",
-      "lines": "빗금",
-      "none": "없음"
-    }
   },
   "share": {
     "copied": "링크를 복사했어요. 카톡에 붙여 넣으면 미리보기 카드가 나와요.",
@@ -458,10 +434,8 @@
     "next": "다음"
   },
   "guideArt": {
-    "plate": "바닥판",
     "myBlocks": "내 블록함",
     "add": "담기",
-    "loop": "한 바퀴",
     "m30": "30분",
     "h1": "1시간",
     "h3": "3시간",
@@ -469,8 +443,6 @@
     "howLong": "얼마나 들을까요?",
     "save": "저장",
     "building": "끊김 없는 완성본을 만들어요",
-    "clock": "오후 11:40",
-    "comboName": "비 오는 밤",
     "fades": "29:58 뒤에 스르르 꺼져요",
     "copyRemove": "복제 · 빼기",
     "layered": "레이어드",
@@ -878,8 +850,6 @@
     "rowCollected": "담은 사람 {{count}}명",
     "rowCombos": "조합 {{count}}개",
     "rowWeek": "이번 주 +{{count}}",
-    "tingles": "팅글 왔어요",
-    "followers": "팔로워",
     "more": "팔로워 {{followers}}명 · 팅글 왔어요 {{tingles}}번",
     "rowTingles": "팅글 {{count}}번"
   },
@@ -1060,7 +1030,6 @@
     "saved": "결과를 내 취향에 담았어요. 추천에 쓸게요.",
     "guestNote": "로그인하면 결과가 내 취향에 담겨 추천에 쓰여요.",
     "entry": "팅글 찾기 테스트",
-    "entryHint": "트리거마다 10초씩 들어 보고 고르기",
     "typeOf": "{{name}}형",
     "types": {
       "tap": "톡톡 탭핑형",
@@ -1079,7 +1048,6 @@
     "button": "팅글 왔어요",
     "hint": "지금 나오는 블록에 표시돼요",
     "done": "‘{{title}}’에 팅글 표시를 했어요",
-    "undo": "되돌리기",
     "undone": "팅글 표시를 지웠어요",
     "own": "내가 올린 블록에는 표시할 수 없어요",
     "nothing": "지금 나오는 블록이 없어요",
