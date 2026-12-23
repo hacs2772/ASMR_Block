@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { followApi } from '@/api/endpoints';
+import { queries } from '@/api/queries';
 import { notify } from '@/lib/dialog';
 import { PersonRow, Setting } from './Setting';
 
@@ -12,7 +13,7 @@ import { PersonRow, Setting } from './Setting';
 export function Following() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: ['following'], queryFn: followApi.list });
+  const query = useQuery(queries.following);
   const list = query.data ?? [];
 
   const unfollow = async (id: number) => {

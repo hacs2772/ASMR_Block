@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import authApi from '../api/authApi';
+import useHiddenStore from './hiddenStore';
 import useWalletStore from './walletStore';
 import i18n, { currentLang, LANG_KEY, setLang } from '../locales';
 
@@ -116,7 +117,9 @@ const useAuthStore = create(
         }
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');
+        // 같은 브라우저에서 다음 사람이 들어와도 앞사람의 코인·숨긴 크리에이터가 따라가지 않게
         useWalletStore.getState().clear();
+        useHiddenStore.setState({ ids: [] });
         set({
           user: null,
           isAuthenticated: false,

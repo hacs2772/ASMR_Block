@@ -1,7 +1,7 @@
 import { ApiError } from '@/api/client';
 import { authApi, userApi } from '@/api/endpoints';
 import { betaGuest, session } from '@/lib/session';
-import { useAuth } from '@/store/auth';
+import { START_WAIT_MS, useAuth } from '@/store/auth';
 
 jest.mock('@/lib/config', () => ({ API_URL: 'http://api.test/api/v1' }));
 jest.mock('@/lib/pushNotice', () => ({ disablePush: jest.fn(async () => undefined), forgetPush: jest.fn(async () => undefined) }));
@@ -42,6 +42,31 @@ describe('앱을 켤 때 로그인 확인', () => {
     jest.mocked(userApi.me).mockResolvedValueOnce(me as never);
     await useAuth.getState().refreshUser();
     expect(useAuth.getState().user).toEqual(me);
+  });
+
+  it('인터넷이 아주 느리면 로그인한 채로 먼저 시작하고, 내 정보는 늦게라도 채움', async () => {
+    jest.useFakeTimers();
+    let answer: (user: unknown) => void = () => {};
+    jest.mocked(userApi.me).mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }) as never);
+    const started = useAuth.getState().bootstrap();
+    await jest.advanceTimersByTimeAsync(START_WAIT_MS - 1);
+    expect(useAuth.getState().status).toBe('loading');
+    await jest.advanceTimersByTimeAsync(1);
+    expect(useAuth.getState()).toMatchObject({ status: 'signedIn', user: null });
+    answer(me);
+    await started;
+    expect(useAuth.getState().user).toEqual(me);
+
+    // 늦은 답이 오기 전에 로그아웃했으면 되살아나지 않음
+    useAuth.setState({ status: 'loading', user: null });
+    jest.mocked(userApi.me).mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }) as never);
+    const again = useAuth.getState().bootstrap();
+    await jest.advanceTimersByTimeAsync(START_WAIT_MS);
+    useAuth.setState({ status: 'guest', user: null });
+    answer(me);
+    await again;
+    expect(useAuth.getState()).toMatchObject({ status: 'guest', user: null });
+    jest.useRealTimers();
   });
 
   it('서버가 이 로그인을 거절하면(401·없는 사람) 로그아웃', async () => {

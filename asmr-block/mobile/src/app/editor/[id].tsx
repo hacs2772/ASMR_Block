@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -63,7 +63,8 @@ export default function EditorScreen() {
   // 저장 안 한 것이 있으면 나갔다 와도 이어서, 다 저장했으면 다음에 열 때 새로 (예전에는 저장한 조합이 "새 조합"에 그대로 남아 있었음)
   useEffect(() => () => { if (!useEditor.getState().isModified) useEditor.setState({ sessionKey: null }); }, []);
 
-  // 처음 열 때 한 번만 불러옴 (편집 중인 내용을 덮어쓰지 않도록)
+  // 처음 열 때 한 번만 불러옴 (편집 중인 내용을 덮어쓰지 않도록). 기억해 둔 것이 오래됐으면 새로 받을 때까지 기다림:
+  // 앱은 며칠씩 켜져 있어서, 옛 내용으로 열면 그사이 웹사이트에서 고친 것을 저장할 때 덮어씀
   const sessionKey = editor.sessionKey;
   const routeKey = playlistId === null ? (start ? `new:${start}` : 'new') : String(playlistId);
   useEffect(() => {
@@ -80,8 +81,8 @@ export default function EditorScreen() {
           }
         })
         .catch(() => notify(i18n.t('editorScreen.libraryFailed')));
-    } else if (detail.data) useEditor.getState().load(detail.data);
-  }, [sessionKey, routeKey, playlistId, detail.data, start, status, queryClient]);
+    } else if (detail.data && !detail.isFetching) useEditor.getState().load(detail.data);
+  }, [sessionKey, routeKey, playlistId, detail.data, detail.isFetching, start, status, queryClient]);
 
   const save = useMutation({
     mutationFn: () => {
@@ -119,11 +120,9 @@ export default function EditorScreen() {
     leave();
   };
 
-  const bar = <Stack.Screen options={{ headerShown: false }} />;
   if (status !== 'signedIn' || sessionKey !== routeKey) {
     return (
       <View style={[styles.screen, { paddingTop: insets.top + 6 }]}>
-        {bar}
         <View style={styles.top}><IconButton icon="chevron-back" label={t('common.back')} onPress={leave} /></View>
         {status !== 'signedIn' ? <LoginNeeded />
           : detail.isError ? <EmptyState title={t('editorScreen.loadFailed')} message={(detail.error as Error).message} style={{ marginHorizontal: space.page }} />
@@ -149,7 +148,6 @@ export default function EditorScreen() {
 
   return (
     <View ref={rootRef} style={styles.screen} collapsable={false} onLayout={() => rootRef.current?.measureInWindow((x, y) => setOrigin({ x, y }))}>
-      {bar}
       <View style={[styles.top, { paddingTop: insets.top + 6 }]}>
         <IconButton icon="chevron-back" label={t('common.back')} onPress={leave} />
         <View style={[styles.name, naming && styles.naming]}>

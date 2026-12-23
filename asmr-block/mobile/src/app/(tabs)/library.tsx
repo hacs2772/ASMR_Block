@@ -1,19 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
-import { BetaLoginButton, useBetaOpen } from '@/components/BetaLoginButton';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { queries } from '@/api/queries';
 import { Text } from '@/components/AppText';
+import { BetaLoginButton, useBetaOpen } from '@/components/BetaLoginButton';
 import { BlockLoader } from '@/components/BlockLoader';
-import { playlistApi } from '@/api/endpoints';
-import { canDownload, listSaved, localUriOfSaved, type SavedTrack } from '@/audio/downloads';
-import { usePlayer } from '@/audio/PlayerProvider';
-import { BenchThumb } from '@/components/brand/Bench';
 import { ComboRow, openCombo } from '@/components/ComboCard';
-import { playingArt } from '@/components/MiniPlayer';
+import { SavedCombos } from '@/components/SavedCombos';
 import { TriggerPicker } from '@/components/tingle/TriggerPicker';
 import { Button, EmptyState, SectionTitle, TextButton } from '@/components/ui';
-import { formatMinutes } from '@/lib/format';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { useAuth } from '@/store/auth';
 import { colors, space } from '@/theme';
 import { useTranslation } from 'react-i18next';
@@ -25,14 +22,9 @@ export default function LibraryScreen() {
   const { t } = useTranslation();
   const status = useAuth((s) => s.status);
   const beta = useBetaOpen();
-  const mine = useQuery({ queryKey: ['playlists', 'mine'], queryFn: playlistApi.mine, enabled: status === 'signedIn' });
-  const [saved, setSaved] = useState<SavedTrack[]>([]);
+  const mine = useQuery({ ...queries.myCombos, enabled: status === 'signedIn' });
+  const pull = usePullRefresh(() => mine.refetch());
   const [quickOpen, setQuickOpen] = useState(false);
-  const player = usePlayer();
-
-  useFocusEffect(useCallback(() => {
-    listSaved().then(setSaved);
-  }, []));
 
   if (status !== 'signedIn') {
     return (
@@ -45,17 +37,13 @@ export default function LibraryScreen() {
     );
   }
 
-  const playSaved = (track: SavedTrack) => {
-    player.play({ ...track, uri: localUriOfSaved(track), isLocal: true });
-    router.push({ pathname: '/player/[id]', params: { id: String(track.playlistId), offline: '1' } });
-  };
   const combos = mine.data?.content ?? [];
 
   return (
     <ScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={mine.isRefetching} onRefresh={() => void mine.refetch()} tintColor={colors.muted} />}
+      refreshControl={<RefreshControl {...pull} />}
     >
       <View style={styles.inset}>
         <Text style={styles.lead}>{t('library.lead')}</Text>
@@ -65,20 +53,7 @@ export default function LibraryScreen() {
       </View>
       {quickOpen && <TriggerPicker />}
 
-      {canDownload && saved.length > 0 && (
-        <View style={[styles.section, styles.inset]}>
-          <SectionTitle>{t('library.saved')}</SectionTitle>
-          {saved.map((track) => (
-            <Pressable key={track.playlistId} onPress={() => playSaved(track)} style={styles.savedRow} accessibilityRole="button" accessibilityLabel={t('combo.playA11y', { title: track.title })}>
-              <BenchThumb combo={playingArt(track)} />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={styles.savedTitle} numberOfLines={2}>{track.title}</Text>
-                <Text style={styles.savedLine}>{t('combo.loop', { length: formatMinutes(track.duration) })}</Text>
-              </View>
-            </Pressable>
-          ))}
-        </View>
-      )}
+      <SavedCombos style={[styles.section, styles.inset]} />
 
       <View style={[styles.section, styles.inset]}>
         <SectionTitle>{t('library.mine')}</SectionTitle>
@@ -99,7 +74,4 @@ const styles = StyleSheet.create({
   section: { marginTop: 40 },
   short: { paddingTop: 0 },
   empty: { color: colors.muted, fontSize: 15, lineHeight: 23 },
-  savedRow: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 14, borderTopWidth: 1, borderTopColor: colors.border },
-  savedTitle: { color: colors.text, fontSize: 17, lineHeight: 23, fontWeight: '500', letterSpacing: -0.2 },
-  savedLine: { color: colors.muted, fontSize: 14, lineHeight: 20, marginTop: 2 },
 });

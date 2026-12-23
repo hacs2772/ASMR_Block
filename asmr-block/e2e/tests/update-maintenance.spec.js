@@ -129,6 +129,8 @@ test.describe('앱', () => {
 
   test('앱을 켤 때 점검 중이어도 로그인이 풀리지 않고, 다시 되면 띠가 내려감', async ({ page, request }) => {
     const user = await newUser(request, 'amaint');
+    await api(request, 'POST', '/me/blocks/1', user.token);
+    await api(request, 'POST', '/playlists', user.token, { title: '점검 전에 만든 조합', isPublic: false, main: { items: [{ blockId: 1, repeat: 2 }] } });
     const login = await request.post(`${API}/auth/login`, { data: { email: user.email, password: user.password } });
     const tokens = (await login.json()).data;
     await page.addInitScript(([access, refresh]) => {
@@ -139,13 +141,15 @@ test.describe('앱', () => {
     await serverDown(page);
     await page.goto('/');
     await expect(page.getByTestId('server-maintenance')).toBeVisible();
-    // 로그인 버튼이 아니라 로그인한 홈 (내 정보는 아직 못 받음)
+    // 로그인 버튼이 아니라 로그인한 홈 (내 정보는 아직 못 받음). 조합을 못 받은 것뿐이라 "첫 조합 고르기"로 바뀌지 않음
     await expect(page.getByTestId('home-login')).toHaveCount(0);
+    await expect(page.getByTestId('home-offline')).toBeVisible();
 
     await page.unroute(API_PATH);
     await retryServer(page);
     await expect(page.getByTestId('server-banner')).toHaveCount(0);
-    // 다시 되면 내 정보도 받아서 닉네임이 보임
+    // 다시 되면 내 조합이 돌아오고, 내 정보도 받아서 닉네임이 보임
+    await expect(page.getByText('점검 전에 만든 조합').filter({ visible: true }).first()).toBeVisible();
     await page.getByTestId('open-profile').first().click();
     await expect(page.getByTestId('nickname-input')).toHaveValue(user.nickname);
     expect(await page.evaluate(() => localStorage.getItem('asmr.accessToken'))).toBeTruthy();

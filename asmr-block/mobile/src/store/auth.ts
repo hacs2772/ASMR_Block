@@ -21,6 +21,9 @@ async function syncLanguage(user: User, adopt: boolean, set: (s: Partial<AuthSta
   }
 }
 
+/** 앱을 켤 때 내 정보를 기다리는 시간. 인터넷이 아주 느리면 로그인한 채로 먼저 시작 (내려받은 조합은 바로 들을 수 있게) */
+export const START_WAIT_MS = 5000;
+
 type AuthState = {
   /** loading: 앱 시작 시 저장된 토큰 확인 중 / guest: 비로그인(둘러보기 가능) / signedIn: 로그인 */
   status: 'loading' | 'guest' | 'signedIn';
@@ -50,17 +53,24 @@ export const useAuth = create<AuthState>((set, get) => ({
       set({ status: 'guest', user: null });
       return;
     }
+    const slow = setTimeout(() => set({ status: 'signedIn', user: null }), START_WAIT_MS);
+    let user: User | null = null;
+    let rejected = false;
     try {
-      set({ status: 'signedIn', user: await userApi.me() });
+      user = await userApi.me();
     } catch (e) {
-      // 점검 중·인터넷 끊김이면 로그인은 그대로 두고 (내려받은 조합은 들을 수 있게) 다시 되면 내 정보를 받음 (_layout)
-      if (isUnreachable(e)) {
-        set({ status: 'signedIn', user: null });
-        return;
-      }
+      rejected = !isUnreachable(e);
+    }
+    clearTimeout(slow);
+    // 느려서 먼저 시작한 사이에 로그아웃했거나 내 정보를 이미 받았으면 그대로 둠
+    if (get().status === 'guest' || get().user) return;
+    if (rejected) {
       await session.clear();
       set({ status: 'guest', user: null });
+      return;
     }
+    // 점검 중·인터넷 끊김이면(user = null) 로그인은 그대로 두고 (내려받은 조합은 들을 수 있게) 다시 되면 내 정보를 받음 (_layout)
+    set({ status: 'signedIn', user });
   },
 
   refreshUser: async () => {

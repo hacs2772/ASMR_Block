@@ -1,26 +1,29 @@
-import { BetaLoginButton, useBetaOpen } from '@/components/BetaLoginButton';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '@/components/AppText';
-import { catalogApi, playlistApi, recommendApi } from '@/api/endpoints';
-import type { Block, PlaylistSummary } from '@/api/types';
+import { queries } from '@/api/queries';
+import type { Block, BlockRecommendations, PlaylistSummary } from '@/api/types';
 import { usePlayer } from '@/audio/PlayerProvider';
 import { usePreview } from '@/audio/usePreview';
 import { AdSlot } from '@/components/AdSlot';
+import { BetaLoginButton, useBetaOpen } from '@/components/BetaLoginButton';
 import { BlockLoader } from '@/components/BlockLoader';
 import { BlockScroller } from '@/components/BlockShelf';
 import { Bench, ROW_BOTTOM } from '@/components/brand/Bench';
 import { snapUnit } from '@/components/brand/GlassBlock';
 import { useFlicker } from '@/components/brand/light';
 import { ComboRow, openCombo, useComboLine } from '@/components/ComboCard';
+import { SavedCombos } from '@/components/SavedCombos';
 import { GoodNightCombos } from '@/components/sleep/GoodNightCombos';
 import { SleepCheck } from '@/components/sleep/SleepCheck';
 import { TriggerPicker } from '@/components/tingle/TriggerPicker';
 import { TonightCard } from '@/components/tonight/TonightCard';
-import { Button, PlayButton, SectionTitle, TextButton } from '@/components/ui';
+import { Button, EmptyState, PlayButton, SectionTitle, TextButton } from '@/components/ui';
 import { UpdateBanner } from '@/components/UpdateGate';
+import { useAfter } from '@/hooks/useAfter';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { comboLayout, photoOf } from '@/lib/glass';
 import { tasteNames } from '@/lib/recommend';
 import { useAuth } from '@/store/auth';
@@ -28,6 +31,7 @@ import { colors, display, space } from '@/theme';
 import { useTranslation } from 'react-i18next';
 
 const MORE_LIMIT = 3;
+type Preview = ReturnType<typeof usePreview>;
 
 /**
  * 홈: 맨 위는 "내 조합 바로 듣기"(가장 많이 쓰는 것) → 오늘 밤 조합 한 줄 → 나머지 조합 → 요즘 팅글 많이 오는 블록 → 광고 자리.
@@ -35,53 +39,59 @@ const MORE_LIMIT = 3;
  * 설명·단어장은 오른쪽 위 ? 도움말로, 다른 사람 조합은 추천 탭으로
  */
 export default function HomeScreen() {
+  // 로그인하면 내용이 통째로 바뀌니 화면도 새로 (맨 위부터)
+  return useAuth((s) => s.status === 'signedIn') ? <MyHome /> : <GuestHome />;
+}
+
+function MyHome() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const status = useAuth((s) => s.status);
-  const signedIn = status === 'signedIn';
-  const mine = useQuery({ queryKey: ['playlists', 'mine'], queryFn: playlistApi.mine, enabled: signedIn });
-  const trending = useQuery({ queryKey: ['blocks', 'trending'], queryFn: () => catalogApi.trending(10) });
-  // 로그인했고 취향을 알면 "취향 저격 블록"(아직 없는 블록), 아니면 요즘 뜨는 블록
-  const forYou = useQuery({ queryKey: ['blocks', 'forYou', 'home'], queryFn: () => recommendApi.blocks(10), enabled: signedIn });
-  const picks = signedIn && forYou.data?.personalized ? forYou.data : null;
-  const shelf = picks ? picks.blocks : trending.data ?? [];
+  const mine = useQuery(queries.myCombos);
+  const trending = useQuery(queries.homeTrending);
+  // 취향을 알면 "취향 저격 블록"(아직 없는 블록), 아니면 요즘 뜨는 블록
+  const forYou = useQuery(queries.homeForYou);
+  const night = useQuery(queries.sleepPending);
+  const good = useQuery(queries.goodCombos);
   const preview = usePreview();
+  const pull = usePullRefresh(() => Promise.all([
+    mine.refetch(), trending.refetch(), forYou.refetch(), queryClient.invalidateQueries({ queryKey: ['sleep'] }),
+  ]));
+  // 아침 카드나 블록 선반이 늦게 끼어들면 보던 것이 밀려서, 다 받은 뒤 한 번에 (느려도 1초까지만 기다림)
+  const late = useAfter(1000);
+  const waiting = mine.isLoading || (!late && [trending, forYou, night, good].some((q) => q.isLoading));
+  const picks = forYou.data?.personalized ? forYou.data : null;
   const combos = mine.data?.content ?? [];
   const [first, ...rest] = combos;
 
+  if (waiting) return <View style={styles.screen}><BlockLoader style={{ marginVertical: 80 }} /></View>;
+  // 인터넷이 없거나 점검 중이라 조합을 못 받음: 트리거 고르기를 보여 주면 조합이 사라진 것처럼 보임 → 휴대폰에 저장한 것을 바로 듣게
+  if (!first && mine.isError) {
+    return (
+      <ScrollView style={styles.screen} contentContainerStyle={styles.content} refreshControl={<RefreshControl {...pull} />}>
+        <View style={styles.inset} testID="home-offline"><EmptyState title={t('errors.offline')} message={mine.error.message} /></View>
+        <SavedCombos style={[styles.inset, { marginTop: 36 }]} />
+      </ScrollView>
+    );
+  }
   return (
-    <ScrollView
-      // 로그인하면 내용이 통째로 바뀌니 맨 위부터 (안 그러면 아래쪽 로그인 버튼까지 내려온 자리에 그대로 있음)
-      key={signedIn ? 'mine' : 'welcome'}
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-      refreshControl={
-        <RefreshControl refreshing={mine.isRefetching}
-          onRefresh={() => { void mine.refetch(); void trending.refetch(); void forYou.refetch(); void queryClient.invalidateQueries({ queryKey: ['sleep'] }); }} tintColor={colors.muted} />
-      }
-    >
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl {...pull} />}>
       {/* 새 버전이 나왔으면 (닫으면 그 버전은 다시 안 나옴) */}
       <UpdateBanner />
-      <View style={styles.inset}>
-        {/* 아침 한 번: 어젯밤 잘 잤어요? (어젯밤 조합을 틀었을 때만) */}
-        <SleepCheck />
-      </View>
+      {/* 아침 한 번: 어젯밤 잘 잤어요? (어젯밤 조합을 틀었을 때만) */}
+      <View style={styles.inset}><SleepCheck /></View>
 
-      {!signedIn ? <Welcome blocks={trending.data ?? []} preview={preview} />
-        : mine.isLoading ? <BlockLoader style={{ marginVertical: 80 }} />
-          : !first ? (
-            <>
-              <View style={styles.inset}>
-                <Text style={styles.title} accessibilityRole="header">{t('home.pickTitle')}</Text>
-                <Text style={styles.lead}>{t('home.pickBody')}</Text>
-              </View>
-              <TriggerPicker />
-            </>
-          ) : <LastCombo playlist={first} />}
+      {first ? <LastCombo playlist={first} /> : (
+        <>
+          <View style={styles.inset}>
+            <Text style={styles.title} accessibilityRole="header">{t('home.pickTitle')}</Text>
+            <Text style={styles.lead}>{t('home.pickBody')}</Text>
+          </View>
+          <TriggerPicker />
+        </>
+      )}
 
       {/* 오늘 밤 조합: 한 줄(AI) 또는 내 취향으로 두 줄을 쌓아 바로 듣기 */}
-      {signedIn && !mine.isLoading && <View style={[styles.inset, { marginTop: first ? 26 : 40 }]}><TonightCard /></View>}
+      <View style={[styles.inset, { marginTop: first ? 26 : 40 }]}><TonightCard /></View>
 
       {rest.length > 0 && (
         <View style={[styles.inset, { marginTop: 14 }]}>
@@ -93,18 +103,43 @@ export default function HomeScreen() {
       {/* 잘 잤던 날 들은 조합 다시 듣기 (잠 기록에서 잘 잤어요라고 답한 밤의 조합, 없으면 안 보임) */}
       <View style={styles.inset}><GoodNightCombos /></View>
 
-      {shelf.length > 0 && (
-        <View style={styles.shelf} testID={picks ? 'home-for-you' : 'home-trending'}>
-          <SectionTitle style={styles.shelfHead} hint={picks ? t('forYou.homeEyebrow', { triggers: tasteNames(picks) }) : undefined}>
-            {picks ? t('forYou.homeTitle') : t('home.trendTitle')}
-          </SectionTitle>
-          <BlockScroller blocks={shelf} preview={preview} />
-          <TextButton title={t('home.moreShop')} onPress={() => router.push('/explore')} style={styles.more} />
-        </View>
-      )}
-
+      <HomeShelf picks={picks} blocks={picks ? picks.blocks : trending.data ?? []} preview={preview} />
       <View style={[styles.inset, { marginTop: 36 }]}><AdSlot index={0} /></View>
     </ScrollView>
+  );
+}
+
+function GuestHome() {
+  const trending = useQuery(queries.homeTrending);
+  const beta = useQuery(queries.betaStatus);
+  const preview = usePreview();
+  const pull = usePullRefresh(() => trending.refetch());
+  const late = useAfter(1000);
+  const blocks = trending.data ?? [];
+
+  if (!late && (trending.isLoading || beta.isLoading)) return <View style={styles.screen}><BlockLoader style={{ marginVertical: 80 }} /></View>;
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} refreshControl={<RefreshControl {...pull} />}>
+      <UpdateBanner />
+      <Welcome blocks={blocks} preview={preview} />
+      <HomeShelf picks={null} blocks={blocks} preview={preview} />
+      <View style={[styles.inset, { marginTop: 36 }]}><AdSlot index={0} /></View>
+    </ScrollView>
+  );
+}
+
+/** 블록 선반 한 줄: 취향 저격 블록(picks) 또는 요즘 팅글 많이 오는 블록 */
+function HomeShelf({ picks, blocks, preview }: { picks: BlockRecommendations | null; blocks: Block[]; preview: Preview }) {
+  const { t } = useTranslation();
+  if (blocks.length === 0) return null;
+  return (
+    <View style={styles.shelf} testID={picks ? 'home-for-you' : 'home-trending'}>
+      <SectionTitle style={styles.shelfHead} hint={picks ? t('forYou.homeEyebrow', { triggers: tasteNames(picks) }) : undefined}>
+        {picks ? t('forYou.homeTitle') : t('home.trendTitle')}
+      </SectionTitle>
+      <BlockScroller blocks={blocks} preview={preview} />
+      <TextButton title={t('home.moreShop')} onPress={() => router.push('/explore')} style={styles.more} />
+    </View>
   );
 }
 
@@ -139,7 +174,7 @@ function LastCombo({ playlist }: { playlist: PlaylistSummary }) {
 }
 
 /** 로그인 전 첫 화면: 불 꺼진 나무판 위 블록을 누르면 그 소리가 켜짐 → 베타로 바로 시작·로그인 (웹 첫 화면과 같은 말) */
-function Welcome({ blocks, preview }: { blocks: Block[]; preview: ReturnType<typeof usePreview> }) {
+function Welcome({ blocks, preview }: { blocks: Block[]; preview: Preview }) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const beta = useBetaOpen();

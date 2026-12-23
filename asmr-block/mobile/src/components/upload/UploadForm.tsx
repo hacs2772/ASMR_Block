@@ -3,7 +3,8 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { useRef, useState } from 'react';
 import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { catalogApi, sellerApi } from '@/api/endpoints';
+import { sellerApi } from '@/api/endpoints';
+import { queries } from '@/api/queries';
 import type { Block, BlockDesign, SoundRequest, TalkType, UploadDraft } from '@/api/types';
 import { Text } from '@/components/AppText';
 import { BlockLoader } from '@/components/BlockLoader';
@@ -24,6 +25,9 @@ import { Trimmer } from './Trimmer';
 export const PRICE_STEPS = [0, 10, 20, 30, 50, 100];
 export const TALKS: TalkType[] = ['NONE', 'WHISPER', 'TALK'];
 const KINDS = ['audio', 'video'] as const;
+/** 서버가 받는 파일 종류 (안내 글이 뒤늦게 길어지며 아래 칸이 밀리지 않게, 답이 오기 전에도 같은 글) */
+const SOUND_TYPES = ['aac', 'flac', 'm4a', 'mp3', 'ogg', 'opus', 'wav', 'webm'];
+const VIDEO_TYPES = ['m4v', 'mov', 'mp4', 'webm'];
 
 type PickedMedia = ImagePicker.ImagePickerAsset;
 type Kind = (typeof KINDS)[number];
@@ -54,7 +58,7 @@ export function UploadForm({ answering, onAnswerEnd, groupId, setGroupId }: {
   const user = useAuth((s) => s.user);
   const queryClient = useQueryClient();
   const policy = useQuery({ queryKey: ['upload-policy'], queryFn: sellerApi.policy, staleTime: 10 * 60_000 });
-  const categories = useQuery({ queryKey: ['categories'], queryFn: catalogApi.categories, staleTime: Infinity });
+  const categories = useQuery(queries.categories);
 
   // 올릴 것: 소리만(audio) 또는 영상(video, 소리는 영상에서 · 고른 구간으로 소리·화면을 같이 잘라 싱크가 맞음)
   const [kind, setKind] = useState<Kind>('audio');
@@ -85,6 +89,7 @@ export function UploadForm({ answering, onAnswerEnd, groupId, setGroupId }: {
   const group = categories.data?.find((g) => g.id === groupId);
   const category = group?.children.find((c) => c.id === categoryId) ?? null;
   const isVideo = kind === 'video';
+  const fileTypes = isVideo ? policy.data?.videoExtensions ?? VIDEO_TYPES : policy.data?.extensions ?? SOUND_TYPES;
 
   const clearFile = () => {
     draftToken.current += 1;
@@ -236,7 +241,7 @@ export function UploadForm({ answering, onAnswerEnd, groupId, setGroupId }: {
           <Text style={styles.dropTitle} numberOfLines={file ? 1 : 2}>{file ? file.name : t(isVideo ? 'upload.pickVideo' : 'upload.pickAudio')}</Text>
           <Text style={styles.dropHint}>
             {file ? [file.size ? `${(file.size / 1024 / 1024).toFixed(1)}MB` : null, draft ? formatDuration(draft.duration) : null, t('upload.change')].filter(Boolean).join(' · ')
-              : !policy.data ? ' ' : t('upload.limits', { exts: (isVideo ? policy.data.videoExtensions : policy.data.extensions).join(', '), mb: isVideo ? maxVideoMb : maxFileMb })}
+              : t('upload.limits', { exts: fileTypes.join(', '), mb: isVideo ? maxVideoMb : maxFileMb })}
           </Text>
           {tooShort ? <Text style={[styles.dropHint, { color: colors.danger }]}>{t('upload.tooShort', { sec: minSeconds })}</Text> : null}
         </Pressable>

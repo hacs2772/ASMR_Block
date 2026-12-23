@@ -34,7 +34,8 @@ export default function TingleTestScreen() {
   const main = usePlayer();
   const audio = useAudioPlayer(null);
   const status = useAudioPlayerStatus(audio);
-  const query = useQuery({ queryKey: ['tingle-test', i18n.language], queryFn: tingleApi.test });
+  // 듣다가 앱을 나갔다 와도 들려주던 블록이 바뀌지 않게 이 화면에서는 한 번만 받음
+  const query = useQuery({ queryKey: ['tingle-test', i18n.language], queryFn: tingleApi.test, staleTime: Infinity });
   const [step, setStep] = useState(-1); // -1 = 처음 화면, 0..n-1 = 듣는 중, n = 결과
   const [answers, setAnswers] = useState<Answers>({});
   const [saved, setSaved] = useState(false);

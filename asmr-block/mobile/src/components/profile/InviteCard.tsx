@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { useTranslation } from 'react-i18next';
 import { inviteApi } from '@/api/endpoints';
+import { queries } from '@/api/queries';
 import { Button, Field, Label } from '@/components/ui';
 import { notify } from '@/lib/dialog';
 import { shareLink, shareLinks } from '@/lib/share';
@@ -17,7 +18,7 @@ import { Setting } from './Setting';
 export function InviteCard() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: ['invite'], queryFn: inviteApi.mine });
+  const query = useQuery(queries.invite);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const invite = query.data;

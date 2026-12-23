@@ -9,7 +9,7 @@ const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
  * 화면 배치: 작은 휴대폰·태블릿·PC 크기에서 한국어·영어로 열어 글자가 붙거나 겹치거나 잘리는 곳이 없는지.
  * (영어는 30~50% 길고, 태블릿은 PC 배치가 좁아지는 곳이라 눈으로 볼 때 놓치기 쉬움)
  * + 화면마다 한 번씩 접근성(axe-core): 글자와 바탕의 대비, 이름 없는 버튼·사진, 잘못 붙인 이름표.
- * + 웹은 여는 동안 보던 내용이 밀리지 않는지: 뒤늦게 온 칸이 위로 끼어들면 누르려던 버튼이 도망감.
+ * + 여는 동안 보던 내용이 밀리지 않는지: 뒤늦게 온 칸이 위로 끼어들면 누르려던 버튼이 도망감.
  */
 const USER = { email: 'test@asmrblock.com', password: 'password123' };
 const PHONE = [360, 740];
@@ -75,7 +75,7 @@ async function sweep(context, screens, sizes) {
       await page.setViewportSize({ width, height });
       await page.goto(path);
       await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => undefined); // 소리를 받는 중이면 조용해지지 않을 수 있음
-      if (!page.url().startsWith(APP)) for (const problem of await findShift(page)) problems.push(`${path}: ${problem}`);
+      for (const problem of await findShift(page)) problems.push(`${path}: ${problem}`);
       await page.setViewportSize({ width: PHONE[0], height: PHONE[1] });
       if (open) await open(page);
       for (const [w, h] of sizes) {

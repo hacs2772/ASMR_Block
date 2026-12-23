@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from '@/components/AppText';
-import { authApi } from '@/api/endpoints';
+import { queries } from '@/api/queries';
 import { LegalNote } from '@/components/LegalNote';
 import { Button } from '@/components/ui';
 import { notify } from '@/lib/dialog';
@@ -12,8 +12,7 @@ import { useTranslation } from 'react-i18next';
 
 /** 지금 "베타로 바로 시작"이 열려 있는지 (열려 있으면 그게 주요 버튼, 로그인은 얇은 선 버튼) */
 export function useBetaOpen() {
-  const status = useQuery({ queryKey: ['beta-status'], queryFn: authApi.betaStatus, staleTime: 10 * 60_000, retry: false });
-  return !!status.data?.quickLogin;
+  return !!useQuery(queries.betaStatus).data?.quickLogin;
 }
 
 /**

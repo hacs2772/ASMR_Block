@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Platform, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
-import { coinApi } from '@/api/endpoints';
+import { queries } from '@/api/queries';
 import { useCoinPacks } from '@/components/coin/ChargePacks';
 import { Setting } from '@/components/profile/Setting';
 import { TextButton } from '@/components/ui';
@@ -25,7 +25,7 @@ export function WalletCard() {
 /** 지금 코인(받은 · 충전) + 갚을 코인(스토어 환불, V31) */
 export function WalletBalance() {
   const { t } = useTranslation();
-  const wallet = useQuery({ queryKey: ['wallet'], queryFn: coinApi.wallet });
+  const wallet = useQuery(queries.wallet);
   const w = wallet.data;
   return (
     <View>

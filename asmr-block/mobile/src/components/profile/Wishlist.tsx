@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { useTranslation } from 'react-i18next';
-import { wishApi } from '@/api/endpoints';
+import { queries } from '@/api/queries';
 import { usePreview } from '@/audio/usePreview';
 import { BlockScroller } from '@/components/BlockShelf';
 import { TextButton } from '@/components/ui';
@@ -16,7 +16,7 @@ import { Setting } from './Setting';
  */
 export function Wishlist() {
   const { t } = useTranslation();
-  const query = useQuery({ queryKey: ['wishlist'], queryFn: wishApi.list });
+  const query = useQuery(queries.wishlist);
   const preview = usePreview();
   const list = query.data ?? [];
   if (!query.data) return null;

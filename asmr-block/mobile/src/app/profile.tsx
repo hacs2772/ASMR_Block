@@ -1,8 +1,10 @@
+import { useQueries } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { userApi } from '@/api/endpoints';
+import { queries } from '@/api/queries';
 import { usePlayer } from '@/audio/PlayerProvider';
 import { BetaLoginButton, useBetaOpen } from '@/components/BetaLoginButton';
 import { BlockLoader } from '@/components/BlockLoader';
@@ -16,12 +18,25 @@ import { Setting } from '@/components/profile/Setting';
 import { Wishlist } from '@/components/profile/Wishlist';
 import { SleepWeek } from '@/components/sleep/SleepWeek';
 import { Button, Field, Label } from '@/components/ui';
+import { useAfter } from '@/hooks/useAfter';
 import { API_URL } from '@/lib/config';
 import { confirm, notify } from '@/lib/dialog';
 import { LanguageSwitch } from '@/locales/LanguageSwitch';
 import { useAuth } from '@/store/auth';
 import { colors, display, space } from '@/theme';
 import { useTranslation } from 'react-i18next';
+
+/** 내 정보의 칸들을 모두 받았는지. 하나씩 뜨면 아래 칸이 밀려서 한 번에 보여 줌 (느려도 1.5초까지만 기다림) */
+function usePartsReady(enabled: boolean) {
+  const loading = useQueries({
+    queries: [
+      { ...queries.sleepWeek, enabled }, { ...queries.wishlist, enabled }, { ...queries.wallet, enabled },
+      { ...queries.invite, enabled }, { ...queries.following, enabled }, { ...queries.hiddenCreators, enabled },
+    ],
+    combine: (results) => results.some((q) => q.isLoading),
+  });
+  return useAfter(1500) || !loading;
+}
 
 /**
  * 내 정보 (웹 pages/ProfilePage.jsx와 같은 순서, 상자 없이 얇은 선으로 나눔): 최근 7일 잠 기록 → 잘 시간 알림(앱만) → 찜한 블록
@@ -34,6 +49,7 @@ export default function ProfileScreen() {
   const player = usePlayer();
   const beta = useBetaOpen();
   const signedIn = status === 'signedIn';
+  const ready = usePartsReady(signedIn);
 
   const handleLogout = async () => {
     player.stop();
@@ -71,40 +87,44 @@ export default function ProfileScreen() {
         </View>
       )}
 
-      {signedIn ? <SleepWeek /> : null}
-      <BedtimeReminder />
-      {signedIn ? (
-        <>
-          <Wishlist />
-          <WalletCard />
-          <InviteCard />
-          <Following />
-          {user ? <CreatorProfileCard key={user.id} user={user} /> : null}
-          <HiddenCreators />
-        </>
-      ) : null}
-
-      <Setting title={t(signedIn ? 'profile.account' : 'lang.label')} testID="language-card">
-        {signedIn && user ? <NicknameForm current={user.nickname} /> : null}
-        <View style={styles.lang}>
-          {signedIn ? <Text style={styles.langLabel}>{t('lang.label')}</Text> : null}
-          <LanguageSwitch />
-        </View>
+      {ready ? null : <BlockLoader style={{ marginTop: 30 }} />}
+      {/* 기다리는 동안에도 안 보이게 그려 둠: 휴대폰에서 읽어 오는 칸(잘 시간 알림)까지 준비된 채로 나타나게 */}
+      <View style={ready ? undefined : styles.waiting}>
+        {signedIn ? <SleepWeek /> : null}
+        <BedtimeReminder />
         {signedIn ? (
-          <View style={styles.out}>
-            <Button title={t('profile.logout')} variant="secondary" onPress={() => void handleLogout()} testID="logout" />
-            <Pressable accessibilityRole="button" onPress={() => void handleDelete()} hitSlop={8} style={styles.leave} testID="leave">
-              <Text style={styles.leaveText}>{t('profile.leave')}</Text>
-            </Pressable>
-          </View>
+          <>
+            <Wishlist />
+            <WalletCard />
+            <InviteCard />
+            <Following />
+            {user ? <CreatorProfileCard key={user.id} user={user} /> : null}
+            <HiddenCreators />
+          </>
         ) : null}
-      </Setting>
 
-      {__DEV__ ? (
-        <Setting title={t('profile.server')} hint={t('profile.serverHint')}>
-          <Text style={styles.server} selectable>{API_URL}</Text>
+        <Setting title={t(signedIn ? 'profile.account' : 'lang.label')} testID="language-card">
+          {signedIn && user ? <NicknameForm current={user.nickname} /> : null}
+          <View style={styles.lang}>
+            {signedIn ? <Text style={styles.langLabel}>{t('lang.label')}</Text> : null}
+            <LanguageSwitch />
+          </View>
+          {signedIn ? (
+            <View style={styles.out}>
+              <Button title={t('profile.logout')} variant="secondary" onPress={() => void handleLogout()} testID="logout" />
+              <Pressable accessibilityRole="button" onPress={() => void handleDelete()} hitSlop={8} style={styles.leave} testID="leave">
+                <Text style={styles.leaveText}>{t('profile.leave')}</Text>
+              </Pressable>
+            </View>
+          ) : null}
         </Setting>
-      ) : null}
+
+        {__DEV__ ? (
+          <Setting title={t('profile.server')} hint={t('profile.serverHint')}>
+            <Text style={styles.server} selectable>{API_URL}</Text>
+          </Setting>
+        ) : null}
+      </View>
     </ScrollView>
   );
 }
@@ -146,6 +166,7 @@ function NicknameForm({ current }: { current: string }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   head: { marginHorizontal: space.page, paddingBottom: 34 },
+  waiting: { display: 'none' },
   nickname: display(32, 1.25),
   prompt: display(26, 1.35),
   email: { color: colors.muted, fontSize: 15, lineHeight: 22, marginTop: 4 },

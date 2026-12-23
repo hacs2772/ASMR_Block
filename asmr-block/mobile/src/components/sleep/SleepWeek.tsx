@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { useTranslation } from 'react-i18next';
 import { sleepApi } from '@/api/endpoints';
+import { queries } from '@/api/queries';
 import { Setting } from '@/components/profile/Setting';
 import { GoodComboRow } from '@/components/sleep/GoodNightCombos';
 import { Figures, LitDot, TextTabs } from '@/components/ui';
@@ -25,7 +26,7 @@ const LIGHT: Record<number, readonly [`${number}%`, number]> = { 3: ['100%', 1],
 export function SleepWeek() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const week = useQuery({ queryKey: ['sleep', 'week'], queryFn: sleepApi.week });
+  const week = useQuery(queries.sleepWeek);
   const [open, setOpen] = useState<string | null>(null);
   const data = week.data;
 

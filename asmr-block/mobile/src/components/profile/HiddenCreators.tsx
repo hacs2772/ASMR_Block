@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { hiddenApi } from '@/api/endpoints';
+import { queries } from '@/api/queries';
 import { notify } from '@/lib/dialog';
 import { useHidden } from '@/store/hidden';
 import { PersonRow, Setting } from './Setting';
@@ -14,7 +15,7 @@ export function HiddenCreators() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const removeHidden = useHidden((s) => s.remove);
-  const query = useQuery({ queryKey: ['hidden-creators'], queryFn: hiddenApi.list });
+  const query = useQuery(queries.hiddenCreators);
   const list = query.data ?? [];
 
   const unhide = async (id: number) => {

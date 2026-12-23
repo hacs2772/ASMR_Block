@@ -1,5 +1,6 @@
 import authApi from '../api/authApi';
 import useAuthStore from './authStore';
+import useHiddenStore from './hiddenStore';
 
 jest.mock('../api/authApi', () => ({ __esModule: true, default: { login: jest.fn(), betaLogin: jest.fn(), updateMe: jest.fn() } }));
 jest.mock('./walletStore', () => ({ __esModule: true, default: { getState: () => ({ clear: () => {} }) } }));
@@ -32,4 +33,12 @@ describe('베타로 바로 시작 (웹)', () => {
     expect((await useAuthStore.getState().betaLogin()).success).toBe(true);
     expect(JSON.parse(localStorage.getItem('betaGuest'))).toEqual({ email: 'new@beta', password: 'new' });
   });
+});
+
+it('로그아웃하면 앞사람이 숨긴 크리에이터가 같은 브라우저의 다음 사람에게 따라가지 않음', async () => {
+  localStorage.clear();
+  useHiddenStore.setState({ ids: [7] });
+  await useAuthStore.getState().logout();
+  expect(useHiddenStore.getState().ids).toEqual([]);
+  expect(useAuthStore.getState()).toMatchObject({ user: null, isAuthenticated: false });
 });

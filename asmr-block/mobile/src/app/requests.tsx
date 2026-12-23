@@ -4,12 +4,14 @@ import { useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { useTranslation } from 'react-i18next';
-import { catalogApi, requestApi } from '@/api/endpoints';
+import { requestApi } from '@/api/endpoints';
+import { queries } from '@/api/queries';
 import type { Page, SoundRequest, SoundRequestSort } from '@/api/types';
 import { BlockLoader } from '@/components/BlockLoader';
 import { RequestCard } from '@/components/request/RequestCard';
 import { BetaLoginButton, useBetaOpen } from '@/components/BetaLoginButton';
 import { Button, Chip, ChipRow, EmptyState, Field, TextTabs } from '@/components/ui';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { notify } from '@/lib/dialog';
 import { categoryLabel } from '@/lib/labels';
 import { useAuth } from '@/store/auth';
@@ -31,7 +33,7 @@ export default function RequestsScreen() {
   const [text, setText] = useState('');
   const [groupId, setGroupId] = useState<number | null>(null);
   const [posting, setPosting] = useState(false);
-  const categories = useQuery({ queryKey: ['categories'], queryFn: catalogApi.categories, staleTime: Infinity });
+  const categories = useQuery(queries.categories);
   const key = ['sound-requests', sort];
   const list = useInfiniteQuery({
     queryKey: key,
@@ -39,6 +41,7 @@ export default function RequestsScreen() {
     initialPageParam: 0,
     getNextPageParam: (last) => (last.pageInfo.hasNext ? last.pageInfo.page + 1 : undefined),
   });
+  const pull = usePullRefresh(() => list.refetch());
   const items = list.data?.pages.flatMap((p) => p.content) ?? [];
 
   // 한 장만 바꾸기 ("나도"·지우기): 다시 받지 않고 그 자리에서
@@ -109,7 +112,7 @@ export default function RequestsScreen() {
       )}
       onEndReached={() => { if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage(); }}
       onEndReachedThreshold={0.4}
-      refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => void list.refetch()} tintColor={colors.muted} />}
+      refreshControl={<RefreshControl {...pull} />}
       ListEmptyComponent={list.isLoading ? <BlockLoader style={{ marginTop: space.xl }} />
         : list.isError ? <EmptyState title={t('errors.offline')} message={(list.error as Error).message} style={styles.inset} />
           : <Text style={[styles.inset, styles.empty]}>{sort === 'answered' ? t('requests.emptyAnswered') : t('requests.empty')}</Text>}

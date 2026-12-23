@@ -71,6 +71,7 @@ export default function PlayerScreen() {
     enabled: detail.isSuccess,
     initialData: detail.data?.render,
     refetchInterval: (q) => (isWorking(q.state.data) ? 1500 : false),
+    refetchIntervalInBackground: true, // 만드는 사이 화면을 꺼도 다 되면 재생
   });
 
   useEffect(() => {
@@ -141,7 +142,7 @@ export default function PlayerScreen() {
       if (!p || !r?.fileUrl) throw new Error(t('player.noRender'));
       await saveTrack(r.fileUrl, {
         playlistId, title: p.title, subtitle: `${p.owner.nickname} · ASMR Block`,
-        colors: colorsOf(p.main), art: artOf(p), duration: r.duration ?? p.totalDuration, listenMinutes: p.listenMinutes,
+        colors: colorsOf(p.main), art: artOf(p), duration: r.duration ?? p.totalDuration, listenMinutes: p.listenMinutes, userId: user?.id,
       });
       setSaved((await listSaved()).find((track) => track.playlistId === playlistId) ?? null);
     },
@@ -225,7 +226,6 @@ export default function PlayerScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: insets.bottom + 40 }} contentInsetAdjustmentBehavior="never">
       <Stack.Screen
         options={{
-          title: '', headerTransparent: true, headerStyle: { backgroundColor: 'transparent' },
           headerRight: () => (
             <View style={[styles.headerActions, headerEnd]}>
               {p && <IconButton icon="share-social-outline" label={t('player.share')} onPress={() => void share()} testID="share-combo" />}

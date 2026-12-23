@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { sleepApi } from '@/api/endpoints';
+import { queries } from '@/api/queries';
 import type { GoodCombo } from '@/api/types';
 import { ComboRow, openCombo } from '@/components/ComboCard';
 import { SectionTitle } from '@/components/ui';
@@ -15,7 +15,7 @@ import { useAuth } from '@/store/auth';
 export function GoodNightCombos() {
   const { t } = useTranslation();
   const signedIn = useAuth((s) => s.status === 'signedIn');
-  const query = useQuery({ queryKey: ['sleep', 'good-combos'], queryFn: sleepApi.goodCombos, enabled: signedIn });
+  const query = useQuery({ ...queries.goodCombos, enabled: signedIn });
   const list = query.data ?? [];
   if (!signedIn || list.length === 0) return null;
   return (

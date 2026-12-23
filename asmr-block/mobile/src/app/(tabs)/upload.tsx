@@ -11,6 +11,7 @@ import { Button, TextButton } from '@/components/ui';
 import { MyUploads } from '@/components/upload/MyUploads';
 import { UploadForm } from '@/components/upload/UploadForm';
 import { WantedSounds } from '@/components/upload/WantedSounds';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { useAuth } from '@/store/auth';
 import { colors, space } from '@/theme';
 import { useTranslation } from 'react-i18next';
@@ -27,7 +28,6 @@ export default function UploadScreen() {
   const status = useAuth((s) => s.status);
   const beta = useBetaOpen();
   const queryClient = useQueryClient();
-  const [refreshing, setRefreshing] = useState(false);
   // 요청판의 "녹음해서 올리기"로 왔으면 그 요청에 답하기 (승인되면 '나도'를 누른 사람들에게 알림)
   const [answering, setAnswering] = useState<SoundRequest | null>(null);
   const [groupId, setGroupId] = useState<number | null>(null);
@@ -46,10 +46,7 @@ export default function UploadScreen() {
     requestApi.get(id).then(answer).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.request, status]);
-  const refresh = () => {
-    setRefreshing(true);
-    void Promise.all(['my-uploads', 'earnings', 'sound-requests'].map((key) => queryClient.invalidateQueries({ queryKey: [key] }))).finally(() => setRefreshing(false));
-  };
+  const pull = usePullRefresh(() => Promise.all(['my-uploads', 'earnings', 'sound-requests'].map((key) => queryClient.invalidateQueries({ queryKey: [key] }))));
 
   const head = (
     <View style={styles.pad}>
@@ -75,7 +72,7 @@ export default function UploadScreen() {
   }
   return (
     <ScrollView ref={scrollRef} style={styles.screen} contentContainerStyle={{ paddingTop: 8, paddingBottom: 56 }} keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.muted} />}>
+      refreshControl={<RefreshControl {...pull} />}>
       {head}
       <View style={{ marginTop: 14 }} onLayout={(e) => { formY.current = e.nativeEvent.layout.y; }}>
         <UploadForm answering={answering} onAnswerEnd={() => setAnswering(null)} groupId={groupId} setGroupId={setGroupId} />

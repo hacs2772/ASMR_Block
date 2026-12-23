@@ -7,6 +7,7 @@ import type { PlaylistSummary } from '@/api/types';
 import { BlockLoader } from '@/components/BlockLoader';
 import { ComboCard } from '@/components/ComboCard';
 import { EmptyState, TextTabs } from '@/components/ui';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { recommendLine } from '@/lib/recommend';
 import { useAuth } from '@/store/auth';
 import { colors, space } from '@/theme';
@@ -19,9 +20,10 @@ const SORTS: Sort[] = ['trending', 'forYou', 'latest', 'popular'];
 /** 추천 조합: 다른 사람이 쌓은 조합을 들어 보고, 마음에 들면 한 번에 담기 (블록 + 조합) */
 export default function CombosScreen() {
   const { t } = useTranslation();
-  const [sort, setSort] = useState<Sort>('trending');
   const userId = useAuth((s) => s.user?.id ?? null);
-  const forYou = sort === 'forYou' && userId !== null;
+  const [picked, setSort] = useState<Sort>('trending');
+  const sort = picked === 'forYou' && userId === null ? 'trending' : picked; // 로그아웃하면 "내 취향"이 없음
+  const forYou = sort === 'forYou';
   const picks = useQuery({ queryKey: ['playlists', 'combos', 'forYou', userId], queryFn: () => recommendApi.combos(20), enabled: forYou });
   const query = useQuery({
     // 보는 사람마다 "이미 담았는지"가 달라서 사용자 id도 키에 넣음
@@ -31,6 +33,7 @@ export default function CombosScreen() {
     enabled: !forYou,
   });
   const list = forYou ? picks : query;
+  const pull = usePullRefresh(() => list.refetch());
 
   return (
     <FlatList
@@ -38,7 +41,7 @@ export default function CombosScreen() {
       contentContainerStyle={styles.content}
       data={(forYou ? picks.data?.combos : query.data) ?? []}
       keyExtractor={(p) => String(p.id)}
-      refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => void list.refetch()} tintColor={colors.muted} />}
+      refreshControl={<RefreshControl {...pull} />}
       ListHeaderComponent={
         <View>
           <Text style={styles.lead}>{t('combos.lead')}</Text>

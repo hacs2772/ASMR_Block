@@ -8,6 +8,7 @@ import { ChargePacks, useCoinPacks } from '@/components/coin/ChargePacks';
 import { CoinPass } from '@/components/coin/CoinPass';
 import { WalletBalance } from '@/components/coin/WalletCard';
 import { LoginNeeded } from '@/components/LoginNeeded';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { signed, storeOpen, txKey, txMeta } from '@/lib/coins';
 import { ago } from '@/lib/time';
 import { currentLang } from '@/locales';
@@ -22,6 +23,7 @@ export default function CoinsScreen() {
   const signedIn = status === 'signedIn';
   const guest = status === 'guest';
   const list = useQuery({ queryKey: ['wallet', 'transactions'], queryFn: () => coinApi.transactions(), enabled: signedIn });
+  const pull = usePullRefresh(() => list.refetch());
   const open = storeOpen(useCoinPacks().data, Platform.OS);
   const label = (x: CoinTransaction) => {
     const k = txKey(x);
@@ -38,7 +40,7 @@ export default function CoinsScreen() {
       contentContainerStyle={styles.content}
       data={list.data?.content ?? []}
       keyExtractor={(x) => String(x.id)}
-      refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => void list.refetch()} tintColor={colors.muted} />}
+      refreshControl={<RefreshControl {...pull} />}
       ListHeaderComponent={
         <>
           <View style={styles.balance} testID="wallet">

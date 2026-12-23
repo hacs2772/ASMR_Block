@@ -5,6 +5,7 @@ import { FlatList, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { BlockLoader } from '@/components/BlockLoader';
 import { catalogApi, libraryApi, recommendApi } from '@/api/endpoints';
+import { queries } from '@/api/queries';
 import type { Block, TalkType } from '@/api/types';
 import { usePreview } from '@/audio/usePreview';
 import { ShelfRow, useShelves } from '@/components/BlockShelf';
@@ -42,7 +43,9 @@ function matches(b: Block, groupId: number | null, subId: number | null, talk: T
  */
 export default function ShopScreen() {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<Tab>('hot');
+  const signedIn = useAuth((s) => s.status === 'signedIn');
+  const [picked, setTab] = useState<Tab>('hot');
+  const tab = picked === 'forYou' && !signedIn ? 'hot' : picked; // 로그아웃하면 "내 취향" 칸이 없음
   const [groupId, setGroupId] = useState<number | null>(null);
   const [subId, setSubId] = useState<number | null>(null);
   const [narrow, setNarrow] = useState(false);
@@ -56,8 +59,7 @@ export default function ShopScreen() {
     return () => clearTimeout(timer);
   }, [typed]);
 
-  const signedIn = useAuth((s) => s.status === 'signedIn');
-  const categories = useQuery({ queryKey: ['categories'], queryFn: catalogApi.categories, staleTime: Infinity });
+  const categories = useQuery(queries.categories);
   // 블록이 하나도 없는 트리거·태그 버튼은 숨김 (내 블록함 탭·못 받았을 때는 다 보여 줌, 고른 버튼은 그대로)
   const counts = useQuery({ queryKey: ['blocks', 'shop-counts'], queryFn: catalogApi.shopCounts, staleTime: 60_000 });
   const shopCounts = tab === 'mine' ? undefined : counts.data;
@@ -142,7 +144,8 @@ export default function ShopScreen() {
           {hint ? <Text style={styles.hint}>{hint}</Text> : null}
         </View>
       }
-      ListFooterComponent={tab === 'mine' ? undefined : (
+      // 선반이 뜬 다음에 (먼저 뜨면 선반이 들어오면서 저 아래로 밀려남)
+      ListFooterComponent={tab === 'mine' || query.isLoading ? undefined : (
         <View style={styles.ask}>
           <Text style={styles.askText}>{t('requests.shopAsk')}</Text>
           <TextButton title={t('requests.shopLink')} onPress={() => router.push('/requests')} role="link" testID="shop-request-link" />

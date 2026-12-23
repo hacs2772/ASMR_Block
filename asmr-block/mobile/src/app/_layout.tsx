@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, router, Stack, ThemeProvider, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import { GowunDodum_400Regular } from '@expo-google-fonts/gowun-dodum/400Regular';
 import { useFonts } from 'expo-font';
@@ -8,6 +8,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { setSessionExpiredHandler } from '@/api/client';
+import { preloadHome, queryClient, watchAppFocus, watchPerson } from '@/api/queryClient';
 import { PlayerProvider } from '@/audio/PlayerProvider';
 import { StartupScreen } from '@/components/BlockLoader';
 import { ServerBannerFrame } from '@/components/ServerBanner';
@@ -24,10 +25,7 @@ import { Text } from '@/components/AppText';
 import { Button, IconButton, TextButton } from '@/components/ui';
 
 installErrorReporting();
-
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
-});
+watchAppFocus();
 
 const theme = {
   ...DarkTheme,
@@ -36,6 +34,8 @@ const theme = {
 
 /** 앱을 켤 때 블록에 불이 켜지는 모습을 한 번은 보여 주는 최소 시간 */
 const STARTUP_MIN_MS = 1100;
+/** 홈에 보일 것을 미리 받느라 시작 화면을 더 보여 주는 시간은 길어도 이만큼 */
+const PRELOAD_MAX_MS = 1500;
 
 /**
  * 화면을 그리다 멈추면 빈 화면 대신 안내 + 다시 해 보기 (오류는 저절로 관리자에게, V27).
@@ -92,15 +92,23 @@ export default function RootLayout() {
     if (status === 'signedIn' && !hasUser && !trouble) void useAuth.getState().refreshUser();
   }, [status, hasUser, trouble]);
 
+  // 사람이 바뀌면(로그인 · 로그아웃) 앞사람의 조합·코인이 남아 보이지 않게
+  useEffect(() => watchPerson(), []);
   useEffect(() => {
-    setSessionExpiredHandler(() => {
-      useAuth.getState().expire();
-      queryClient.removeQueries({ queryKey: ['me'] });
-    });
+    setSessionExpiredHandler(() => useAuth.getState().expire());
     useAuth.getState().bootstrap();
   }, []);
+  // 시작 화면이 떠 있는 동안 홈에 보일 것을 미리 받아서, 걷히면 한 번에 다 보이게 (칸이 하나씩 끼어들며 밀리지 않게)
+  const [homeReady, setHomeReady] = useState(false);
+  const known = status !== 'loading' && langReady;
+  useEffect(() => {
+    if (!known) return undefined;
+    const timer = setTimeout(() => setHomeReady(true), PRELOAD_MAX_MS);
+    void preloadHome(useAuth.getState().status === 'signedIn').finally(() => setHomeReady(true));
+    return () => clearTimeout(timer);
+  }, [known]);
 
-  const ready = status !== 'loading' && introDone && langReady && (fontsLoaded || !!fontError);
+  const ready = known && introDone && homeReady && (fontsLoaded || !!fontError);
   // 잘 시간 알림을 눌러 앱이 열렸으면 최근 조합으로 (알림을 켜 둔 사람만, 화면이 다 뜬 뒤)
   useEffect(() => {
     if (ready) void listenBedtimeTaps().catch(() => {});
@@ -131,8 +139,9 @@ export default function RootLayout() {
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
               <Stack.Screen name="login" options={{ title: '', ...modal }} />
               <Stack.Screen name="signup" options={{ title: '', ...modal }} />
-              <Stack.Screen name="editor/[id]" options={{ title: t('nav.editor'), gestureEnabled: false }} />
-              <Stack.Screen name="player/[id]" options={{ title: '', presentation: 'modal' }} />
+              {/* 편집기는 머리글 없이, 플레이어는 그림 위에 겹치게: 처음부터 그래야 떴다가 사라지며 화면이 밀리지 않음 */}
+              <Stack.Screen name="editor/[id]" options={{ title: t('nav.editor'), headerShown: false, gestureEnabled: false }} />
+              <Stack.Screen name="player/[id]" options={{ title: '', presentation: 'modal', headerTransparent: true, headerStyle: { backgroundColor: 'transparent' } }} />
               <Stack.Screen name="help" options={{ title: '', ...modal }} />
               <Stack.Screen name="recording-guide" options={{ title: t('nav.recGuide') }} />
               <Stack.Screen name="creator/[id]" options={{ title: '' }} />

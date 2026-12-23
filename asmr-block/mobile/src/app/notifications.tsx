@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FlatList, Linking, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { notificationApi } from '@/api/endpoints';
@@ -11,6 +11,7 @@ import { EmptyState, LitDot, SettingRow, Toggle } from '@/components/ui';
 import { confirm, notify } from '@/lib/dialog';
 import { ago } from '@/lib/time';
 import { LoginNeeded } from '@/components/LoginNeeded';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { useAuth } from '@/store/auth';
 import { colors, display, space } from '@/theme';
 import { useTranslation } from 'react-i18next';
@@ -34,14 +35,13 @@ export default function NotificationsScreen() {
   const queryClient = useQueryClient();
   const summary = useNotificationSummary();
   const list = useQuery({ queryKey: ['notifications', 'list'], queryFn: () => notificationApi.list(0), enabled: signedIn });
-  const marked = useRef(false);
+  const pull = usePullRefresh(() => list.refetch());
 
-  // 처음 보여 준 뒤 모두 읽음 (이번 화면에서는 새 알림 표시가 그대로 남음)
+  // 보여 준 뒤 모두 읽음 (지금 보는 화면에서는 새 알림 표시가 그대로 남음). 당기거나 앱으로 돌아와서 새 소식이 더 왔으면 그것도
+  const fresh = list.data?.content.some((n) => !n.read) ?? false;
   useEffect(() => {
-    if (marked.current || !list.data || !summary.data?.unread) return;
-    marked.current = true;
-    notificationApi.read().then((s) => queryClient.setQueryData(NOTIFICATION_SUMMARY_KEY, s)).catch(() => {});
-  }, [list.data, summary.data?.unread, queryClient]);
+    if (fresh) notificationApi.read().then((s) => queryClient.setQueryData(NOTIFICATION_SUMMARY_KEY, s)).catch(() => {});
+  }, [fresh, list.dataUpdatedAt, queryClient]);
 
   const settings = useMutation({
     mutationFn: (next: NotificationSettings) => notificationApi.settings(next),
@@ -67,7 +67,7 @@ export default function NotificationsScreen() {
       contentContainerStyle={styles.content}
       data={list.data?.content ?? []}
       keyExtractor={(n) => String(n.id)}
-      refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => void list.refetch()} tintColor={colors.muted} />}
+      refreshControl={<RefreshControl {...pull} />}
       ListHeaderComponent={s ? <PhoneRow /> : undefined}
       renderItem={({ item: n }) => (
         <Pressable accessibilityRole="button" onPress={() => open(n)} disabled={!n.target}

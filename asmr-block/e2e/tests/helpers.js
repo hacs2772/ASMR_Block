@@ -56,6 +56,17 @@ async function loginWeb(page, user) {
   await page.waitForURL((u) => !u.pathname.startsWith('/login'));
 }
 
+/** 앱(웹 미리보기) 홈에서 로그인. 로그인 전 홈이 떠 있으면 그대로, 아니면 새로 열어서 */
+async function loginApp(page, user) {
+  const button = page.getByTestId('home-login').filter({ visible: true });
+  if (!page.url().startsWith(APP) || !(await button.isVisible().catch(() => false))) await page.goto(APP);
+  await button.click();
+  await page.getByPlaceholder('email@example.com').fill(user.email);
+  await page.locator('input[type="password"]').fill(user.password);
+  await page.getByTestId('submit').click();
+  await page.waitForURL((u) => !u.pathname.startsWith('/login'));
+}
+
 /** 가로로 넘치지 않는지 (휴대폰에서 옆으로 밀리면 안 됨) */
 async function expectNoSideScroll(page) {
   const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
@@ -72,7 +83,7 @@ function acceptDialogs(page) {
   return messages;
 }
 
-module.exports = { test, expect, API, APP, newUser, adminToken, api, loginWeb, expectNoSideScroll, acceptDialogs };
+module.exports = { test, expect, API, APP, newUser, adminToken, api, loginWeb, loginApp, expectNoSideScroll, acceptDialogs };
 
 const fs = require('fs');
 const path = require('path');

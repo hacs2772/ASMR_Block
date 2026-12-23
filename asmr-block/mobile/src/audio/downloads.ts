@@ -20,6 +20,8 @@ export type SavedTrack = {
   duration: number;
   /** 얼마나 들을까요? (분) — 인터넷 없이 틀어도 밤새 반복되게. 예전에 저장한 것에는 없음 */
   listenMinutes?: number;
+  /** 저장한 사람 (예전에 저장한 것에는 없음 → 누구에게나 보임) */
+  userId?: number;
   fileName: string;
   savedAt: string;
 };

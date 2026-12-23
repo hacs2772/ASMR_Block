@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { useTranslation } from 'react-i18next';
 import { sleepApi } from '@/api/endpoints';
+import { queries } from '@/api/queries';
 import { Button, TextButton } from '@/components/ui';
 import { notify } from '@/lib/dialog';
 import { listenedLabel, nightLabel, RATINGS, thanksOf } from '@/lib/sleepLog';
@@ -18,8 +19,9 @@ export function SleepCheck() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const signedIn = useAuth((s) => s.status === 'signedIn');
-  const pending = useQuery({ queryKey: ['sleep', 'pending'], queryFn: sleepApi.pending, enabled: signedIn });
-  const [answered, setAnswered] = useState<number | null>(null);
+  const pending = useQuery({ ...queries.sleepPending, enabled: signedIn });
+  // 답한 밤도 같이 기억: 앱은 며칠씩 켜져 있어서, 안 그러면 다음 날 아침에 묻지 않고 어제의 고마워요가 그대로 남음
+  const [answered, setAnswered] = useState<{ night: string; rating: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const p = pending.data;
 
@@ -29,7 +31,7 @@ export function SleepCheck() {
     try {
       await sleepApi.rate(p.night, rating);
       if (rating === 0) queryClient.setQueryData(['sleep', 'pending'], null);
-      else setAnswered(rating);
+      else setAnswered({ night: p.night, rating });
       // 최근 7일·이번 주 리포트·홈 "잘 잤던 날 들은 조합"을 새로 받음 (물어보는 카드는 아래에서 직접 바꿈)
       void queryClient.invalidateQueries({ queryKey: ['sleep', 'week'] });
       void queryClient.invalidateQueries({ queryKey: ['sleep', 'good-combos'] });
@@ -42,8 +44,8 @@ export function SleepCheck() {
   };
 
   if (!signedIn || !p) return null;
-  if (answered !== null) {
-    return <View style={styles.box} testID="sleep-thanks"><Text style={styles.thanks}>{thanksOf(answered)}</Text></View>;
+  if (answered?.night === p.night) {
+    return <View style={styles.box} testID="sleep-thanks"><Text style={styles.thanks}>{thanksOf(answered.rating)}</Text></View>;
   }
   const longest = Math.max(0, ...p.combos.map((c) => c.minutes));
   return (

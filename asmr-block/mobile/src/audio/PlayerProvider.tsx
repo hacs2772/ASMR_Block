@@ -195,6 +195,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     clearTimer();
   }, [player, clearTimer]);
 
+  // 다른 사람이 로그인하면 앞사람이 듣던 것은 내림 (로그인이 풀린 것만으로는 안 멈춤: 자면서 듣는 중일 수 있음)
+  useEffect(() => {
+    let last = useAuth.getState().user?.id;
+    return useAuth.subscribe(({ user }) => {
+      if (user && last !== undefined && user.id !== last) stop();
+      last = user?.id ?? last;
+    });
+  }, [stop]);
+
   const setLoop = useCallback(
     (value: boolean) => {
       setPlayerLoop(player, value);
