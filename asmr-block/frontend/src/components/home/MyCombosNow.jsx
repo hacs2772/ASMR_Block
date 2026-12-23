@@ -56,7 +56,7 @@ function MyCombosNow({ combos, nickname }) {
       </div>
 
       {rest.length > 0 && (
-        <ul className="page mt-10 grid gap-x-10 md:grid-cols-3">
+        <ul className="combo-rows page mt-10 grid gap-x-10 md:grid-cols-3">
           {rest.slice(0, MORE).map((c) => <li key={c.id}><ComboRow combo={c} testId={`home-combo-${c.id}`} /></li>)}
         </ul>
       )}
@@ -75,7 +75,7 @@ export function ComboRow({ combo, line, testId, label }) {
   const meta = useComboMeta();
   return (
     <Link to={`/listen/${combo.id}`} data-testid={testId} aria-label={label || t('combo.listenTo', { title: combo.title })}
-      className="lightable group flex items-center gap-4 border-t border-line py-4">
+      className="combo-row lightable group flex items-center gap-4 border-t border-line py-4">
       <span className="bench-thumb"><Bench combo={combo} u={16} glow style={{ '--s': 1, '--h': 5.6 }} /></span>
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 font-medium leading-snug group-hover:text-lamp-text">{combo.title}</span>

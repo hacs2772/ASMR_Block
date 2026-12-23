@@ -8,8 +8,8 @@ import GlassBlock from '../brand/GlassBlock';
  * 사용법 카드 위의 움직이는 그림: 진짜 화면과 같은 선반·나무판 위에서 손가락이 하는 일을 보여 줌 (4초마다 되풀이, 앱 GuideArt.tsx와 같은 장면).
  * 움직임은 global.css의 .g-*. "동작 줄이기"를 켠 사람에게는 끝난 모습으로 멈춰 있음
  */
-const U = 32;
-const unit = { '--u': `${U}px` };
+/** 자리는 모두 블록 한 칸(--u)의 몇 배로 (작은 휴대폰에서는 그림 전체가 조금 작아짐, global.css .g-art) */
+const u = (n) => `calc(${n} * var(--u))`;
 const cat = (code) => ({ code, groupCode: code.split('.')[0] });
 const Finger = ({ className, style }) => <span className={`g-finger g-anim ${className}`} style={style} />;
 
@@ -17,7 +17,7 @@ const Finger = ({ className, style }) => <span className={`g-finger g-anim ${cla
 function CollectArt() {
   const { t } = useTranslation();
   const item = (code, n, first) => (
-    <div className={`shelf-item ${first ? 'g-lit' : ''}`} style={{ '--n': n, '--on': 0.3, width: 144 }}>
+    <div className={`shelf-item ${first ? 'g-lit' : ''}`} style={{ '--n': n, '--on': 0.3, width: u(4.5) }}>
       <span className="shelf-block"><GlassBlock category={cat(code)} n={n} glow="s" /></span>
       <div className="shelf-label text-[15px] leading-snug">
         {t(`cat.${code.replace('.', '__')}`)}
@@ -30,12 +30,12 @@ function CollectArt() {
   );
   return (
     <div className="g-art" data-testid="guide-art-collect">
-      <div className="shelf" style={{ ...unit, marginTop: -46 }}>
+      <div className="shelf" style={{ marginTop: u(-1.44) }}>
         <div className="shelf-line gap-6 pl-10">
           {item('tap.tapping', 3, true)}{item('rain.rain', 4)}{item('crinkle.leaf', 3)}
         </div>
       </div>
-      <Finger className="g-tap" style={{ left: 58, top: 196 }} />
+      <Finger className="g-tap" style={{ left: 58, top: 'calc(4.98 * var(--u) + 37px)' }} />
     </div>
   );
 }
@@ -44,18 +44,18 @@ function CollectArt() {
 function DragArt() {
   const { t } = useTranslation();
   return (
-    <div className="g-art" data-testid="guide-art-drag" style={unit}>
+    <div className="g-art" data-testid="guide-art-drag">
       <div className="bench bench-cut" style={{ '--s': 1.25, '--h': 4.7, '--on': 0.3 }}>
         <GlassBlock category={cat('rain.rain')} n={3} x={0} glow="b" />
         <GlassBlock category={cat('crinkle.leaf')} n={2} x={3} glow="b" />
       </div>
       {/* 블록함의 블록은 몇 번이고 다시 쓸 수 있어서 끌고 나도 그 자리에 남음 */}
-      <div className="absolute opacity-45" style={{ left: 3.35 * U, top: 4.469 * U }}><GlassBlock category={cat('tap.tapping')} n={3} on={0} /></div>
+      <div className="absolute opacity-45" style={{ left: u(3.35), top: u(4.469) }}><GlassBlock category={cat('tap.tapping')} n={3} on={0} /></div>
       <span className="absolute bottom-3 left-10 text-[13px] text-faint">{t('guideArt.myBlocks')}</span>
       {/* 끌리는 블록: 놓일 자리(셋째)에 그려 두고, 블록함 자리에서 옮겨 옴 */}
-      <div className="g-drag g-anim g-lit absolute" style={{ left: 6.25 * U, top: 1.119 * U, '--dx': `${-2.9 * U}px`, '--dy': `${3.35 * U}px` }}>
+      <div className="g-drag g-anim g-lit absolute" style={{ left: u(6.25), top: u(1.119), '--dx': u(-2.9), '--dy': u(3.35) }}>
         <GlassBlock category={cat('tap.tapping')} n={3} />
-        <Finger className="g-hold" style={{ left: 48, top: 34 }} />
+        <Finger className="g-hold" style={{ left: u(1.5), top: u(1.06) }} />
       </div>
     </div>
   );
@@ -100,16 +100,16 @@ function SleepArt() {
 function EditArt() {
   const { t } = useTranslation();
   return (
-    <div className="g-art" data-testid="guide-art-edit" style={unit}>
+    <div className="g-art" data-testid="guide-art-edit">
       <div className="bench bench-cut" style={{ '--s': 1.25, '--h': 7.3, '--on': 0.3 }}>
         <GlassBlock category={cat('tap.tapping')} n={3} x={0} glow="b" />
         <span className="g-pick"><GlassBlock category={cat('crinkle.leaf')} n={3} x={3} glow="b" /></span>
         <GlassBlock category={cat('whisper.whisper')} n={4} x={6} glow="b" />
         <GlassBlock category={cat('rain.rain')} n={3} x={5} row={1} className="g-layer g-anim" on={0.85} />
       </div>
-      <Finger className="g-tap" style={{ left: 5.75 * U, top: 150 }} />
-      <span className="g-bubble g-anim absolute rounded-lg bg-card-active px-3 py-2 text-[14px]" style={{ left: 4.3 * U, top: 66, boxShadow: 'inset 0 0 0 1px var(--hair-strong)' }}>{t('guideArt.copyRemove')}</span>
-      <span className="g-late g-anim absolute text-[14px] text-ink" style={{ right: `calc(100% - ${5.4 * U}px)`, top: 58 }}>{t('guideArt.layered')}</span>
+      <Finger className="g-tap" style={{ left: u(5.75), top: u(4.69) }} />
+      <span className="g-bubble g-anim absolute rounded-lg bg-card-active px-3 py-2 text-[14px]" style={{ left: u(4.3), top: u(2.06), boxShadow: 'inset 0 0 0 1px var(--hair-strong)' }}>{t('guideArt.copyRemove')}</span>
+      <span className="g-name g-anim absolute text-[14px] text-ink" style={{ right: 'calc(100% - 5.4 * var(--u))', top: u(1.81) }}>{t('guideArt.layered')}</span>
     </div>
   );
 }

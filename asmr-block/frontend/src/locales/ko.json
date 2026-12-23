@@ -345,7 +345,7 @@
   },
   "quick": {
     "title": "어떤 소리에 팅글이 오세요?",
-    "hint": "골라 주시면 첫 조합을 바로 쌓아서 들려드려요 · {{max}}개까지",
+    "hint": "골라 주시면 첫 조합을 바로 쌓아서 들려드려요. {{max}}개까지 고를 수 있어요.",
     "loginFirst": "로그인하면 바로 쌓아 드려요.",
     "done": "첫 조합을 쌓았어요! 완성본을 만드는 동안 잠깐만 기다려 주세요.",
     "failed": "조합을 쌓지 못했어요.",
@@ -511,7 +511,9 @@
     "dup": "복제",
     "remove": "빼기",
     "hint": "한 칸이 1분이에요. 블록을 끌면 자리를 옮기고, 다른 블록 위에 얹으면 두 소리가 함께 들려요.",
-    "layerVolume": "위에 얹은 소리 크기"
+    "layerVolume": "위에 얹은 소리 크기",
+    "emptyTitle": "아직 끼운 블록이 없어요",
+    "emptyMeta": "블록을 끼우면 바로 들어 볼 수 있어요"
   },
   "home": {
     "browse": "블록 둘러보기",
@@ -761,11 +763,11 @@
     "enTitle": "영어로도 적기 (선택)",
     "enHint": "영어 화면에 보여요. 비워 두면 한국어 그대로 보여요.",
     "enName": "영어 이름",
-    "enNamePh": "e.g. Fingernail tapping on a wooden desk",
+    "enNamePh": "e.g. Nail tapping on wood",
     "enPlace": "영어 녹음한 곳",
-    "enPlacePh": "e.g. Outside Shinjuku Station, Tokyo",
+    "enPlacePh": "e.g. Shinjuku, Tokyo",
     "enNote": "영어 한 줄 소개",
-    "enNotePh": "e.g. Slow taps with fingertips",
+    "enNotePh": "e.g. Slow fingertip taps",
     "changePhoto": "사진 바꾸기"
   },
   "legal": {
@@ -1082,7 +1084,7 @@
     "photoDone": "사진을 바꿨어요",
     "photoRemoved": "사진을 지웠어요",
     "bio": "한 줄 소개",
-    "bioPlaceholder": "예: 비 오는 밤마다 창가에서 녹음해요",
+    "bioPlaceholder": "예: 비 오는 밤에 녹음해요",
     "links": "링크 (3개까지)",
     "linkPlaceholder": "youtube.com/@내채널",
     "save": "소개 저장",

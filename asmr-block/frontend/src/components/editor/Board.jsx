@@ -121,13 +121,13 @@ function BoardBrick({ row, item, place, moving, u, enter }) {
       aria-label={`${row === 'main' ? t('board.mainRow') : t('board.layerRow')} ${item.block.title}`} data-testid={`brick-${row}-${item.block.id}`}
       className={`slide ${enter ? 'drop-in' : ''} ${popping ? 'brick-pop' : ''} ${moving ? 'moving' : ''} ${item.block.owned ? '' : 'not-owned'}`}>
       {badge && <span className="gb-tag right-1.5 top-1.5" role="img" aria-label={t('blockSound.badgeA11y', { badge })} data-testid="sound-badge">{badge}</span>}
-      {selected && sounding === null && <Bubble>{`${formatDuration(at.start)} ~ ${formatDuration(at.start + item.block.duration)}`}</Bubble>}
+      {selected && sounding === null && <Bubble low={row === 'main'}>{`${formatDuration(at.start)} ~ ${formatDuration(at.start + item.block.duration)}`}</Bubble>}
     </GlassBlock>
   );
 }
 
 /** 블록 위 작은 시간 글씨 */
-const Bubble = ({ children }) => <span className="board-time">{children}</span>;
+const Bubble = ({ low, children }) => <span className={`board-time ${low ? 'board-time-low' : ''}`}>{children}</span>;
 
 /** 전체 듣기 불빛 줄 (이것만 다시 그려서 블록들은 그대로). 화면 밖으로 나가면 판을 따라 넘김 */
 function Playhead({ edge, u }) {

@@ -1,5 +1,5 @@
 // @ts-check
-const { test, expect, APP, newUser, adminToken, api, loginWeb, expectNoSideScroll, uploadApproved } = require('./helpers');
+const { test, expect, APP, newUser, adminToken, api, loginWeb, expectNoSideScroll, uploadApproved, acceptDialogs } = require('./helpers');
 
 /**
  * 크리에이터 숨기기 (사용자 차단 — 스토어 심사): 크리에이터 페이지 "숨기기" · 신고한 뒤 "이 크리에이터도 숨길까요?" ·
@@ -78,7 +78,7 @@ test.describe('앱', () => {
     const admin = await adminToken(request);
     const a = await creatorWithBlock(request, admin, '앱에서 숨길 블록');
     const viewer = await newUser(request, 'hideapp');
-    page.on('dialog', (d) => void d.accept());
+    acceptDialogs(page);
     await page.goto('/');
     await page.getByTestId('home-login').click();
     await page.getByPlaceholder('email@example.com').fill(viewer.email);

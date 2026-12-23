@@ -1,5 +1,5 @@
 // @ts-check
-const { test, expect, APP, API, newUser, adminToken, api, loginWeb, expectNoSideScroll, uploadApproved } = require('./helpers');
+const { test, expect, APP, API, newUser, adminToken, api, loginWeb, expectNoSideScroll, uploadApproved, acceptDialogs } = require('./helpers');
 
 /**
  * 소리 느낌 태그(V22): 고치기에서 태그 달기 → 블록 카드에 #태그 · 상점에서 태그로 찾기 (웹·앱)
@@ -60,7 +60,7 @@ test.describe('앱', () => {
     const id = await uploadApproved(request, creator, admin, '앱 태그 블록');
     await api(request, 'PATCH', `/me/uploads/${id}`, creator.token, { tagIds: [await tagId(request, 'squishy')] });
     const viewer = await newUser(request, 'appfeelv');
-    page.on('dialog', (d) => void d.accept());
+    acceptDialogs(page);
     await page.goto('/');
     await page.getByTestId('home-login').click();
     await page.getByPlaceholder('email@example.com').fill(viewer.email);

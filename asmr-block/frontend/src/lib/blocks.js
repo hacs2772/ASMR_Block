@@ -23,6 +23,8 @@ const HANGUL = /[가-힣]/; // i18n-ok (한국어인지 가리는 글자 범위)
 const englishOr = (server, key) => (server && !HANGUL.test(server) ? server : i18n.t(key, { defaultValue: server || '' }));
 export const categoryName = (code, fallback) => (code && isEn() ? englishOr(fallback, catKey(code)) : fallback || '');
 export const categoryLabel = (cat) => (cat ? categoryName(cat.code, cat.name) : '');
+/** 휴대폰 선반처럼 좁은 칸에 쓰는 짧은 이름: "탭핑·타건" → "탭핑", "Tapping & Typing" → "Tapping" (앱 lib/labels.ts와 같음) */
+export const shortName = (name) => String(name || '').split(/\s*[·&,/]\s*/)[0] || String(name || '');
 /** 소분류 코드 'tap.tapping'의 앞부분 = 묶음 코드 */
 const groupCodeOf = (cat) => cat.groupCode || cat.parentCode || (cat.code ? String(cat.code).split('.')[0] : null);
 export const groupLabel = (cat) => (!cat ? '' : cat.parentName || cat.groupCode || cat.parentCode

@@ -1,5 +1,5 @@
 // @ts-check
-const { test, expect, APP, newUser, api, loginWeb, expectNoSideScroll } = require('./helpers');
+const { test, expect, APP, newUser, api, loginWeb, expectNoSideScroll, acceptDialogs } = require('./helpers');
 
 /**
  * 잠 기록 다음: 내 정보 "이번 주 리포트"(잘 잔 밤·틀어 본 밤·들은 시간) + 홈 "잘 잤던 날 들은 조합" 다시 듣기.
@@ -77,7 +77,7 @@ test.describe('앱', () => {
       user = await newUser(request, 'sleeprep');
       await api(request, 'PUT', `/me/sleep/nights/${daysAgoKst(2)}`, user.token, { rating: 3 });
     }
-    page.on('dialog', (d) => void d.accept());
+    acceptDialogs(page);
     await page.goto('/');
     await page.getByTestId('home-login').click();
     await page.getByPlaceholder('email@example.com').fill(user.email);

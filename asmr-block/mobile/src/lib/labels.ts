@@ -21,6 +21,9 @@ export const categoryName = (code: string | null | undefined, fallback?: string 
 /** 소분류(또는 묶음) 자기 이름 */
 export const categoryLabel = (cat: CategoryLike): string => (cat ? categoryName(cat.code, cat.name) : '');
 
+/** 선반처럼 좁은 칸에 쓰는 짧은 이름: "탭핑·타건" → "탭핑", "Tapping & Typing" → "Tapping" (웹 lib/blocks.js와 같음) */
+export const shortName = (name: string): string => name.split(/\s*[·&,/]\s*/)[0] || name;
+
 /** 소분류 코드 'tap.tapping'의 앞부분 = 묶음 코드 */
 const groupCodeOf = (cat: NonNullable<CategoryLike>) => cat.groupCode || (cat.code ? String(cat.code).split('.')[0] : null);
 

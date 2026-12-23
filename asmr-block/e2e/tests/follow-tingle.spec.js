@@ -1,5 +1,5 @@
 // @ts-check
-const { test, expect, API, APP, newUser, adminToken, api, loginWeb, expectNoSideScroll, uploadApproved } = require('./helpers');
+const { test, expect, API, APP, newUser, adminToken, api, loginWeb, expectNoSideScroll, uploadApproved, acceptDialogs } = require('./helpers');
 
 /**
  * 팔로우 · 팅글 왔어요 · 팅글 찾기 (V26). 서버 검사는 FollowTingleApiTest
@@ -172,7 +172,7 @@ test.describe('앱', () => {
     const admin = await adminToken(request);
     const a = await creatorWithBlock(request, admin, '앱에서 팔로우할 블록');
     const fan = await newUser(request, 'appfan');
-    page.on('dialog', (d) => void d.accept());
+    acceptDialogs(page);
     await page.goto('/');
     await page.getByTestId('home-login').click();
     await page.getByPlaceholder('email@example.com').fill(fan.email);

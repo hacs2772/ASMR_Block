@@ -1,5 +1,5 @@
 // @ts-check
-const { test, expect, APP, newUser, adminToken, api, uploadApproved } = require('./helpers');
+const { test, expect, APP, newUser, adminToken, api, uploadApproved, acceptDialogs } = require('./helpers');
 
 /** 앱: 듣고 싶은 소리 요청판 · 블록 판매 탭에서 요청에 답하기 · 내 정보 친구 초대·찜한 블록 · 비슷한 소리 */
 test.describe('앱 요청판·초대·찜', () => {
@@ -12,7 +12,7 @@ test.describe('앱 요청판·초대·찜', () => {
 
   /** 웹 미리보기는 새로 고치면 로그인이 풀려서, 홈에서 로그인하고 화면 안에서만 움직임 */
   async function login(page, user) {
-    page.on('dialog', (d) => void d.accept());
+    acceptDialogs(page);
     await page.goto('/');
     await page.getByTestId('home-login').click();
     await page.getByPlaceholder('email@example.com').fill(user.email);

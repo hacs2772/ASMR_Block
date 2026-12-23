@@ -1,5 +1,5 @@
 // @ts-check
-const { test, expect, APP, API, newUser } = require('./helpers');
+const { test, expect, APP, API, newUser, acceptDialogs } = require('./helpers');
 
 /** 앱 내 정보: 닉네임 바꾸기 · 개발용 서버 주소는 안 보임 · 회원 탈퇴는 아래 작은 글씨 */
 test.describe('앱', () => {
@@ -24,7 +24,7 @@ test.describe('앱', () => {
 
     const name = `밤새${Date.now().toString(36).slice(-4)}`;
     await expect(page.getByTestId('nickname-save')).toBeDisabled();
-    page.on('dialog', (d) => d.accept());
+    acceptDialogs(page);
     await page.getByTestId('nickname-input').fill(name);
     await page.getByTestId('nickname-save').click();
     await expect(page.getByText(name, { exact: true }).filter({ visible: true }).first()).toBeVisible();

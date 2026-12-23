@@ -6,7 +6,7 @@ import { catalogApi, errorMessage, playlistApi } from '../../api/api';
 import authApi from '../../api/authApi';
 import useWidth from '../../hooks/useWidth';
 import useAuthStore from '../../store/authStore';
-import { categoryLabel } from '../../lib/blocks';
+import { categoryLabel, shortName } from '../../lib/blocks';
 import GlassBlock from '../brand/GlassBlock';
 import ListenTime from '../common/ListenTime';
 
@@ -85,10 +85,11 @@ function QuickStart({ groups: given, title, className = '' }) {
   );
 }
 
-/** 트리거 묶음마다 유리 블록 하나: 누르면 불이 켜짐. PC는 선반 한 줄, 휴대폰은 다섯 개씩 두 줄 */
+/** 트리거 묶음마다 유리 블록 하나: 누르면 불이 켜짐. PC는 선반 한 줄, 휴대폰은 다섯 개씩 두 줄(이름은 짧게) */
 export function TriggerShelf({ groups, picked, onToggle, testId = 'home-trigger' }) {
   const [ref, width] = useWidth();
   const perRow = width >= 860 ? groups.length : 5;
+  const short = width < 560;
   const rows = [];
   for (let i = 0; i < groups.length; i += perRow) rows.push(groups.slice(i, i + perRow));
   const pitch = width / Math.min(perRow, 10);
@@ -103,10 +104,10 @@ export function TriggerShelf({ groups, picked, onToggle, testId = 'home-trigger'
               {row.map((g) => {
                 const on = picked.includes(g.code);
                 return (
-                  <button key={g.id} type="button" onClick={() => onToggle(g.code)} aria-pressed={on} data-testid={`${testId}-${g.code}`}
+                  <button key={g.id} type="button" onClick={() => onToggle(g.code)} aria-pressed={on} aria-label={categoryLabel(g)} data-testid={`${testId}-${g.code}`}
                     className="lightable shelf-item flex flex-col items-start text-left" style={{ '--n': 2, ...(on ? { '--on': 1 } : null) }}>
                     <span className="shelf-block"><GlassBlock category={g} n={2} glow="s" /></span>
-                    <span className={`shelf-label text-[14px] leading-snug transition-colors sm:text-[16px] ${on ? 'text-ink' : 'text-muted'}`}>{categoryLabel(g)}</span>
+                    <span className={`shelf-label leading-snug transition-colors ${short ? 'shelf-label-short' : 'text-[16px]'} ${on ? 'text-ink' : 'text-muted'}`}>{short ? shortName(categoryLabel(g)) : categoryLabel(g)}</span>
                   </button>
                 );
               })}

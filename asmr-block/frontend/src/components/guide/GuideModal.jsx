@@ -59,14 +59,14 @@ export function GuideModal() {
       <div className="px-6 pb-6 pt-6 sm:px-8 sm:pb-7">
         <h2 className="text-[25px] leading-snug" data-testid="guide-title">{step.title}</h2>
         <p className="mt-2.5 min-h-[78px] text-[15px] leading-relaxed text-muted">{step.body}</p>
-        <div className="mt-5 flex items-center gap-4">
-          <div className="-ml-2 mr-auto flex">
+        <div className="mt-5 flex items-center gap-1.5 sm:gap-4">
+          <div className="-ml-1.5 mr-auto flex sm:-ml-2">
             {steps.map((s, i) => (
               <button key={s.title} type="button" onClick={() => setIndex(i)} aria-label={t('guideModal.nth', { n: i + 1 })} aria-current={i === index} className="guide-dot" />
             ))}
           </div>
           {!last && <button type="button" className="btn-ghost px-2" onClick={close} data-testid="guide-skip">{t('guideModal.skip')}</button>}
-          <button type="button" className="btn-main min-w-[104px]" data-testid="guide-next" onClick={() => (last ? close() : setIndex(index + 1))}>
+          <button type="button" className="btn-main min-w-[92px] sm:min-w-[104px]" data-testid="guide-next" onClick={() => (last ? close() : setIndex(index + 1))}>
             {last ? t(`guideModal.finish.${open}`) : t('guideModal.next')}
           </button>
         </div>

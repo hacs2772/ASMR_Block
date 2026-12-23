@@ -1,6 +1,6 @@
 import en from '@/locales/en.json';
 import i18n from '@/locales';
-import { categoryLabel, groupDescription, groupLabel } from '@/lib/labels';
+import { categoryLabel, groupDescription, groupLabel, shortName } from '@/lib/labels';
 import { shareLinks } from '@/lib/share';
 
 // 서버 블록 응답의 category 모양 (소분류 + groupCode · parentName) — 웹 lib/blocks.test.js와 같은 경우
@@ -24,6 +24,10 @@ describe('화면 이름 (영어판 3단계: 서버 영어 이름)', () => {
     expect(groupLabel({ code: 'new.thing', groupCode: 'new', parentName: '새 묶음' })).toBe('새 묶음');
     expect(groupDescription({ code: 'tap', description: '탭핑 설명' })).toBe(en.catDesc.tap);
     expect(groupDescription({ code: 'tap', description: 'Taps' })).toBe('Taps');
+  });
+
+  it('선반의 짧은 이름: 앞 낱말만 (한 낱말이면 그대로)', () => {
+    expect(['탭핑·타건', '바스락', 'Tapping & Typing', 'Crinkles', 'Places & Streets'].map(shortName)).toEqual(['탭핑', '바스락', 'Tapping', 'Crinkles', 'Places']);
   });
 
   it('공유 링크: 영어 화면이면 ?lang=en (미리보기·받은 사람 화면이 영어)', async () => {

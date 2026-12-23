@@ -1,6 +1,6 @@
 // @ts-check
 const path = require('path');
-const { test, expect, API, APP, newUser, adminToken, api, loginWeb, expectNoSideScroll } = require('./helpers');
+const { test, expect, API, APP, newUser, adminToken, api, loginWeb, expectNoSideScroll, acceptDialogs } = require('./helpers');
 
 const PHOTO = path.join(__dirname, '..', '..', 'frontend', 'public', 'icon-192.png');
 
@@ -135,7 +135,7 @@ test.describe('앱', () => {
 
   test('앱: 알림 화면의 휴대폰으로도 받기는 설치용 앱에서만 · 내 정보 크리에이터 소개 저장', async ({ page, request }) => {
     const user = await newUser(request, 'appbio');
-    page.on('dialog', (d) => void d.accept());
+    acceptDialogs(page);
     await page.goto('/');
     await page.getByTestId('home-login').click();
     await page.getByPlaceholder('email@example.com').fill(user.email);

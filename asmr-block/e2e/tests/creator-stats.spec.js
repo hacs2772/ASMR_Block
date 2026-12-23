@@ -1,5 +1,5 @@
 // @ts-check
-const { test, expect, APP, newUser, adminToken, api, loginWeb, expectNoSideScroll, uploadApproved } = require('./helpers');
+const { test, expect, APP, newUser, adminToken, api, loginWeb, expectNoSideScroll, uploadApproved, acceptDialogs } = require('./helpers');
 
 /** 크리에이터 통계: 내 블록을 남이 담고 · 조합에 쓰고 · 들으면 판매 화면에 숫자와 14일 막대 */
 
@@ -62,7 +62,7 @@ test.describe('앱', () => {
 
   test('앱: 블록 판매 탭 "내 블록 통계" + 막대를 누르면 그날 숫자', async ({ page, request }) => {
     const { creator, id } = await creatorWithFan(request, '앱 통계 블록');
-    page.on('dialog', (d) => void d.accept());
+    acceptDialogs(page);
     await page.goto('/');
     await page.getByTestId('home-login').click();
     await page.getByPlaceholder('email@example.com').fill(creator.email);

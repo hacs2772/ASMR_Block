@@ -1,5 +1,5 @@
 // @ts-check
-const { test, expect, APP, API, newUser, adminToken, api, loginWeb, uploadApproved } = require('./helpers');
+const { test, expect, APP, API, newUser, adminToken, api, loginWeb, uploadApproved, acceptDialogs } = require('./helpers');
 
 /** 크리에이터: 올린 블록 고치기(이름·가격·영어 이름) · 상점에서 내리기 · 돌려보낸 블록 고쳐서 다시 검수 */
 
@@ -57,7 +57,7 @@ test.describe('앱', () => {
     const admin = await adminToken(request);
     const creator = await newUser(request, 'appedit');
     const id = await uploadApproved(request, creator, admin, '앱 고치기 전');
-    page.on('dialog', (d) => void d.accept());
+    acceptDialogs(page);
     await page.goto('/');
     await page.getByTestId('home-login').click();
     await page.getByPlaceholder('email@example.com').fill(creator.email);
@@ -70,5 +70,8 @@ test.describe('앱', () => {
     await page.getByTestId('edit-title').fill('앱에서 고침');
     await page.getByTestId('edit-save').click();
     await expect.poll(async () => (await api(request, 'GET', '/me/uploads', creator.token)).content[0].title).toBe('앱에서 고침');
+    // 안내를 닫으면 목록으로 돌아가고, 목록에도 새 이름
+    await page.waitForURL(/\/upload$/);
+    await expect(page.getByTestId(`upload-${id}`)).toContainText('앱에서 고침');
   });
 });

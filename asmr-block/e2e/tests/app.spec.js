@@ -1,5 +1,5 @@
 // @ts-check
-const { test, expect, APP, newUser, adminToken, api, uploadApproved } = require('./helpers');
+const { test, expect, APP, newUser, adminToken, api, uploadApproved, acceptDialogs } = require('./helpers');
 
 // 앱(Expo 웹 미리보기)이 떠 있을 때만: E2E_APP_URL (기본 http://localhost:8081)
 test.describe('앱', () => {
@@ -56,8 +56,7 @@ test.describe('앱', () => {
     await api(request, 'POST', '/admin/coins/grant', admin, { userId: (await api(request, 'GET', '/users/me', buyer.token)).id, amount: 50 });
 
     // 확인 창(웹 미리보기는 브라우저 confirm/alert)은 모두 확인
-    const dialogs = [];
-    page.on('dialog', (d) => { dialogs.push(d.message()); void d.accept(); });
+    const dialogs = acceptDialogs(page);
     await page.goto('/');
     await page.getByTestId('home-login').click();
     await page.getByPlaceholder('email@example.com').fill(buyer.email);

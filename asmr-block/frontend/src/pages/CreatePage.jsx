@@ -163,9 +163,10 @@ function CreatePage() {
           <button type="button" className="play play-sm" disabled={blockCount === 0} onClick={() => (playing ? preview.stop() : preview.start(startFrom()))}
             aria-label={playing ? t('board.stop') : t('board.playAll')} data-testid="play-all">{playing ? <IoPause size={21} /> : <IoPlay size={21} className="ml-0.5" />}</button>
           <div className="min-w-0">
-            <p className="text-ink">{playing ? t('board.playing') : t('board.playAll')}</p>
+            <p className="text-ink">{playing ? t('board.playing') : blockCount ? t('board.playAll') : t('create.emptyTitle')}</p>
             <p className="text-[15px] text-muted" data-testid="editor-meta">
-              {t('common.loop', { length: formatLength(cycle) })} · {t('common.blocks', { count: blockCount })} {editor.listenMinutes > 0 && ` · ${t('common.repeat', { time: listenOptionLabel(editor.listenMinutes) })}`}
+              {blockCount ? [t('common.loop', { length: formatLength(cycle) }), t('common.blocks', { count: blockCount }),
+                editor.listenMinutes > 0 ? t('common.repeat', { time: listenOptionLabel(editor.listenMinutes) }) : null].filter(Boolean).join(' · ') : t('create.emptyMeta')}
             </p>
           </div>
           <ListenTime value={editor.listenMinutes} onChange={editor.setListenMinutes} times={TIMES} className="hidden lg:ml-auto lg:flex" />

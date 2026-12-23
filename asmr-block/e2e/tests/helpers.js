@@ -62,7 +62,17 @@ async function expectNoSideScroll(page) {
   expect(scroll, `${page.url()} 가 옆으로 넘침`).toBeLessThanOrEqual(width + 1);
 }
 
-module.exports = { test, expect, API, APP, newUser, adminToken, api, loginWeb, expectNoSideScroll };
+/** 앱 웹 미리보기의 안내·확인 창(브라우저 alert/confirm)은 모두 확인으로. 돌려주는 목록 = 지금까지 뜬 글 */
+function acceptDialogs(page) {
+  const messages = [];
+  page.on('dialog', (d) => {
+    messages.push(d.message());
+    d.accept().catch(() => undefined); // 검사가 끝나는 순간에 뜬 창은 눌러 줄 화면이 이미 없음
+  });
+  return messages;
+}
+
+module.exports = { test, expect, API, APP, newUser, adminToken, api, loginWeb, expectNoSideScroll, acceptDialogs };
 
 const fs = require('fs');
 const path = require('path');

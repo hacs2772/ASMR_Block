@@ -1,6 +1,6 @@
 import i18n from '../locales';
 import en from '../locales/en.json';
-import { categoryLabel, groupDescription, groupLabel } from './blocks';
+import { categoryLabel, groupDescription, groupLabel, shortName } from './blocks';
 
 // 서버 블록 응답의 category 모양 (소분류 + groupCode · parentName)
 const sub = { id: 42, name: '탭핑', code: 'tap.tapping', groupCode: 'tap', parentId: 2, parentName: '탭핑·타건' };
@@ -34,6 +34,11 @@ describe('분류 이름 (화면 언어)', () => {
     expect(groupDescription({ code: 'tap', description: '탭핑 설명' })).toBe(en.catDesc.tap);
     expect(groupDescription({ code: 'tap', description: 'Taps' })).toBe('Taps');
   });
+});
+
+test('좁은 선반의 짧은 이름: 앞 낱말만 (한 낱말이면 그대로)', () => {
+  expect(['탭핑·타건', '바스락', 'Tapping & Typing', 'Crinkles', 'Places & Streets'].map(shortName)).toEqual(['탭핑', '바스락', 'Tapping', 'Crinkles', 'Places']);
+  expect(shortName(undefined)).toBe('');
 });
 
 describe('추천 이유 한 줄', () => {

@@ -66,12 +66,12 @@ function Tonight({ className = '' }) {
       <p className="mt-3 max-w-[34em] text-muted">{info?.ai ? t('tonight.leadAi') : t('tonight.lead')}</p>
 
       {/* 한 줄 쓰기: 상자 없이 밑줄 하나, 쓰는 동안 불빛 */}
-      <form onSubmit={submit} className="line-input mt-7 flex items-end gap-4 sm:mt-9">
+      <form onSubmit={submit} className="line-input line-ask mt-7 sm:mt-9 sm:flex sm:items-end sm:gap-4">
         <label htmlFor="tonight-prompt" className="sr-only">{t('tonight.inputLabel')}</label>
         <input id="tonight-prompt" type="text" value={prompt} maxLength={max} autoComplete="off"
           onChange={(e) => setPrompt(e.target.value)} placeholder={t('tonight.placeholder')}
           className="min-w-0 flex-1" data-testid="tonight-input" />
-        <button type="submit" className="btn-main mb-2.5 shrink-0" disabled={!prompt.trim() || !!busy} data-testid="tonight-go">
+        <button type="submit" className="btn-main shrink-0 max-sm:mt-5 sm:mb-2.5" disabled={!prompt.trim() || !!busy} data-testid="tonight-go">
           {busy === 'prompt' ? t('tonight.building') : t('tonight.go')}
         </button>
       </form>

@@ -26,7 +26,7 @@ function GoodNightCombos() {
     <section className="page mt-16 sm:mt-20" data-testid="good-combos">
       <h2 className="h-section">{t('sleepLog.goodTitle')}</h2>
       <p className="mt-2 text-muted">{t('sleepLog.goodLead')}</p>
-      <ul className="mt-6 grid gap-x-10 md:grid-cols-3">
+      <ul className="combo-rows mt-6 grid gap-x-10 md:grid-cols-3">
         {list.map((g) => <li key={g.combo.id}><GoodComboRow good={g} /></li>)}
       </ul>
     </section>

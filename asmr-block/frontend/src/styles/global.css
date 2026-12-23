@@ -142,7 +142,7 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
   .tab-on::after, .tab[aria-pressed="true"]::after, .tab[aria-selected="true"]::after, .tab[aria-current="page"]::after { opacity: 1; }
 
   /* 이름 목록 (추천 조합 고르기): 고른 것 앞에 작은 불빛 */
-  .lit-name { @apply min-h-[44px] text-[16px] text-muted transition-colors hover:text-ink; }
+  .lit-name { @apply min-h-[44px] text-[16px] text-muted transition-colors hover:text-ink; margin-left: -14px; padding-left: 14px; }
   .lit-name[aria-pressed="true"] { @apply text-ink; }
   .lit-name[aria-pressed="true"]::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 13px; vertical-align: 0.16em; border-radius: 50%; background: var(--dot); box-shadow: var(--dot-glow); }
 
@@ -150,7 +150,14 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
   .line-input { position: relative; border-bottom: 1px solid var(--hair-strong); }
   .line-input::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: #ffe9c4; box-shadow: 0 0 14px 1px rgba(255, 222, 166, 0.75); opacity: 0; transition: opacity 0.3s; }
   .line-input:focus-within::after { opacity: 1; }
-  .line-input input { @apply bg-transparent font-display text-[21px] leading-[1.4] text-ink outline-none placeholder:text-faint sm:text-[30px]; padding: 10px 0 16px; letter-spacing: -0.03em; }
+  .line-input input { @apply bg-transparent font-display text-[21px] leading-[1.4] text-ink outline-none placeholder:text-faint sm:text-[26px] lg:text-[30px]; padding: 10px 0 16px; letter-spacing: -0.03em; }
+  /* 휴대폰: 쓰는 칸은 한 줄 가득, 버튼은 그 아래 (오늘 밤 조합) */
+  @media (max-width: 639px) {
+    .line-ask { display: grid; border-bottom: 0; }
+    .line-ask input { grid-row: 1; border-bottom: 1px solid var(--hair-strong); }
+    .line-ask::after { position: static; grid-row: 2; margin-top: -1px; }
+    .line-ask button { grid-row: 3; }
+  }
   .line-input.line-sm input { @apply font-sans text-[16px] leading-6 sm:text-[16px]; padding: 11px 0; letter-spacing: 0; }
 
   /* 작은 불빛 하나 (켜져 있음·새 소식) */
@@ -170,7 +177,9 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
   /* 재생: 불 켜진 네모 버튼 (모서리만 살짝 둥글게) */
   .play { @apply inline-flex shrink-0 items-center justify-center transition; width: 64px; height: 64px; border-radius: 18px; background: var(--opal); color: var(--opal-ink); box-shadow: inset 0 1px 0 #fff, 0 0 44px rgba(255, 226, 178, 0.26); }
   .play-sm { width: 44px; height: 44px; border-radius: 12px; box-shadow: inset 0 1px 0 #fff, 0 0 26px rgba(255, 226, 178, 0.16); }
-  .play:hover { box-shadow: inset 0 1px 0 #fff, 0 0 60px rgba(255, 226, 178, 0.42); }
+  .play:hover:not(:disabled) { box-shadow: inset 0 1px 0 #fff, 0 0 60px rgba(255, 226, 178, 0.42); }
+  /* 아직 틀 것이 없으면 불이 꺼져 있음 */
+  .play:disabled { @apply cursor-not-allowed opacity-40; box-shadow: none; }
 
   /* 진행 막대: 지나온 곳에 불빛 */
   .bar { @apply h-1 overflow-visible rounded-full; background: rgba(245, 240, 231, 0.16); }
@@ -260,6 +269,7 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 /* 옆으로 넘기는 선반: 첫 블록은 본문 왼쪽 끝에 맞추고, 화면 끝까지 이어짐 */
 .shelf-scroll { --edge: max(20px, calc((100vw - theme('maxWidth.page')) / 2 + 32px)); overflow-x: auto; scroll-snap-type: x proximity; padding-left: var(--edge); padding-right: var(--edge); scroll-padding-left: var(--edge); }
 .shelf-scroll > * { scroll-snap-align: start; }
+@media (min-width: 640px) { .shelf-scroll { --edge: max(32px, calc((100vw - theme('maxWidth.page')) / 2 + 32px)); } }
 
 /* 불을 켤 수 있는 블록: 가만히 있으면 은은하게, 마우스를 올리면 조금, 들리는 동안은 소리에 맞춰 (hooks/usePreview.js) */
 .lightable { --on: 0.36; }
@@ -277,6 +287,8 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 .bench-low::after, .bench-cut::after { content: ''; position: absolute; z-index: 0; inset: 0 0 auto; height: calc(1.8 * var(--u)); background: linear-gradient(theme('colors.night'), transparent); pointer-events: none; }
 @media (max-width: 639px) { .bench-low { --h: 7.2; } }
 /* 줄 앞의 작은 나무판·카드의 나무판: 오른쪽 끝은 어둠으로 */
+/* 세 칸으로 놓은 줄: 태블릿에서는 칸이 좁아서 나무판을 위에, 글을 아래에 */
+@media (min-width: 768px) and (max-width: 1023px) { .combo-rows .combo-row { flex-direction: column; align-items: stretch; } .combo-rows .bench-thumb { width: 100%; } }
 .bench-thumb { display: block; flex: none; width: 128px; border-radius: 6px; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 72%, transparent); mask-image: linear-gradient(90deg, #000 72%, transparent); }
 /* 조합 카드의 나무판: 가만히 있으면 은은하게, 마우스를 올리면 밝게 */
 .bench-card { display: block; border-radius: 10px; overflow: hidden; --on: 0.45; -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); }
@@ -285,7 +297,10 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 /* 트리거 고르기 선반 (components/home/QuickStart.jsx) */
 .trigger-shelf { margin-top: calc(-0.7 * var(--u)); }
 .trigger-shelf .lightable { --on: 0.16; }
-.trigger-shelf .shelf-label { padding-top: calc(1.15 * var(--u)); }
+.trigger-shelf .shelf-label { padding-top: calc(1.15 * var(--u)); padding-right: 10px; }
+/* 휴대폰: 짧은 이름을 블록 앞면 가운데 아래에 (좁아도 옆 이름과 안 붙게) */
+.trigger-shelf .shelf-label-short { display: flex; justify-content: center; width: calc(var(--n) * var(--u)); padding-right: 0; font-size: 14px; white-space: nowrap; }
+:lang(en) .trigger-shelf .shelf-label-short { font-size: 13px; }
 
 /* 첫 화면 장면 (components/home/Hero.jsx): 사진·그림이 화면을 채우고 아래는 바탕 어둠으로 이어짐 */
 .hero { height: clamp(640px, 100svh, 980px); background: #14110f; }
@@ -321,6 +336,12 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 .mic-line > span { position: absolute; left: 0; right: 0; bottom: 12px; }
 .mic-name { position: absolute; left: 78px; top: calc(100% + 10px); font-size: 14px; color: theme('colors.muted'); }
 .mic-name-right { left: auto; right: 24px; }
+@media (max-width: 479px) {
+  .mic-art > svg { width: 118px; height: 118px; }
+  .mic-art > .gb { margin: 0 24px 0 26px; }
+  .mic-line { min-width: 0; margin-left: -20px; }
+  .mic-name { left: 60px; } .mic-name-right { left: auto; }
+}
 
 /* 로그인·가입·초대 (components/common/NightSplit.jsx): 오른쪽에 불 끈 방 */
 .night-split { position: relative; display: flex; align-items: center; min-height: min(820px, calc(100svh - 72px)); padding-block: 44px; overflow: hidden; }
@@ -344,7 +365,8 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 
 /* 구간 고르기 (components/sell/Trimmer.jsx): 파형 위 손잡이 두 개 */
 .trim { border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
-.trim-handle { position: absolute; top: -1px; bottom: -1px; z-index: 10; display: flex; justify-content: center; width: 44px; margin-left: -22px; cursor: ew-resize; outline: none; }
+/* 손잡이 폭 40px = 휴대폰 화면 여백(20px) 안에 딱 들어와 옆으로 안 넘침 */
+.trim-handle { position: absolute; top: -1px; bottom: -1px; z-index: 10; display: flex; justify-content: center; width: 40px; margin-left: -20px; cursor: ew-resize; outline: none; }
 .trim-handle::before { content: ''; width: 2px; height: 100%; background: #fff1d6; box-shadow: 0 0 14px 1px rgba(255, 222, 166, 0.8); }
 .trim-handle > span { position: absolute; top: 50%; width: 14px; height: 38px; margin-top: -19px; border-radius: 5px; background: var(--opal); box-shadow: 0 0 20px rgba(255, 226, 178, 0.4); }
 .trim-handle:focus-visible > span { outline: 2px solid #fff3dc; outline-offset: 3px; }
@@ -374,14 +396,17 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 .board-air { position: absolute; z-index: 1; left: calc(var(--s) * var(--u)); right: 0; bottom: calc(3.6 * var(--u)); height: calc(2.6 * var(--u)); cursor: pointer; }
 .board-time { position: absolute; z-index: 4; left: 0; bottom: calc(100% + 0.95 * var(--u)); white-space: nowrap; font-size: 14px; line-height: 20px; color: #fff1d6; text-shadow: 0 0 8px #000, 0 1px 3px #000; pointer-events: none; }
 .drop-slot .board-time { bottom: calc(100% + 6px); }
+/* 첫째 줄 블록의 시간은 판 앞쪽 아래에 (위에 얹은 블록에 가리지 않게) */
+.board-time-low { bottom: auto; top: calc(100% + 0.55 * var(--u)); }
 .board-head { left: 0; bottom: calc(1.45 * var(--u)); height: calc(5.2 * var(--u)); transition: transform 0.1s linear; }
 .board-head > span { position: absolute; left: 12px; top: 0; font-size: 14px; white-space: nowrap; color: #fff1d6; text-shadow: 0 1px 8px #000; }
 
 /* 내 블록함: 작은 유리 블록 + 이름. 휴대폰은 옆으로 넘기기(많으면 두 줄), PC는 여러 줄 */
-.tray { display: flex; flex-wrap: wrap; gap: 26px 40px; padding: 30px 0 6px 4px; max-height: 430px; overflow-y: auto; }
+/* 왼쪽으로 16px 넓힘: 앞면이 글자 줄에 맞고, 왼쪽으로 나온 블록 옆면이 스크롤 칸에 잘리지 않게 */
+.tray { display: flex; flex-wrap: wrap; gap: 26px 40px; margin-left: -16px; padding: 30px 0 6px 16px; max-height: 430px; overflow-y: auto; }
 .tray-item { display: flex; flex-direction: column; align-items: flex-start; width: max(104px, calc(var(--n) * var(--u))); cursor: grab; touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 @media (max-width: 639px) {
-  .tray { flex-wrap: nowrap; gap: 30px; margin: 0 -20px; padding: 30px 20px 6px 26px; overflow-x: auto; }
+  .tray { flex-wrap: nowrap; gap: 30px; margin: 0 -20px; padding: 30px 20px 6px; overflow-x: auto; }
   .tray-two { display: grid; grid-template-rows: auto auto; grid-auto-flow: column; justify-content: start; }
 }
 
@@ -411,7 +436,8 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 /* =====================================================
    사용법 창의 움직이는 그림 (components/guide/GuideArt.jsx). 모두 4초마다 되풀이하고, 45%쯤에 일이 끝난 뒤 92%까지 그대로
    ===================================================== */
-.g-art { position: relative; height: 240px; overflow: hidden; background: #0c0907; }
+.g-art { --u: 32px; position: relative; height: calc(7.5 * var(--u)); overflow: hidden; background: #0c0907; }
+@media (max-width: 389px) { .g-art { --u: 29px; } }
 .g-anim { animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
 .g-finger { position: absolute; z-index: 6000; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; background: rgba(255, 248, 232, 0.26); box-shadow: inset 0 0 0 1.5px #fff6e4, 0 0 18px rgba(255, 222, 166, 0.5); }
 .g-tap { animation-name: g-tap; }
@@ -441,6 +467,8 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 @keyframes g-fill { 0%, 50% { transform: scaleX(0); } 90%, 97% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
 .g-late { animation-name: g-late; }
 @keyframes g-late { 0%, 50% { opacity: 0; } 62%, 92% { opacity: 1; } 100% { opacity: 0; } }
+.g-name { animation-name: g-name; }
+@keyframes g-name { 0%, 68% { opacity: 0; } 76%, 92% { opacity: 1; } 100% { opacity: 0; } }
 .g-photo { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 76% 74%; }
 .g-lamp { animation-name: g-lamp; }
 @keyframes g-lamp { 0%, 18% { opacity: 1; } 26%, 94% { opacity: 0; } 100% { opacity: 1; } }
@@ -452,6 +480,7 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 @keyframes g-layer { 0%, 58% { opacity: 0; transform: translate(26px, -26px); } 70% { opacity: 1; transform: translate(0, -8px); } 74%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
 .guide-dot { position: relative; width: 24px; height: 44px; }
 .guide-dot::before { content: ''; position: absolute; left: 9px; top: 19px; width: 6px; height: 6px; border-radius: 50%; background: var(--hair-strong); }
+@media (max-width: 479px) { .guide-dot { width: 18px; } .guide-dot::before { left: 6px; } }
 .guide-dot[aria-current="true"]::before { background: var(--dot); box-shadow: var(--dot-glow); }
 @media (prefers-reduced-motion: reduce) {
   .g-anim, .g-lit *, .g-lit *::after, .g-pick *, .g-pick *::after, .g-times > span { animation-play-state: paused !important; animation-delay: -3.3s !important; }
