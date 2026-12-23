@@ -9,4 +9,5 @@
 | `play/icon-512.png` | 고해상도 아이콘 | 512×512 |
 | `appstore/ko/`, `appstore/en/` | 아이폰 6.9인치 화면 사진 6장 | 1320×2868 JPG |
 
-다시 만들기: `mobile/scripts/make-store-shots.js` (파일 맨 위에 쓰는 법). 지금 사진은 공개 사이트와 같은 샘플 블록으로 찍었어요.
+- 화면 사진 다시 찍기: `mobile/scripts/make-store-shots.js` (준비는 `app-shots.js` 맨 위). 지금 사진은 공개 사이트와 같은 샘플 블록으로 찍었고, 사진에서만 "샘플" 표시를 뺐어요 → **진짜 녹음 블록이 모이면 그 블록으로 다시 찍어서 올려 주세요** (스토어 사진은 실제 앱 화면이어야 해요)
+- 아이콘 다시 만들기: `design/render/make.sh icon` (앱 아이콘과 같은 그림)

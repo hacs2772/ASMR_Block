@@ -32,26 +32,26 @@ ASMR,팅글,수면,잠,백색소음,빗소리,탭핑,귓속말,노토킹,수면�
 ### 자세한 설명 (4000자)
 ```
 잠들기 전, 나에게 팅글이 오는 소리만 모아서 듣고 싶었던 적 있나요?
-ASMR Block은 탭핑·바스락·귓속말·빗소리 같은 3~4분짜리 ASMR "블록"을 레고처럼 이어 붙여 나만의 ASMR을 만드는 앱이에요.
+ASMR Block은 탭핑·바스락·귓속말·빗소리 같은 3~4분짜리 소리 블록을 딸깍 끼워 맞춰 나만의 ASMR을 만드는 앱이에요. 블록마다 그 소리의 사진이 들어 있고, 소리가 나는 블록에만 불이 켜져요.
 
 ■ 이렇게 만들어요
-• 블록 담기 — 블록 상점에서 좋아하는 트리거 블록을 담아요. 무료 블록부터 크리에이터가 녹음한 블록까지 있어요.
-• 딸깍 쌓기 — 담은 블록을 끌어서 첫째 줄에 이어 붙이고, 둘째 줄(레이어드)에는 빗소리 같은 배경을 원하는 시간에 겹쳐요.
-• 얼마나 들을지 정하기 — 30분부터 8시간까지. 끊김 없는 완성본을 그 시간만큼 이어서 들려줘요.
+• 블록 담기: 블록 상점에서 좋아하는 트리거 블록을 담아요. 무료 블록부터 크리에이터가 녹음한 블록까지 있어요.
+• 딸깍 쌓기: 담은 블록을 끌어서 첫째 줄에 이어 붙이고, 둘째 줄(레이어드)에는 빗소리 같은 배경을 원하는 시간에 겹쳐요.
+• 얼마나 들을지 정하기: 30분부터 8시간까지. 끊김 없는 완성본을 그 시간만큼 이어서 들려줘요.
 
 ■ 고르기 귀찮은 밤엔
-• 오늘 밤 조합 — "비 오는 날 카페에서 책 읽는 느낌"처럼 한 줄로 적으면 어울리는 블록을 두 줄로 쌓아 바로 들려줘요. 한 줄 없이 "내 취향대로"도 돼요.
-• 추천 조합 — 다른 사람이 쌓은 조합을 들어 보고, 마음에 들면 한 번에 담아요.
-• 나에게 맞는 추천 — 담은 블록과 들은 기록으로 내 취향 트리거를 찾아 블록·조합을 골라 줘요.
+• 오늘 밤 조합: "비 오는 날 카페에서 책 읽는 느낌"처럼 한 줄로 적으면 어울리는 블록을 두 줄로 쌓아 바로 들려줘요. 한 줄 없이 "내 취향대로"도 돼요.
+• 추천 조합: 다른 사람이 쌓은 조합을 들어 보고, 마음에 들면 한 번에 담아요.
+• 나에게 맞는 추천: 담은 블록과 들은 기록으로 내 취향 트리거를 찾아 블록·조합을 골라 줘요.
 
 ■ 잠들 때까지
 • 화면을 꺼도 계속 들리고, 잠금화면에서 멈추고 이어 들을 수 있어요.
-• 수면 타이머 — 끝나기 전에 소리가 스르르 작아지다 멈춰요.
-• 잠 기록 — 다음 날 아침 "어젯밤 잘 잤어요?"에 한 번 답하면, 잘 잔 밤의 소리를 다음 조합에 더 넣어 줘요.
+• 잠들기 타이머: 끝나기 전에 소리가 스르르 작아지다 멈춰요.
+• 잠 기록: 다음 날 아침 "어젯밤 잘 잤어요?"에 한 번 답하면, 잘 잔 밤의 소리를 다음 조합에 더 넣어 줘요.
 
 ■ 크리에이터라면
 • 휴대폰으로 녹음한 트리거를 블록으로 올려 보세요. 쓸 부분만 골라 올리고, 음량은 자동으로 맞춰요. 확인을 거쳐 블록 상점에 올라가요.
-• 녹음한 곳의 사진이나 짧은 영상으로 블록 겉면을 꾸밀 수 있어요.
+• 녹음한 곳의 사진을 유리 블록 안에 넣거나, 짧은 영상을 같이 올릴 수 있어요.
 
 ■ 이런 분께 좋아요
 • 노토킹·탭핑·바스락처럼 좋아하는 트리거가 분명한 ASMR 팬
@@ -106,29 +106,29 @@ asmr,tingles,sleep,white noise,rain,tapping,whisper,no talking,sleep sounds,rela
 ### Full description (4000 chars)
 ```
 Ever wished you could listen to only the sounds that give you tingles before bed?
-ASMR Block lets you click together 3–4 minute ASMR "blocks" — tapping, crinkles, whispers, rain — like LEGO, and build ASMR made just for you.
+ASMR Block lets you click together 3–4 minute sound blocks (tapping, crinkles, whispers, rain) into ASMR made just for you. Every block holds a photo of its sound, and only the blocks you can hear light up.
 
 ■ How it works
-• Collect blocks — pick the trigger blocks you love in the Block Shop, from free blocks to ones recorded by creators.
-• Click them together — drag blocks onto the first row, and layer background sounds like rain on the second row wherever you like.
-• Choose how long — from 30 minutes to 8 hours. A seamless mix keeps playing for as long as you choose.
+• Collect blocks: pick the trigger blocks you love in the Block Shop, from free blocks to ones recorded by creators.
+• Click them together: drag blocks onto the first row, and layer background sounds like rain on the second row wherever you like.
+• Choose how long: from 30 minutes to 8 hours. A seamless mix keeps playing for as long as you choose.
 
 ■ Nights you don't feel like choosing
-• Tonight's mix — describe the mood in one line, like "reading in a café on a rainy day", and we stack matching blocks in two rows and play it right away. Or just tap "Stack my taste".
-• Combos — listen to combos others stacked and save the ones you like in one tap.
-• Picks for you — we learn your favorite triggers from the blocks you collect and the combos you play.
+• Tonight's mix: describe the mood in one line, like "reading in a café on a rainy day", and we stack matching blocks in two rows and play it right away. Or just tap "Stack my taste".
+• Combos: listen to combos others stacked and save the ones you like in one tap.
+• Picks for you: we learn your favorite triggers from the blocks you collect and the combos you play.
 
 ■ Until you fall asleep
 • Keeps playing with the screen off, with play and pause on the lock screen.
-• Sleep timer — the sound gently fades out before it stops.
-• Sleep log — answer "Did you sleep well last night?" once in the morning, and the sounds from your good nights show up more in your next mixes.
+• Sleep timer: the sound gently fades out before it stops.
+• Sleep log: answer "Did you sleep well last night?" once in the morning, and the sounds from your good nights show up more in your next mixes.
 
 ■ For creators
 • Upload triggers you recorded on your phone as blocks. Choose just the part you want; the volume is leveled automatically, and blocks go to the Block Shop after a quick review.
-• Decorate your block with a photo or a short video of where you recorded it.
+• Put a photo of where you recorded it inside the glass block, or add a short video.
 
 ■ Made for
-• ASMR fans who know their triggers — no talking, tapping, crinkles
+• ASMR fans who know their triggers: no talking, tapping, crinkles
 • People who play white noise or rain to fall asleep
 • Anyone who wants long, talk-free listening of just the sounds they love
 

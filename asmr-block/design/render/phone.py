@@ -43,7 +43,7 @@ fr=slab(PW,PH,PR,0,PT,.07,'frame');fm,_=principled('frame',Base_Color=(.19,.18,.
 gs=slab(PW-.09,PH-.09,PR-.045,-.012,.05,.02,'glass');gm,gb=principled('glass',Base_Color=(.002,.002,.002,1),Roughness=.04,IOR=1.5);gs.data.materials.append(gm)
 IN=.075;SW,SH=PW-.09-IN*2,PH-.09-IN*2
 sc_o=slab(SW,SH,PR-.045-IN,-.0135,-.013,0,'screen');sm_,sb=principled('screen',Base_Color=(.002,.002,.002,1),Roughness=.04,IOR=1.5);nt=sm_.node_tree
-ti=nt.nodes.new('ShaderNodeTexImage');ti.image=bpy.data.images.load(R+'app_a.png');uv=sc_o.data.uv_layers.new().data
+ti=nt.nodes.new('ShaderNodeTexImage');ti.image=bpy.data.images.load(R+'app_a_ko.png');uv=sc_o.data.uv_layers.new().data
 for f in sc_o.data.polygons:
     for li in f.loop_indices:
         c=sc_o.data.vertices[sc_o.data.loops[li].vertex_index].co;uv[li].uv=(c.x/SW+.5,c.z/SH+.5)

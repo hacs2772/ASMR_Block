@@ -1,216 +1,88 @@
 # ASMR Block - 프로젝트 폴더 구조
 
-> 최종 수정일: 2026-01-12  
-> 버전: MVP 1.0
-
----
-
-## 전체 구조
+> 최종 수정일: 2026-12-23. 규칙과 자세한 설명은 저장소 맨 위 `CLAUDE.md`
 
 ```
 asmr-block/
-├── docs/                     # 문서
-│   ├── database_schema.md    # DB 테이블 명세서
-│   └── project_structure.md  # 이 문서
-│
-├── backend/                  # Spring Boot 백엔드
-│   └── (아래 상세 구조)
-│
-└── frontend/                 # React 프론트엔드
-    └── (아래 상세 구조)
+├── docker-compose.yml           개발용: DB + 백엔드 + 웹
+├── docker-compose.public.yml    공개용(asmrblock.com): + Cloudflare Tunnel, 자동 백업
+├── start-public.bat             공개 서버 PC에서 켜기·다시 켜기
+├── backend/     서버
+├── mobile/      앱 (메인)
+├── frontend/    웹사이트 + 관리자 페이지
+├── design/      유리 블록·첫 화면·아이콘 3D 그림 만들기 (Blender, 평소엔 필요 없음)
+├── e2e/         화면 검사 (Playwright)
+├── store/       스토어에 올릴 사진·그래픽
+├── scripts/     공개 서버 도우미 (비밀값 만들기, 백업)
+└── docs/        문서
 ```
 
----
+## 백엔드 `backend/` (Spring Boot · MyBatis · PostgreSQL)
 
-## Backend (Spring Boot)
-
-```
-backend/
-├── src/
-│   ├── main/
-│   │   ├── java/com/asmrblock/
-│   │   │   │
-│   │   │   ├── AsmrBlockApplication.java    # 메인 클래스
-│   │   │   │
-│   │   │   ├── config/                      # 설정
-│   │   │   │   ├── SecurityConfig.java      # 보안 설정
-│   │   │   │   ├── CorsConfig.java          # CORS 설정
-│   │   │   │   └── S3Config.java            # 파일 저장소 설정
-│   │   │   │
-│   │   │   ├── controller/                  # API 컨트롤러
-│   │   │   │   ├── AuthController.java      # 인증 (로그인/회원가입)
-│   │   │   │   ├── BlockController.java     # 블록 CRUD
-│   │   │   │   ├── CategoryController.java  # 카테고리/태그
-│   │   │   │   ├── PlaylistController.java  # 플레이리스트
-│   │   │   │   └── UserController.java      # 회원 정보
-│   │   │   │
-│   │   │   ├── service/                     # 비즈니스 로직
-│   │   │   │   ├── AuthService.java
-│   │   │   │   ├── BlockService.java
-│   │   │   │   ├── CategoryService.java
-│   │   │   │   ├── PlaylistService.java
-│   │   │   │   └── UserService.java
-│   │   │   │
-│   │   │   ├── repository/                  # DB 접근 (MyBatis or JPA)
-│   │   │   │   ├── BlockRepository.java
-│   │   │   │   ├── CategoryRepository.java
-│   │   │   │   ├── PlaylistRepository.java
-│   │   │   │   └── UserRepository.java
-│   │   │   │
-│   │   │   ├── domain/                      # 엔티티 (테이블 매핑)
-│   │   │   │   ├── User.java
-│   │   │   │   ├── Block.java
-│   │   │   │   ├── SoundCategory.java
-│   │   │   │   ├── SoundTag.java
-│   │   │   │   ├── Playlist.java
-│   │   │   │   └── PlaylistBlock.java
-│   │   │   │
-│   │   │   ├── dto/                         # 요청/응답 객체
-│   │   │   │   ├── request/
-│   │   │   │   │   ├── LoginRequest.java
-│   │   │   │   │   ├── SignupRequest.java
-│   │   │   │   │   ├── BlockCreateRequest.java
-│   │   │   │   │   └── PlaylistCreateRequest.java
-│   │   │   │   └── response/
-│   │   │   │       ├── BlockResponse.java
-│   │   │   │       ├── PlaylistResponse.java
-│   │   │   │       └── ApiResponse.java
-│   │   │   │
-│   │   │   ├── exception/                   # 예외 처리
-│   │   │   │   ├── GlobalExceptionHandler.java
-│   │   │   │   └── CustomException.java
-│   │   │   │
-│   │   │   └── util/                        # 유틸리티
-│   │   │       └── JwtUtil.java             # JWT 토큰 처리
-│   │   │
-│   │   └── resources/
-│   │       ├── application.yml              # 설정 파일
-│   │       ├── application-dev.yml          # 개발 환경
-│   │       ├── application-prod.yml         # 운영 환경
-│   │       └── mapper/                      # MyBatis 사용 시
-│   │           ├── BlockMapper.xml
-│   │           └── PlaylistMapper.xml
-│   │
-│   └── test/                                # 테스트 코드
-│       └── java/com/asmrblock/
-│
-├── build.gradle                             # Gradle 빌드 설정
-└── settings.gradle
-```
-
----
-
-## Frontend (React)
+기능마다 한 폴더예요. 폴더 안에 컨트롤러 → 서비스 → 매퍼 → 주고받는 모양(`*Dtos.java`)이 같이 있어요.
 
 ```
-frontend/
-├── public/
-│   ├── index.html
-│   └── favicon.ico
-│
-├── src/
-│   ├── index.js                    # 진입점
-│   ├── App.js                      # 메인 앱
-│   │
-│   ├── api/                        # API 호출
-│   │   ├── axiosInstance.js        # axios 설정
-│   │   ├── authApi.js              # 인증 API
-│   │   ├── blockApi.js             # 블록 API
-│   │   └── playlistApi.js          # 플레이리스트 API
-│   │
-│   ├── components/                 # 재사용 컴포넌트
-│   │   ├── common/                 # 공통
-│   │   │   ├── Header.jsx
-│   │   │   ├── Footer.jsx
-│   │   │   ├── Button.jsx
-│   │   │   └── Loading.jsx
-│   │   │
-│   │   ├── block/                  # 블록 관련
-│   │   │   ├── BlockCard.jsx       # 블록 카드
-│   │   │   ├── BlockList.jsx       # 블록 목록
-│   │   │   └── BlockPlayer.jsx     # 미리듣기 플레이어
-│   │   │
-│   │   └── playlist/               # 플레이리스트 관련
-│   │       ├── PlaylistEditor.jsx  # 블록 조합 에디터 (핵심!)
-│   │       ├── BlockItem.jsx       # 조합 내 블록 아이템
-│   │       └── PlaylistPlayer.jsx  # 전체 재생
-│   │
-│   ├── pages/                      # 페이지
-│   │   ├── HomePage.jsx            # 메인
-│   │   ├── LoginPage.jsx           # 로그인
-│   │   ├── SignupPage.jsx          # 회원가입
-│   │   ├── ExplorePage.jsx         # 블록 탐색
-│   │   ├── PlaylistPage.jsx        # 내 조합 목록
-│   │   ├── EditorPage.jsx          # 조합 편집 페이지
-│   │   └── ProfilePage.jsx         # 프로필
-│   │
-│   ├── hooks/                      # 커스텀 훅
-│   │   ├── useAuth.js              # 인증 상태
-│   │   ├── useAudio.js             # 오디오 제어
-│   │   └── usePlaylist.js          # 플레이리스트 상태
-│   │
-│   ├── store/                      # 상태 관리 (Redux or Zustand)
-│   │   ├── authSlice.js
-│   │   ├── playlistSlice.js
-│   │   └── store.js
-│   │
-│   ├── styles/                     # 스타일
-│   │   ├── global.css
-│   │   └── variables.css           # 색상, 폰트 등
-│   │
-│   ├── locales/                    # 다국어 지원
-│   │   ├── index.js                # i18n 설정
-│   │   ├── ko/                     # 한국어
-│   │   │   ├── common.json
-│   │   │   ├── auth.json
-│   │   │   ├── block.json
-│   │   │   └── playlist.json
-│   │   └── en/                     # 영어
-│   │       ├── common.json
-│   │       ├── auth.json
-│   │       ├── block.json
-│   │       └── playlist.json
-│   │
-│   └── utils/                      # 유틸리티
-│       ├── formatTime.js           # 시간 포맷
-│       └── constants.js            # 상수
-│
-├── package.json
-└── .env                            # 환경 변수
+src/main/java/com/asmrblock/
+├── auth, user, security         로그인·회원, 프로필
+├── category, block, library     트리거 분류·소리 느낌 태그, 블록(상점·올리기·검수), 내 블록함
+├── playlist, render, audio      조합, 완성본 만들기, ffmpeg
+├── play, recommend, tonight     재생 기록, 추천, 오늘 밤 조합(AI)
+├── sleep, tingle, wish, follow  잠 기록, 팅글 왔어요·팅글 찾기, 찜, 팔로우
+├── creator, request, share      크리에이터 페이지·통계, 듣고 싶은 소리 요청판, 공유 미리보기 카드
+├── coin, iap, invite, ads       코인, 스토어 결제·구독, 환영·초대 코인, 광고 설정
+├── notification, push, release  알림함, 휴대폰 알림, 앱 버전 안내
+├── report, hide, feedback       신고, 크리에이터 숨기기, 의견
+├── stats, activity, clienterror 관리자 통계, 쓴 날, 웹·앱 오류 기록
+├── storage, i18n                파일 저장소(이 PC · Cloudflare R2), 서버 글 영어
+├── sticker                      예전 스티커 (화면에서는 안 씀)
+└── common, config               공통 응답·오류, 설정
+src/main/resources/
+├── db/migration/V*.sql          DB 테이블 (새 파일로만 바꿈)
+├── db/seed, db/samples          개발용 · 공개용 샘플
+├── mapper/*.xml                 SQL
+├── i18n/messages_en.tsv         서버 안내 글 영어
+├── share/                       공유 카드에 그릴 유리 블록 조각
+└── tonight/words.tsv            오늘 밤 조합 낱말
+src/test/java/com/asmrblock/     기능별 통합 테스트 (진짜 DB·ffmpeg)
 ```
 
----
+## 앱 `mobile/` (Expo · React Native · TypeScript)
 
-## 핵심 파일 설명
+```
+src/
+├── app/            화면 (파일 이름 = 주소). (tabs)/ = 홈·상점·추천·만들기·판매
+├── components/     화면 조각
+│   ├── brand/      유리 블록·나무판·선반·불빛
+│   ├── editor/     블록 편집기 (끌기, 내 블록함)
+│   └── player, tonight, sleep, upload, coin, profile …
+├── audio/          재생 (전역 플레이어 하나, 편집 중 전체 듣기)
+├── store/          앱 상태 (zustand)
+├── lib/            계산·규칙 (대부분 웹과 같은 답, jest로 확인)
+├── api/            서버 주소·요청
+├── locales/        한국어·영어 사전
+└── theme.ts        색·글자 크기 (화면에서 색 숫자를 직접 쓰지 않음)
+assets/             아이콘, 유리 블록 그림
+scripts/            스토어 사진·웹 휴대폰 화면 찍기
+__tests__/          jest
+```
 
-### Backend
+## 웹 `frontend/` (React · Tailwind)
 
-| 파일 | 역할 |
-|------|------|
-| Controller | API 요청 받는 곳 (라우터 역할) |
-| Service | 실제 비즈니스 로직 처리 |
-| Repository | DB 조회/저장 |
-| Domain | 테이블과 매핑되는 객체 |
-| DTO | API 요청/응답 형식 정의 |
-
-### Frontend
-
-| 파일 | 역할 |
-|------|------|
-| pages/ | 화면 단위 (URL 하나당 하나) |
-| components/ | 재사용 가능한 UI 조각 |
-| api/ | 백엔드 API 호출 함수 모음 |
-| hooks/ | 자주 쓰는 로직 묶음 |
-| store/ | 전역 상태 관리 |
-
----
-
-## 다음 단계
-
-1. ✅ DB 테이블 명세서
-2. ✅ 프로젝트 폴더 구조
-3. ⬜ 백엔드 프로젝트 생성 (Spring Initializr)
-4. ⬜ 프론트엔드 프로젝트 생성 (Create React App)
-5. ⬜ DB 테이블 생성 SQL 작성
-6. ⬜ API 명세서 작성
-7. ⬜ 개발 시작!
+```
+src/
+├── pages/          화면
+├── components/
+│   ├── brand/      유리 블록·나무판·로고
+│   ├── block/      상점 선반, 비슷한 소리
+│   ├── home/       첫 화면(밤 협탁), 내 조합, 오늘 밤 조합
+│   ├── editor/     조합 만들기 편집기
+│   ├── admin/      관리자 페이지
+│   └── playlist, sell, profile, request, sleep, tingle, coin, common
+├── lib/            계산·규칙 (앱과 같은 답)
+├── store/          상태 (zustand)
+├── api/            서버 요청
+├── locales/        한국어·영어 사전
+├── content/        약관·개인정보 처리방침
+├── styles/         global.css, 유리 블록 그림과 이름표(blocks.css)
+└── assets/         첫 화면 불빛 그림, 휴대폰 그림
+```

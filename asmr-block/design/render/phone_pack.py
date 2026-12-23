@@ -1,9 +1,10 @@
-# 휴대폰 장면 마무리: 앱 화면 세 장을 얹음. a는 장면 전체, b·c는 화면 자리만(나머지는 투명) → 겹쳐서 스르르 바뀜
+# 휴대폰 장면 마무리: 앱 화면 세 장(app_{a,b,c}_{언어}.png)을 얹음. a는 장면 전체, b·c는 화면 자리만(나머지는 투명) → 겹쳐서 스르르 바뀜
+#   phone_pack.py <언어> <장면들>   예: phone_pack.py ko pc ph → out/img/{pc,ph}_{a,b,c}_ko.webp
 import numpy as np,sys,os,json
 from PIL import Image
 from phone_scene import scene,ui
-# 듣기 화면의 재생 버튼이 나무 받침에 비친 자국: 다른 화면에서는 옆 나무결로 덮음  (x0,x1,y0,y1, 가져올 만큼 옆)
-SPOT=dict(pc=(1160,1282,966,1006,-128),ph=(400,532,1548,1606,-138))
+# 3D로 찍을 때 쓴 화면의 밝은 버튼이 나무 받침에 비친 자국: 옆 나무결로 덮음  (x0,x1,y0,y1, 가져올 만큼 옆)
+SPOT=dict(pc=(1176,1266,972,1006,104),ph=(426,535,1566,1604,118))
 def clean(b,n):
     x0,x1,y0,y1,d=SPOT[n];m=np.zeros(b.shape[:2],np.float32);m[y0:y1,x0:x1]=1
     from PIL import ImageFilter
@@ -21,15 +22,16 @@ def hide(b,J):
     for _ in range(4):a,c=np.polyfit(X,Y,1);k=np.abs(a*X+c-Y)<2.5;X,Y=X[k],Y[k]
     a,c=np.polyfit(X,Y,1);yy,xx=np.mgrid[0:h,0:w];return np.clip(a*xx+c-yy+.5,0,1).astype(np.float32)[...,None],(round(a,4),round(c,1),len(X))
 def noise(sh,s=1.1,seed=2):return (np.random.default_rng(seed).random(sh)-.5)*s/255
-for n in sys.argv[1:]:
-    b,J=scene(n);J_=J;h,w=b.shape[:2];tot=0;b2,m2=clean(b,n);hd,info=hide(b,J);print(n,info)
+lang=sys.argv[1]
+for n in sys.argv[2:]:
+    b,J=scene(n);J_=J;h,w=b.shape[:2];tot=0;hd,info=hide(b,J);b,_=clean(b,n);print(n,info)
     for k in 'abc':
-        I,M=ui(k,J,w,h);M=M*hd;scr=1-(1-I*.97)*(1-np.clip(b,0,1))
+        I,M=ui(f'{k}_{lang}',J,w,h);M=M*hd;scr=1-(1-I*.97)*(1-np.clip(b,0,1))
         if k=='a':
             o=b*(1-M)+scr*M;o=np.clip(o+noise(o.shape),0,1);im=Image.fromarray((o*255+.5).astype(np.uint8))
         else:
-            sc=scr*(M>0);al=np.maximum(M,m2);col=np.where(al>0,(sc*M+b2*(1-M)),0);im=Image.fromarray((np.concatenate([col,al],-1)*255+.5).clip(0,255).astype(np.uint8),'RGBA')
-            t=Image.fromarray((np.clip(b*(1-al)+col*al,0,1)*255).astype(np.uint8));t.save(f'v_{n}_{k}.png')
-        f=f'out/img/{n}_{k}.webp';im.save(f,quality=86 if k=='a' else 88,method=6);tot+=os.path.getsize(f)
-        if k=='a':im.save(f'v_{n}.png')
-    print(n,(w,h),tot//1024,'KB',J['quad'])
+            sc=scr*(M>0);al=M;col=np.where(al>0,(sc*M+b*(1-M)),0);im=Image.fromarray((np.concatenate([col,al],-1)*255+.5).clip(0,255).astype(np.uint8),'RGBA')
+            t=Image.fromarray((np.clip(b*(1-al)+col*al,0,1)*255).astype(np.uint8));t.save(f'v_{n}_{k}_{lang}.png')
+        f=f'out/img/{n}_{k}_{lang}.webp';im.save(f,quality=86 if k=='a' else 88,method=6);tot+=os.path.getsize(f)
+        if k=='a':im.save(f'v_{n}_{lang}.png')
+    print(n,lang,(w,h),tot//1024,'KB')

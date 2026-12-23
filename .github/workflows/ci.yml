@@ -24,7 +24,10 @@ jobs:
       - name: ffmpeg 설치 (음원 변환/완성본 테스트용)
         run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
       - name: 테스트 실행 (Testcontainers가 PostgreSQL을 자동으로 띄움)
-        run: ./gradlew test --no-daemon
+        run: |
+          # 라이브러리를 받는 곳이 잠깐 거절(429)할 때가 있어서 받기만 먼저 세 번까지 (검사 자체는 한 번)
+          for i in 1 2 3; do ./gradlew testClasses --no-daemon -q && break; echo "다시 해 볼게요 ($i)"; sleep 25; done
+          ./gradlew test --no-daemon
       - name: 테스트 결과 업로드
         if: failure()
         uses: actions/upload-artifact@v7
@@ -65,7 +68,10 @@ jobs:
       - uses: actions/checkout@v7
       - name: 서버·DB·웹 켜기 (개발용 docker compose, 샘플 음원·테스트 계정 포함)
         working-directory: asmr-block
-        run: docker compose up -d --build
+        # 받는 곳(Gradle·Maven 등)이 잠깐 거절할 때가 있어서 세 번까지 다시 해 봄
+        run: |
+          for i in 1 2 3; do docker compose build && break; echo "다시 해 볼게요 ($i)"; sleep 25; done
+          docker compose up -d
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
