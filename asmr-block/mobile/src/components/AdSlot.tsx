@@ -43,7 +43,7 @@ function HouseAd({ index }: { index: number }) {
   const { t } = useTranslation();
   const ad = HOUSE_ADS[index % HOUSE_ADS.length];
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t('ads.a11y', { title: t(ad.title) })} onPress={() => router.push(ad.href)}
+    <Pressable accessibilityRole="button" onPress={() => router.push(ad.href)}
       style={({ pressed }) => [styles.ad, pressed && { opacity: 0.7 }]} testID={`ad-${index}`}>
       <View style={styles.head}>
         <Text style={styles.title}>{t(ad.title)}</Text>

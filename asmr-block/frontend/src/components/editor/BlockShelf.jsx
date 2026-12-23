@@ -108,9 +108,9 @@ function Tile({ block }) {
   return (
     <div {...handlers} className="tray-item lightable" style={{ '--n': n }} role="button" tabIndex={0}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); add(); } }}
-      aria-label={t('shelf.insert', { title: block.title })} data-testid={`tile-${block.id}`}>
+      aria-label={t('shelf.insert', { title: `${block.title} ${formatLength(block.duration)}` })} data-testid={`tile-${block.id}`}>
       <GlassBlock category={block.category} cover={block.design?.coverUrl} n={n} />
-      <span className="mt-3 line-clamp-2 text-[14px] leading-snug text-muted">{block.title}</span>
+      <span className="mt-3 line-clamp-2 text-[14px] leading-snug text-muted">{block.title}</span>{' '}
       <span className="text-[13px] text-faint">{formatLength(block.duration)}</span>
     </div>
   );

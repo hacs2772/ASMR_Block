@@ -196,7 +196,7 @@ function Tile({ block }: { block: Block }) {
   return (
     <GestureDetector gesture={gesture}>
       <View style={{ width: Math.max(n * TRAY_U + SIDE, cell), paddingLeft: SIDE }} collapsable={false} accessible accessibilityRole="button"
-        accessibilityLabel={t('shelf.insert', { title: block.title })} testID={`tile-${block.id}`}>
+        accessibilityLabel={t('shelf.insert', { title: `${block.title} ${formatMinutes(block.duration)}` })} testID={`tile-${block.id}`}>
         <GlassBlock category={block.category} cover={block.design?.coverUrl} n={n} u={TRAY_U} on={down ? 0.9 : REST_LIGHT} />
         <Text style={styles.tileName} numberOfLines={2}>{block.title}</Text>
         <Text style={styles.tileTime}>{formatMinutes(block.duration)}</Text>

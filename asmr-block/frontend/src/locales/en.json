@@ -969,7 +969,6 @@
     },
     "metoo": "Me too {{count}}",
     "vote": "I want this too",
-    "unvote": "Remove 'Me too'",
     "wants_one": "{{count}} person wants this",
     "wants_other": "{{count}} people want this",
     "answeredBy": "@{{nickname}} posted",

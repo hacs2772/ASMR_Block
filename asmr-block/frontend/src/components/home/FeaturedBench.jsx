@@ -46,7 +46,7 @@ function FeaturedBench({ combos: all }) {
         )}
       </div>
       <div className="page mt-6 flex flex-wrap items-center gap-x-8 gap-y-3">
-        <Link to={`/listen/${combo.id}`} className="btn-main" aria-label={t('combo.listenTo', { title: combo.title })}>{t('home.benchListen')}</Link>
+        <Link to={`/listen/${combo.id}`} className="btn-main"><span className="sr-only">{combo.title}</span> {t('home.benchListen')}</Link>
         <p className="min-w-0 text-muted max-sm:order-first max-sm:w-full">
           <span className="font-medium text-ink">{combo.title}</span>
           <span className="block text-[15px] sm:ml-3 sm:inline">

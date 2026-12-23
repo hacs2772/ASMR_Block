@@ -159,7 +159,7 @@ export function Trimmer({ uri, duration, peaks, range, onChange: setRange, min, 
               <GestureDetector key={which} gesture={which === 'start' ? startPan : endPan}>
                 <View collapsable={false} style={[styles.handle, { left: x(range[which]) - HANDLE_W / 2 }]}
                   accessible accessibilityRole="adjustable" accessibilityLabel={which === 'start' ? t('trim.startHandle') : t('trim.endHandle')}
-                  accessibilityValue={{ text: clock(range[which]) }}
+                  aria-valuemin={0} aria-valuemax={Math.round(duration)} aria-valuenow={Math.round(range[which])} aria-valuetext={clock(range[which])}
                   accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]} onAccessibilityAction={onA11y(which)}
                   testID={`trim-handle-${which}`}>
                   <View style={styles.handleLine} />

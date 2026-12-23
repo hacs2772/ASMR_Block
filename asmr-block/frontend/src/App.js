@@ -110,7 +110,8 @@ function App() {
       <div className="flex min-h-screen flex-col bg-night">
         <Header />
         <ServerBanner />
-        <main className="flex-1">
+        {/* 바닥글은 늘 첫 화면 아래에서 시작: 내용이 오기 전에 먼저 보였다가 밀려나지 않게 (머리글 + 바닥글 위 여백을 뺀 높이) */}
+        <main className="min-h-[calc(100svh-11rem)] flex-1 sm:min-h-[calc(100svh-13.5rem)]">
           <LangKeyed>
           <Suspense fallback={<div className="flex justify-center py-24"><BlockLoader /></div>}>
           <Routes>

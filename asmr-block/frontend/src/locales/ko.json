@@ -943,7 +943,6 @@
     },
     "metoo": "나도 {{count}}",
     "vote": "나도 듣고 싶어요",
-    "unvote": "'나도' 빼기",
     "wants": "{{count}}명이 원해요",
     "answeredBy": "@{{nickname}}님이 올렸어요",
     "moreAnswers": "그 밖에 {{count}}개",

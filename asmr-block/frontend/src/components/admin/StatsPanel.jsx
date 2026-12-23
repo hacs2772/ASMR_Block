@@ -356,7 +356,7 @@ function MiniBars({ title, unit, days, valueKey }) {
                     d={`M${x},${H} V${H - h + r} Q${x},${H - h} ${x + r},${H - h} H${x + barW - r} Q${x + barW},${H - h} ${x + barW},${H - h + r} V${H} Z`} />
                 )}
                 {/* 막대보다 넓은 투명 칸이 마우스·키보드를 받음 */}
-                <rect x={x - gap / 2} y="0" width={barW + gap} height={H} fill="transparent" tabIndex={0}
+                <rect x={x - gap / 2} y="0" width={barW + gap} height={H} fill="transparent" tabIndex={0} role="img"
                   aria-label={`${dayLabel(d.date)} ${v}${unit}`}
                   onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)}
                   onFocus={() => setHover(i)} onBlur={() => setHover(null)} />

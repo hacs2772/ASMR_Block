@@ -70,15 +70,13 @@ function MyCombosNow({ combos, nickname }) {
 }
 
 /** 조합 한 줄: 작은 나무판 + 이름 + 설명 (누르면 듣기) */
-export function ComboRow({ combo, line, testId, label }) {
-  const { t } = useTranslation();
+export function ComboRow({ combo, line, testId }) {
   const meta = useComboMeta();
   return (
-    <Link to={`/listen/${combo.id}`} data-testid={testId} aria-label={label || t('combo.listenTo', { title: combo.title })}
-      className="combo-row lightable group flex items-center gap-4 border-t border-line py-4">
+    <Link to={`/listen/${combo.id}`} data-testid={testId} className="combo-row lightable group flex items-center gap-4 border-t border-line py-4">
       <span className="bench-thumb"><Bench combo={combo} u={16} glow style={{ '--s': 1, '--h': 5.6 }} /></span>
       <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 font-medium leading-snug group-hover:text-lamp-text">{combo.title}</span>
+        <span className="line-clamp-2 font-medium leading-snug group-hover:text-lamp-text">{combo.title}</span>{' '}
         <span className="mt-0.5 block text-[14px] leading-snug text-muted">{line || meta(combo)}</span>
       </span>
     </Link>

@@ -29,7 +29,7 @@ export function GoodNightCombos() {
 /** 잘 잤던 조합 한 줄: 작은 나무판 + 이름 + "잘 잔 밤 2번 · 마지막 11월 15일 밤" (내 정보 이번 주 리포트에서도 씀) */
 export function GoodComboRow({ good }: { good: GoodCombo }) {
   const { t } = useTranslation();
-  return <ComboRow playlist={good.combo} line={keepParts(goodComboLine(good))} accessibilityLabel={t('sleepLog.replayA11y', { title: good.combo.title })}
+  return <ComboRow playlist={good.combo} line={keepParts(goodComboLine(good))} hint={t('sleepLog.replayA11y', { title: good.combo.title })}
     onPress={() => openCombo(good.combo.id, true)} testID={`good-combo-${good.combo.id}`} />;
 }
 

@@ -73,8 +73,8 @@ function RequestCard({ request, onChange, onDelete, showRecord = true }) {
         </div>
       </div>
       <button type="button" onClick={vote} disabled={busy} aria-pressed={r.voted} data-testid={`request-vote-${r.id}`}
-        aria-label={r.voted ? t('requests.unvote') : t('requests.vote')} className={`chip shrink-0 ${r.voted ? 'chip-on' : ''}`}>
-        {t('requests.metoo', { count: r.votes })}
+        className={`chip shrink-0 ${r.voted ? 'chip-on' : ''}`}>
+        {t('requests.metoo', { count: r.votes })}<span className="sr-only">, {t('requests.vote')}</span>
       </button>
     </article>
   );

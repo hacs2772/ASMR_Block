@@ -5,14 +5,26 @@ import { toast } from 'react-toastify';
 import authApi from '../../api/authApi';
 import useAuthStore from '../../store/authStore';
 
+const LAST_ANSWER = 'asmr.beta';
 let betaOpen = null; // 서버에 한 번만 물어봄
 
-/** 지금 "베타로 바로 시작"이 열려 있는지 (null = 아직 모름) */
+/**
+ * 지난번 대답 (처음 온 사람은 베타 기간이라고 봄). 대답을 기다렸다가 그리면 버튼이 뒤늦게 끼어들어서 아래 입력 칸이 밀림
+ */
+function lastAnswer() {
+  try { return localStorage.getItem(LAST_ANSWER) !== 'closed'; } catch { return true; }
+}
+
+/** 지금 "베타로 바로 시작"이 열려 있는지 */
 export function useBetaOpen() {
-  const [open, setOpen] = useState(betaOpen);
+  const [open, setOpen] = useState(() => betaOpen ?? lastAnswer());
   useEffect(() => {
     if (betaOpen !== null) return;
-    authApi.betaStatus().then((r) => { betaOpen = !!r.data?.quickLogin; setOpen(betaOpen); }).catch(() => setOpen(false));
+    authApi.betaStatus().then((r) => {
+      betaOpen = !!r.data?.quickLogin;
+      setOpen(betaOpen);
+      try { localStorage.setItem(LAST_ANSWER, betaOpen ? 'open' : 'closed'); } catch { /* 저장소를 못 써도 괜찮음 */ }
+    }).catch(() => setOpen(false));
   }, []);
   return open;
 }

@@ -20,11 +20,12 @@ export default function LanguageSwitch({ compact = false, className = '' }) {
 
   if (compact) {
     const next = LANGS.find((l) => l.code !== current) || LANGS[0];
+    const now = current === 'en' ? 'EN' : 'KO';
     return (
       <button type="button" onClick={() => choose(next.code)} data-testid="lang-toggle"
-        aria-label={t('lang.switchTo', { lang: next.label })} title={t('lang.switchTo', { lang: next.label })}
+        aria-label={`${now}, ${t('lang.switchTo', { lang: next.label })}`} title={t('lang.switchTo', { lang: next.label })}
         className={`min-h-[44px] items-center px-2 text-[14px] text-ink/70 hover:text-ink ${className}`}>
-        {current === 'en' ? 'EN' : 'KO'}
+        {now}
       </button>
     );
   }

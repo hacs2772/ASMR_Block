@@ -4,7 +4,8 @@ import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitch from '../locales/LanguageSwitch';
 import authApi from '../api/authApi';
-import { errorMessage } from '../api/api';
+import { errorMessage, sleepApi, wishApi } from '../api/api';
+import BlockLoader from '../components/brand/BlockLoader';
 import { useStopPreviewOnLeave } from '../hooks/usePreview';
 import useAuthStore from '../store/authStore';
 import WalletCard from '../components/coin/WalletCard';
@@ -25,12 +26,21 @@ function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const { hash } = useLocation();
   useStopPreviewOnLeave();
+  // 맨 위 두 칸(잠 기록·찜한 블록)이 온 다음에 한 번에 보여 줌. 아래 칸이 먼저 보이면 뒤늦게 온 두 칸이 밀어냄
+  const [first, setFirst] = useState(null);
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+    let alive = true;
+    Promise.all([sleepApi.week().catch(() => ({ nights: [], goodTriggers: [] })), wishApi.list().catch(() => [])])
+      .then(([week, wishes]) => { if (alive) setFirst({ week, wishes }); });
+    return () => { alive = false; };
+  }, [isAuthenticated]);
   // "내 코인 보기"(/profile#coins)·"소개 꾸미기"(/profile#creator-profile)로 오면 그 칸으로
   useEffect(() => {
-    if (hash !== '#coins' && hash !== '#creator-profile') return undefined;
+    if (!first || (hash !== '#coins' && hash !== '#creator-profile')) return undefined;
     const timer = setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' }), 150);
     return () => clearTimeout(timer);
-  }, [hash]);
+  }, [hash, first]);
   if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: `/profile${hash}` }} />;
 
   const save = async (e) => {
@@ -62,10 +72,11 @@ function ProfilePage() {
           <Link to="/me/combos" className="btn-text"><span>{t('profile.myCombos')}</span></Link>
           <Link to="/sell#mine" className="btn-text"><span>{t('profile.uploads')}</span></Link>
         </nav>
-        <SleepWeek />
+        {first ? <SleepWeek first={first.week} /> : <BlockLoader />}
       </div>
-      <Wishlist />
-      <div className="page">
+      {first && <Wishlist first={first.wishes} />}
+      {/* 아래 칸도 지금 받기 시작하고, 보이는 것만 같이 */}
+      <div className="page" hidden={!first}>
         <WalletCard />
         <InviteCard />
         <Following />

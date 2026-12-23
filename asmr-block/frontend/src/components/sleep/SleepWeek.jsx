@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { errorMessage, sleepApi } from '../../api/api';
@@ -13,14 +13,13 @@ const LIGHT = { 3: ['100%', 1], 2: ['56%', 0.72], 1: ['16%', 0.5] };
 /**
  * 내 정보: 최근 7일 잠 기록. 밤마다 창문 하나(잘 잔 밤일수록 환함, 틀었는데 답이 없으면 작은 불빛)를 누르면 그 밤을 기록하거나 바꿈,
  * 이번 주 리포트(잘 잔 밤·틀어 본 밤·들은 시간 + 지난주와 비교), 이번 주 가장 잘 잔 조합(다시 듣기),
- * 잘 잔 밤에 많이 들은 소리 (앱 components/sleep/SleepWeek.tsx와 같음)
+ * 잘 잔 밤에 많이 들은 소리 (앱 components/sleep/SleepWeek.tsx와 같음). 처음 기록(first)은 내 정보 화면이 받아 줌
  */
-function SleepWeek() {
+function SleepWeek({ first }) {
   const { t } = useTranslation();
-  const [week, setWeek] = useState(null);
+  const [week, setWeek] = useState(first);
   const [open, setOpen] = useState(null);
-  const load = () => sleepApi.week().then(setWeek).catch(() => setWeek({ nights: [], goodTriggers: [] }));
-  useEffect(() => { load(); }, []);
+  const load = () => sleepApi.week().then(setWeek).catch(() => { /* 보던 기록 그대로 */ });
 
   const rate = async (night, rating) => {
     try {
@@ -32,7 +31,6 @@ function SleepWeek() {
     }
   };
 
-  if (!week) return null;
   const selected = week.nights.find((n) => n.night === open);
   const anything = week.nights.some((n) => n.rating != null || n.combos.length > 0);
   const report = week.report;

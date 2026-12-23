@@ -136,7 +136,6 @@
   },
   "ads": {
     "label": "Ad",
-    "a11y": "Ad: {{title}}",
     "sellTitle": "Sell your triggers as blocks",
     "sellBody": "Any tapping or whispers you recorded",
     "freeTitle": "Stack your first tingles with free blocks",
@@ -728,7 +727,6 @@
     },
     "reviewNote": "Reason sent back: {{note}}",
     "edit": "Edit",
-    "editA11y": "Edit ‘{{title}}’",
     "editSave": "Save",
     "editResubmit": "Save & send for review",
     "editRejectedHint": "Fix what was flagged and save to send it for review again.",
@@ -945,7 +943,6 @@
     },
     "metoo": "Me too {{count}}",
     "vote": "I want this too",
-    "unvote": "Remove 'Me too'",
     "wants_one": "{{count}} person wants this",
     "wants_other": "{{count}} people want this",
     "answeredBy": "@{{nickname}} posted",

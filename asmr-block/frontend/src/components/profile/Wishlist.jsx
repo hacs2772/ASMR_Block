@@ -1,16 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { wishApi } from '../../api/api';
 import { BlockRow } from '../block/BlockShelves';
 import Setting from './Setting';
 
-/** 내 정보 "찜한 블록" (V25): 선반 한 줄. 담거나 사면 저절로 빠짐, 하트를 다시 누르면 빠짐 */
-function Wishlist() {
+/** 내 정보 "찜한 블록" (V25): 선반 한 줄. 담거나 사면 저절로 빠짐, 하트를 다시 누르면 빠짐. 목록(first)은 내 정보 화면이 받아 줌 */
+function Wishlist({ first }) {
   const { t } = useTranslation();
-  const [list, setList] = useState(null);
-  useEffect(() => { wishApi.list().then(setList).catch(() => setList([])); }, []);
-  if (list === null) return null;
+  const [list, setList] = useState(first);
   const drop = (block) => setList((l) => l.filter((b) => b.id !== block.id));
 
   if (!list.length) {

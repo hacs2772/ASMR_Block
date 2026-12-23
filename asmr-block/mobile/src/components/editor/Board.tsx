@@ -281,6 +281,7 @@ function Overview({ u, width }: { u: number; width: number }) {
   return (
     <GestureDetector gesture={pan}>
       <View style={styles.overview} collapsable={false} testID="minimap" accessible accessibilityRole="adjustable" accessibilityLabel={t('board.overview')}
+        aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((left / Math.max(1, inner - seen)) * 100)}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(e) => board.scrollTo(Math.max(0, scrollX + (e.nativeEvent.actionName === 'increment' ? 1 : -1) * width * 0.8), true)}>
         <View style={[styles.strip, { opacity: 0.26 }]}>{row}</View>

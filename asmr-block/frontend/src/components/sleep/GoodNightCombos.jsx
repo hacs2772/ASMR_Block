@@ -35,13 +35,12 @@ function GoodNightCombos() {
 
 /** 잘 잤던 조합 한 줄: 작은 나무판 + 이름 + "잘 잔 밤 2번 · 마지막 11월 15일 밤" (내 정보 이번 주 리포트에서도 씀) */
 export function GoodComboRow({ good }) {
-  const { t } = useTranslation();
   const c = good.combo;
   // 좁으면 " · " 앞뒤에서만 줄바꿈 ("11월 16일 / 밤"처럼 갈라지지 않게)
   const line = goodComboLine(good).split(' · ').map((part, i) => (
     <React.Fragment key={part}>{i > 0 && ' · '}<span className="whitespace-nowrap">{part}</span></React.Fragment>
   ));
-  return <ComboRow combo={c} line={line} label={t('sleepLog.replayA11y', { title: c.title })} testId={`good-combo-${c.id}`} />;
+  return <ComboRow combo={c} line={line} testId={`good-combo-${c.id}`} />;
 }
 
 export default GoodNightCombos;

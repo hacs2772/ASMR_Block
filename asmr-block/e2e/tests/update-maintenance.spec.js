@@ -36,6 +36,11 @@ async function fakeRelease(page, minVersion, latestVersion) {
   });
 }
 
+/** "다시 해 보기"를 누름. 10초마다 저절로도 확인해서, 누르기 전에 띠가 먼저 내려갔으면 그대로 넘어감 */
+async function retryServer(page) {
+  await page.getByTestId('server-retry').click({ timeout: 5_000 }).catch(() => undefined);
+}
+
 test.describe('웹', () => {
   test('점검 중이면 띠 → 다시 해 보기로 다시 열렸어요, 로그인은 그대로', async ({ page, request }) => {
     const user = await newUser(request, 'maint');
@@ -49,7 +54,7 @@ test.describe('웹', () => {
     expect(new URL(page.url()).pathname).toBe('/shop');
 
     await page.unroute(API_PATH);
-    await page.getByTestId('server-retry').click();
+    await retryServer(page);
     await expect(page.getByTestId('server-back')).toBeVisible();
     await expect(page.getByTestId('server-banner')).toHaveCount(0);
     await page.getByTestId('server-reload').click();
@@ -138,7 +143,7 @@ test.describe('앱', () => {
     await expect(page.getByTestId('home-login')).toHaveCount(0);
 
     await page.unroute(API_PATH);
-    await page.getByTestId('server-retry').click();
+    await retryServer(page);
     await expect(page.getByTestId('server-banner')).toHaveCount(0);
     // 다시 되면 내 정보도 받아서 닉네임이 보임
     await page.getByTestId('open-profile').first().click();

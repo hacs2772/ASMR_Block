@@ -75,7 +75,8 @@ function RequestsPage() {
             <input className="w-full" value={text} onChange={(e) => setText(e.target.value)} maxLength={MAX_LENGTH}
               placeholder={t('requests.placeholder')} aria-label={t('requests.inputLabel')} data-testid="request-input" />
           </div>
-          <div className="mt-5 sm:col-span-2 sm:row-start-2">
+          {/* 트리거 버튼이 오기 전에도 그 자리만큼 비워 둠 (아래 요청 목록이 밀리지 않게) */}
+          <div className="mt-5 min-h-[122px] sm:col-span-2 sm:row-start-2 sm:min-h-[134px]">
             {groups.length > 0 && (
               <div className="chip-row" role="group" aria-label={t('requests.trigger')}>
                 {groups.map((g) => (

@@ -124,9 +124,9 @@ export function ReportButton({ target, owner, className = '', label, testId }) {
   const open = useReport((s) => s.open);
   const text = label === undefined ? t('report.button') : label;
   return (
-    <button type="button" onClick={() => open(target, owner)} aria-label={t('report.reportThis', { title: target.title })} data-testid={testId}
+    <button type="button" onClick={() => open(target, owner)} aria-label={text ? undefined : t('report.reportThis', { title: target.title })} data-testid={testId}
       className={`inline-flex items-center gap-1.5 text-[14px] text-faint transition-colors hover:text-ink ${className}`}>
-      <IoFlagOutline size={15} aria-hidden="true" />{text && <span>{text}</span>}
+      <IoFlagOutline size={15} aria-hidden="true" />{text && <span><span className="sr-only">{target.title}</span> {text}</span>}
     </button>
   );
 }

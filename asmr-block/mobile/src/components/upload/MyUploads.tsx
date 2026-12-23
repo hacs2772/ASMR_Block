@@ -50,7 +50,7 @@ function UploadRow({ upload: u }: { upload: MyUpload }) {
   const size = snapUnit(16);
   const facts = [categoryLabel(u.category) || t('common.other'), talkLabel(u.talkType), u.recordedPlace].filter(Boolean).map((f) => f!.replace(/ /g, '\u00A0'));
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t('upload.editA11y', { title: u.title })}
+    <Pressable accessibilityRole="button"
       onPress={() => router.push({ pathname: '/edit-upload/[id]', params: { id: String(u.id) } })}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]} testID={`upload-${u.id}`}>
       <View style={styles.thumb}><GlassBlock category={u.category} cover={u.design?.coverUrl} n={Math.min(4, studsOf(u.duration))} u={size} on={on ? 0.75 : 0.08} /></View>

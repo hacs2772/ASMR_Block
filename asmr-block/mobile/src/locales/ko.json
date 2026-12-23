@@ -134,7 +134,6 @@
   },
   "ads": {
     "label": "광고",
-    "a11y": "광고: {{title}}",
     "sellTitle": "내 트리거를 블록으로 팔아 보세요",
     "sellBody": "탭핑·바스락·귓속말, 직접 녹음한 소리면 돼요",
     "freeTitle": "무료 블록으로 첫 팅글 쌓기",
@@ -716,7 +715,6 @@
     },
     "reviewNote": "돌려보낸 이유: {{note}}",
     "edit": "고치기",
-    "editA11y": "‘{{title}}’ 고치기",
     "editSave": "저장",
     "editResubmit": "고쳐서 다시 검수 요청",
     "editRejectedHint": "돌려보낸 이유를 고친 뒤 저장하면 다시 검수를 받아요.",
@@ -913,7 +911,6 @@
     },
     "metoo": "나도 {{count}}",
     "vote": "나도 듣고 싶어요",
-    "unvote": "'나도' 빼기",
     "wants": "{{count}}명이 원해요",
     "answeredBy": "@{{nickname}}님이 올렸어요",
     "moreAnswers": "그 밖에 {{count}}개",

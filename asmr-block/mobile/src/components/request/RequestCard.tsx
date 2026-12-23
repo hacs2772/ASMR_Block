@@ -60,7 +60,7 @@ export function RequestCard({ request: r, onChange, onDelete }: {
           <Text style={styles.text}>{r.text}</Text>
           <Text style={styles.about}>{about}</Text>
         </View>
-        <Chip label={t('requests.metoo', { count: r.votes })} accessibilityLabel={r.voted ? t('requests.unvote') : t('requests.vote')} active={r.voted} small
+        <Chip label={t('requests.metoo', { count: r.votes })} accessibilityLabel={`${t('requests.metoo', { count: r.votes })}, ${t('requests.vote')}`} active={r.voted} small
           onPress={() => void vote()} disabled={busy} testID={`request-vote-${r.id}`} />
       </View>
 

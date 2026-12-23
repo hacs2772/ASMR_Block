@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import useWidth from '../../hooks/useWidth';
+import { formatDuration } from '../../lib/blocks';
 import { comboLayout, studAt, timeAtStud } from '../../lib/glass';
 import GlassBlock from '../brand/GlassBlock';
 import { benchEdge, benchRows, benchUnit, categoryOfItem, coverOfItem } from '../brand/Bench';
@@ -64,7 +65,7 @@ function ListenBench({ combo, time, duration, playing, ready, progress, onSeek }
   };
   const press = ready ? {
     onPointerDown, onKeyDown, onClick: (e) => seek(e.clientX, e.currentTarget.getBoundingClientRect(), true),
-    role: 'slider', tabIndex: 0, 'aria-label': t('listen.seekLabel'), 'aria-valuemin': 0, 'aria-valuemax': Math.round(duration || 0), 'aria-valuenow': Math.round(time),
+    role: 'slider', tabIndex: 0, 'aria-label': t('listen.seekLabel'), 'aria-valuemin': 0, 'aria-valuemax': Math.round(duration || 0), 'aria-valuenow': Math.round(time), 'aria-valuetext': formatDuration(time),
   } : {};
   const touch = () => { touched.current = Date.now(); };
 

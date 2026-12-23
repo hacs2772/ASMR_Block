@@ -243,7 +243,7 @@ function Listen({ id }) {
           <>
             <input type="range" min={0} max={time.duration || 0} step={1} value={time.current} className="seek mt-6"
               style={{ '--p': `${time.duration ? (time.current / time.duration) * 100 : 0}%` }}
-              onChange={(e) => seekTo(Number(e.target.value), false)} aria-label={t('listen.position')} />
+              onChange={(e) => seekTo(Number(e.target.value), false)} aria-label={t('listen.position')} aria-valuetext={formatDuration(time.current)} />
             <div className="flex justify-between text-[14px] tabular-nums text-muted">
               <span>{formatDuration(time.current)}</span>
               <span>{left !== null ? t('listen.fadesIn', { time: formatLength(left) }) : formatDuration(time.duration)}</span>

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { InstallBanner } from '../components/common/Install';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { catalogApi, playlistApi, recommendApi } from '../api/api';
+import { catalogApi, playlistApi, recommendApi, sleepApi } from '../api/api';
 import BlockLoader from '../components/brand/BlockLoader';
 import { BlockRow } from '../components/block/BlockShelves';
 import { useFirstRunGuide } from '../components/guide/GuideModal';
@@ -35,9 +35,19 @@ function HomePage() {
   const user = useAuthStore((s) => s.user);
   // 로그인했고 조합이 있으면 맨 위 = 내 조합 바로 듣기 (앱 홈과 같음), 처음 온 사람 장면·트리거 고르기는 빼고
   const [mine, setMine] = useState(isAuthenticated ? null : []);
+  // 아침 카드(어젯밤 잘 잤어요?)도 같이 받아서 한 번에 그림. 뒤늦게 위로 끼어들면 보던 화면이 밀림 (늦으면 1초까지만 기다림)
+  const [night, setNight] = useState(null);
   useEffect(() => {
-    if (!isAuthenticated) { setMine([]); return; }
-    playlistApi.mine().then((p) => setMine(p.content || [])).catch(() => setMine([]));
+    setNight(null);
+    if (!isAuthenticated) { setMine([]); return undefined; }
+    let alive = true;
+    const asked = sleepApi.pending().catch(() => null).then((n) => { if (alive) setNight(n); });
+    const late = new Promise((done) => { setTimeout(done, 1000); });
+    playlistApi.mine().then((p) => p.content || []).catch(() => []).then(async (list) => {
+      await Promise.race([asked, late]);
+      if (alive) setMine(list);
+    });
+    return () => { alive = false; };
   }, [isAuthenticated]);
   const returning = isAuthenticated && mine?.length > 0;
   // 추천 조합 칸에는 남의 조합을 (내 조합은 바로 위에 있음, 남의 것이 없으면 그대로)
@@ -66,14 +76,15 @@ function HomePage() {
 
   // 로그인한 사람은 내 조합이 있는지 알 때까지 잠깐 기다림 (장면이 떴다가 바뀌지 않게)
   if (mine === null) return <BlockLoader className="py-40" />;
+  const sleepCheck = isAuthenticated && night && <div className="page pt-6"><SleepCheck pending={night} onSkip={() => setNight(null)} /></div>;
 
   return (
     <div>
       {/* 아침 한 번: 어젯밤 잘 잤어요? (어젯밤 조합을 틀었을 때만) */}
-      {isAuthenticated && returning && <div className="page pt-6"><SleepCheck /></div>}
+      {returning && sleepCheck}
       {returning ? <MyCombosNow combos={mine} nickname={user?.nickname} /> : <Hero />}
       <InstallBanner />
-      {!returning && isAuthenticated && <div className="page pt-6"><SleepCheck /></div>}
+      {!returning && sleepCheck}
 
       {/* 잘 잤던 날 들은 조합 다시 듣기 (잠 기록에서 잘 잤어요라고 답한 밤의 조합, 없으면 안 보임) */}
       {isAuthenticated && <GoodNightCombos />}

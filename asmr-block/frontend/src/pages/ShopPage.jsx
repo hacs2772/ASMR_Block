@@ -14,6 +14,7 @@ import TriggerChip from '../components/common/TriggerChip';
 import { useFeelTags } from '../components/common/FeelTags';
 
 const TABS = ['trending', 'latest', 'free'];
+const NONE = [];
 
 /** 블록 상점: 원목 선반 여러 줄. 트리거 묶음(대분류) › 소분류, 말소리·소리 느낌으로 좁히기, 이름·크리에이터·녹음한 곳으로 찾기 */
 function ShopPage() {
@@ -29,8 +30,7 @@ function ShopPage() {
   const [narrow, setNarrow] = useState(!!talk || !!tagId);
   const [keyword, setKeyword] = useState(params.get('q') || '');
   const [query, setQuery] = useState(keyword);
-  const [groups, setGroups] = useState([]);
-  const [counts, setCounts] = useState(null);
+  const [menu, setMenu] = useState(null);
   const [blocks, setBlocks] = useState(null);
   const [error, setError] = useState(null);
   const [rec, setRec] = useState(null);
@@ -44,9 +44,16 @@ function ShopPage() {
     setParams(next, { replace: true });
   };
 
-  useEffect(() => { catalogApi.categories().then(setGroups).catch(() => setGroups([])); }, []);
-  // 블록이 하나도 없는 트리거·태그 버튼은 숨김 (못 받으면 다 보여 줌)
-  useEffect(() => { catalogApi.shopCounts().then(setCounts).catch(() => setCounts(null)); }, []);
+  // 트리거 버튼: 종류와 블록 수를 같이 받아서 한 번에 (블록이 하나도 없는 트리거·태그 버튼은 숨김, 수를 못 받으면 다 보여 줌).
+  // 따로따로 그리면 버튼이 늘었다 줄면서 아래 선반이 밀림
+  useEffect(() => {
+    let alive = true;
+    Promise.all([catalogApi.categories().catch(() => []), catalogApi.shopCounts().catch(() => null)])
+      .then(([groups, counts]) => { if (alive) setMenu({ groups, counts }); });
+    return () => { alive = false; };
+  }, []);
+  const groups = menu?.groups || NONE;
+  const counts = menu?.counts;
   const has = (kind, id) => !counts || (counts[kind]?.[id] ?? 0) > 0;
   // 검색어는 잠깐 멈췄을 때 찾기
   useEffect(() => {
@@ -108,60 +115,66 @@ function ShopPage() {
           ))}
         </div>
 
-        {/* 트리거 고르기: 휴대폰은 한 줄로 옆으로 넘기기 (여러 줄이면 첫 블록이 화면 아래로 밀림) */}
-        <div className="chip-row mt-4">
-          <button type="button" className={`chip ${!groupId ? 'chip-on' : ''}`} onClick={() => set({ group: null, sub: null })}>{t('shop.allTriggers')}</button>
-          {shownGroups.map((g) => (
-            <TriggerChip key={g.id} color={g.color} on={groupId === g.id} onClick={() => set({ group: g.id, sub: null })}
-              data-testid={`shop-group-${g.code}`}>{categoryLabel(g)}</TriggerChip>
-          ))}
-        </div>
-        {group && shownSubs.length > 0 && (
-          <div className="chip-row mt-2" data-testid="shop-subs">
-            {shownSubs.map((c) => (
-              <button key={c.id} type="button" className={`chip ${subId === c.id ? 'chip-on' : ''}`} aria-pressed={subId === c.id}
-                onClick={() => set({ sub: subId === c.id ? null : c.id })}>{categoryLabel(c)}</button>
-            ))}
-          </div>
-        )}
-
-        {/* 말소리·소리 느낌은 눌러서 펼침 (고른 것이 있으면 열린 채로) */}
-        <button type="button" className="btn-text mt-2" aria-expanded={narrow} onClick={() => setNarrow(!narrow)} data-testid="shop-narrow"><span>{t(narrow ? 'shop.narrowClose' : 'shop.narrow')}</span></button>
-        {narrow && (
-          <div className="fade-in">
-            <div className="chip-row">
-              {['', 'NONE', 'WHISPER'].map((type) => (
-                <button key={type || 'all'} type="button" className={`chip ${talk === type ? 'chip-on' : ''}`} onClick={() => set({ talk: type })}>
-                  {type ? t('shop.onlyTalk', { talk: talkLabel(type) }) : t('shop.allTalk')}
-                </button>
+        {menu && (
+          <>
+            {/* 트리거 고르기: 휴대폰은 한 줄로 옆으로 넘기기 (여러 줄이면 첫 블록이 화면 아래로 밀림) */}
+            <div className="chip-row mt-4">
+              <button type="button" className={`chip ${!groupId ? 'chip-on' : ''}`} onClick={() => set({ group: null, sub: null })}>{t('shop.allTriggers')}</button>
+              {shownGroups.map((g) => (
+                <TriggerChip key={g.id} color={g.color} on={groupId === g.id} onClick={() => set({ group: g.id, sub: null })}
+                  data-testid={`shop-group-${g.code}`}>{categoryLabel(g)}</TriggerChip>
               ))}
             </div>
-            {shownTags.length > 0 && (
-              <div className="chip-row mt-2" data-testid="shop-feel">
-                <button type="button" className={`chip ${!tagId ? 'chip-on' : ''}`} onClick={() => set({ feel: null })}>{t('feel.all')}</button>
-                {shownTags.map((tag) => (
-                  <button key={tag.id} type="button" className={`chip ${tagId === tag.id ? 'chip-on' : ''}`}
-                    onClick={() => set({ feel: tagId === tag.id ? null : tag.id })} data-testid={`shop-feel-${tag.code}`}>#{tag.name}</button>
+            {group && shownSubs.length > 0 && (
+              <div className="chip-row mt-2" data-testid="shop-subs">
+                {shownSubs.map((c) => (
+                  <button key={c.id} type="button" className={`chip ${subId === c.id ? 'chip-on' : ''}`} aria-pressed={subId === c.id}
+                    onClick={() => set({ sub: subId === c.id ? null : c.id })}>{categoryLabel(c)}</button>
                 ))}
               </div>
             )}
-          </div>
+
+            {/* 말소리·소리 느낌은 눌러서 펼침 (고른 것이 있으면 열린 채로) */}
+            <button type="button" className="btn-text mt-2" aria-expanded={narrow} onClick={() => setNarrow(!narrow)} data-testid="shop-narrow"><span>{t(narrow ? 'shop.narrowClose' : 'shop.narrow')}</span></button>
+            {narrow && (
+              <div className="fade-in">
+                <div className="chip-row">
+                  {['', 'NONE', 'WHISPER'].map((type) => (
+                    <button key={type || 'all'} type="button" className={`chip ${talk === type ? 'chip-on' : ''}`} onClick={() => set({ talk: type })}>
+                      {type ? t('shop.onlyTalk', { talk: talkLabel(type) }) : t('shop.allTalk')}
+                    </button>
+                  ))}
+                </div>
+                {shownTags.length > 0 && (
+                  <div className="chip-row mt-2" data-testid="shop-feel">
+                    <button type="button" className={`chip ${!tagId ? 'chip-on' : ''}`} onClick={() => set({ feel: null })}>{t('feel.all')}</button>
+                    {shownTags.map((tag) => (
+                      <button key={tag.id} type="button" className={`chip ${tagId === tag.id ? 'chip-on' : ''}`}
+                        onClick={() => set({ feel: tagId === tag.id ? null : tag.id })} data-testid={`shop-feel-${tag.code}`}>#{tag.name}</button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </>
         )}
         {rec && <p className="mt-6 text-muted" data-testid="rec-line">{recommendLine(rec)}</p>}
       </div>
 
       {error ? (
         <p className="page mt-14 text-muted">{t('shop.offline')}</p>
-      ) : blocks === null ? (
+      ) : blocks === null || !menu ? (
         <BlockLoader className="mt-20" />
       ) : blocks.length === 0 ? (
         <p className="page mt-14 text-muted">{t('shop.empty')}</p>
       ) : (
         <BlockShelves blocks={blocks} className="mt-2" />
       )}
-      <p className="page mt-6 text-muted">
-        {t('requests.shopAsk')} <Link to="/requests" className="btn-text ml-1 align-middle" data-testid="shop-request-link"><span>{t('requests.shopLink')}</span></Link>
-      </p>
+      {(error || (blocks && menu)) && (
+        <p className="page mt-6 text-muted">
+          {t('requests.shopAsk')} <Link to="/requests" className="btn-text ml-1 align-middle" data-testid="shop-request-link"><span>{t('requests.shopLink')}</span></Link>
+        </p>
+      )}
     </div>
   );
 }
@@ -173,7 +186,9 @@ function MyCoins() {
   const wallet = useWalletStore((s) => s.wallet);
   const load = useWalletStore((s) => s.load);
   useEffect(() => { if (isAuthenticated) load(); }, [isAuthenticated, load]);
-  if (!isAuthenticated || !wallet) return null;
+  if (!isAuthenticated) return null;
+  // 코인 수가 오기 전에도 자리는 그대로 (휴대폰에서 아래가 밀리지 않게)
+  if (!wallet) return <span className="block h-[44px]" aria-hidden="true" />;
   return (
     <Link to="/profile#coins" className="btn-text" data-testid="my-coins"><span>{t('coin.mine', { count: wallet.balance })}</span></Link>
   );

@@ -1,27 +1,19 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { errorMessage, sleepApi } from '../../api/api';
 import { listenedLabel, nightLabel, RATINGS, thanksOf } from '../../lib/sleepLog';
 import { SLEEP_RATED } from './GoodNightCombos';
-import useAuthStore from '../../store/authStore';
 
 /**
  * 아침 한 번: "어젯밤 잘 잤어요?" (어젯밤 조합을 틀었고 아직 답하지 않았으면, 새벽 4시부터 — 서버가 정함).
- * 답하면 잘 잔 밤의 소리를 취향·오늘 밤 조합에 반영. 건너뛰기를 누르면 그 밤은 다시 안 물어봄 (앱 components/sleep/SleepCheck.tsx와 같음)
+ * 답하면 잘 잔 밤의 소리를 취향·오늘 밤 조합에 반영. 건너뛰기를 누르면 그 밤은 다시 안 물어봄 (앱 components/sleep/SleepCheck.tsx와 같음).
+ * 물어볼 밤(pending)은 홈이 내 조합과 같이 받아 줌: 여기서 따로 받으면 뒤늦게 위로 끼어들어서 보던 화면이 밀림
  */
-function SleepCheck({ className = '' }) {
+function SleepCheck({ pending, onSkip }) {
   const { t } = useTranslation();
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const [pending, setPending] = useState(null);
   const [answered, setAnswered] = useState(null);
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    setAnswered(null);
-    if (!isAuthenticated) { setPending(null); return; }
-    sleepApi.pending().then(setPending).catch(() => setPending(null));
-  }, [isAuthenticated]);
 
   const answer = async (rating) => {
     if (busy || !pending) return;
@@ -30,7 +22,7 @@ function SleepCheck({ className = '' }) {
       await sleepApi.rate(pending.night, rating);
       // 홈 "잘 잤던 날 들은 조합"이 바로 새로 받게 (components/sleep/GoodNightCombos.jsx)
       window.dispatchEvent(new Event(SLEEP_RATED));
-      if (rating === 0) setPending(null);
+      if (rating === 0) onSkip();
       else setAnswered(rating);
     } catch (e) {
       toast.error(errorMessage(e, t('sleepLog.failed')));
@@ -43,7 +35,7 @@ function SleepCheck({ className = '' }) {
   const combos = pending.combos.map((c) => c.title).join(', ');
   const longest = Math.max(0, ...pending.combos.map((c) => c.minutes));
   return (
-    <div className={`border-y border-line py-5 ${className}`} data-testid="sleep-check">
+    <div className="border-y border-line py-5" data-testid="sleep-check">
       {answered ? (
         <p className="text-ink" data-testid="sleep-thanks">{thanksOf(answered)}</p>
       ) : (

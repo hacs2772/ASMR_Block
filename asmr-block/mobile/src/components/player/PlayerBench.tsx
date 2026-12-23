@@ -6,6 +6,7 @@ import { snapUnit } from '@/components/brand/GlassBlock';
 import { lampGlowImage, lampImage } from '@/components/brand/glassImages';
 import { NATIVE, useFlicker, useLight, type Light } from '@/components/brand/light';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { formatDuration } from '@/lib/format';
 import { comboLayout, lightOf, studAt, timeAtStud, type GlassCategory, type Placed } from '@/lib/glass';
 import { colors, glow } from '@/theme';
 import { useTranslation } from 'react-i18next';
@@ -93,7 +94,8 @@ export function PlayerBench({ combo, width, height, position, duration, playing,
         onScrollBeginDrag={hold} onMomentumScrollEnd={hold} style={StyleSheet.absoluteFill} contentContainerStyle={{ width: total, height }}>
         <GestureDetector gesture={tap}>
           <View style={{ width: total, height }} collapsable={false} testID="timeline-art" accessible={ready} accessibilityRole={ready ? 'adjustable' : undefined}
-            accessibilityLabel={t('player.artA11y')} accessibilityValue={{ min: 0, max: Math.round(duration), now: Math.round(position) }}
+            accessibilityLabel={t('player.artA11y')}
+            aria-valuemin={0} aria-valuemax={Math.round(duration)} aria-valuenow={Math.round(position)} aria-valuetext={formatDuration(position)}
             accessibilityActions={ready ? [{ name: 'increment' }, { name: 'decrement' }] : undefined} onAccessibilityAction={onAction}>
             <View style={[styles.floor, { height: BENCH_HEIGHT * u }]}>
               <BenchScene layout={layout} u={u} s={EDGE} from={from} to={to} on={on}

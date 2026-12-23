@@ -38,7 +38,7 @@ export const ComboCard = memo(function ComboCard({ playlist, style }: { playlist
   ].filter(Boolean).join(', ');
   return (
     <View style={style}>
-      <Pressable accessibilityRole="button" accessibilityLabel={t('combo.playA11y', { title: playlist.title })} onPress={() => openCombo(playlist.id)} testID={`playlist-${playlist.id}`}>
+      <Pressable accessibilityRole="button" accessibilityHint={t('combo.playA11y', { title: playlist.title })} onPress={() => openCombo(playlist.id)} testID={`playlist-${playlist.id}`}>
         {({ pressed }) => (
           <>
             <Bench combo={playlist} u={23} s={1.3} h={7.7} width={width} on={pressed ? 0.75 : 0.45} />
@@ -56,17 +56,19 @@ export const ComboCard = memo(function ComboCard({ playlist, style }: { playlist
 });
 
 /** 조합 한 줄: 작은 나무판 + 이름 + 설명. onEdit을 주면 오른쪽에 고치기 (웹 ComboRow와 같음) */
-export function ComboRow({ playlist, onPress, onEdit, line, testID, accessibilityLabel }: {
+export function ComboRow({ playlist, onPress, onEdit, line, testID, hint }: {
   playlist: PlaylistSummary; onPress: () => void; onEdit?: () => void;
   /** 설명 대신 보여 줄 한 줄 (예: 잘 잔 밤 2번) */
-  line?: string; testID?: string; accessibilityLabel?: string;
+  line?: string; testID?: string;
+  /** 화면을 읽어 줄 때: 이름과 설명을 다 읽은 뒤 덧붙이는 말 (이름표로 주면 설명을 안 읽어 줌) */
+  hint?: string;
 }) {
   const { t } = useTranslation();
   const describe = useComboLine();
   const source = playlist.collect?.sourceOwner;
   return (
     <View style={styles.row}>
-      <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? t('combo.playA11y', { title: playlist.title })} onPress={onPress}
+      <Pressable accessibilityRole="button" accessibilityHint={hint ?? t('combo.playA11y', { title: playlist.title })} onPress={onPress}
         style={styles.rowMain} testID={testID ?? `playlist-${playlist.id}`}>
         {({ pressed }) => (
           <>
