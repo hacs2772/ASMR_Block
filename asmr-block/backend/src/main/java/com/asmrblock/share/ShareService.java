@@ -14,12 +14,19 @@ import com.asmrblock.playlist.Playlist;
 import com.asmrblock.playlist.PlaylistBlock;
 import com.asmrblock.playlist.PlaylistLayer;
 import com.asmrblock.playlist.PlaylistService;
+import com.asmrblock.storage.StorageService;
 import com.asmrblock.tingle.TingleMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.util.HtmlUtils;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.Map;
@@ -36,6 +43,7 @@ import java.util.Set;
  * 블록(/s/b/{id}) → 크리에이터 페이지에서 그 블록을 맨 위에, 크리에이터(/s/c/{id}) → 크리에이터 페이지,
  * 팅글 찾기 결과(/s/t?r=tap,rain) → 팅글 찾기 테스트 (결과를 보여 주고 "나도 해 보기")
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ShareService {
@@ -45,10 +53,11 @@ public class ShareService {
     private final BlockMapper blockMapper;
     private final CreatorService creatorService;
     private final TingleMapper tingleMapper;
+    private final StorageService storage;
 
-    private static final String DEFAULT_TITLE = "ASMR Block — 나만의 팅글을 블록으로";
+    private static final String DEFAULT_TITLE = "ASMR Block · 나만의 팅글을 블록으로";
     private static final String DEFAULT_DESCRIPTION = "좋아하는 트리거 블록만 골라 딸깍 이어 붙이는, 나만의 ASMR 만들기";
-    private static final String DEFAULT_TITLE_EN = "ASMR Block — your own tingles, block by block";
+    private static final String DEFAULT_TITLE_EN = "ASMR Block · your own tingles, block by block";
     private static final String DEFAULT_DESCRIPTION_EN = "Pick the trigger blocks you love and click them together into your own ASMR";
 
     /*
@@ -81,9 +90,23 @@ public class ShareService {
         }
     }
 
-    public byte[] card(Long id) {
+    public BufferedImage card(Long id) {
         Playlist playlist = publicPlaylist(id).orElseThrow(() -> ApiException.notFound("공개 조합이 아니에요."));
-        return ShareCardRenderer.render(playlist);
+        return ShareCardRenderer.render(playlist, this::photo);
+    }
+
+    /** 크리에이터가 올린 블록 사진 (없거나 못 읽으면 null → 소리에 어울리는 기본 사진) */
+    private BufferedImage photo(Block block) {
+        if (block.getThumbnailKey() == null) {
+            return null;
+        }
+        try {
+            Path file = storage.resolve(block.getThumbnailKey());
+            return Files.isRegularFile(file) ? ImageIO.read(file.toFile()) : null;
+        } catch (IOException | RuntimeException e) {
+            log.warn("공유 카드에 넣을 블록 사진을 못 읽음: {}", block.getThumbnailKey(), e);
+            return null;
+        }
     }
 
     /** 조합: 미리보기용 작은 HTML (og 태그) + 바로 듣기 화면으로 넘기기 */
@@ -91,12 +114,12 @@ public class ShareService {
         String site = siteUrl();
         Optional<Playlist> found = publicPlaylist(id);
         if (found.isEmpty()) {
-            return html(defaultTitle(), defaultDescription(), site + "/og-image.png", site + "/listen/" + id, site + "/s/" + id,
+            return html(defaultTitle(), defaultDescription(), site + "/og-image.jpg", site + "/listen/" + id, site + "/s/" + id,
                     t("조합 들으러 가기", "Listen to the combo"));
         }
         Playlist p = found.get();
         long version = p.getUpdatedAt() == null ? 0 : p.getUpdatedAt().toEpochSecond(ZoneOffset.UTC);
-        return html(Lang.pick(p.getTitle(), p.getTitleEn()) + " · ASMR Block", describe(p), site + "/s/" + id + "/card.png?v=" + version,
+        return html(Lang.pick(p.getTitle(), p.getTitleEn()) + " · ASMR Block", describe(p), site + "/s/" + id + "/card.jpg?v=" + version,
                 site + "/listen/" + id, site + "/s/" + id, t("조합 들으러 가기", "Listen to the combo"));
     }
 
@@ -110,17 +133,17 @@ public class ShareService {
         String site = siteUrl();
         Optional<Block> found = sharedBlock(id);
         if (found.isEmpty()) {
-            return html(defaultTitle(), defaultDescription(), site + "/og-image.png", site + "/shop", site + "/s/b/" + id,
+            return html(defaultTitle(), defaultDescription(), site + "/og-image.jpg", site + "/shop", site + "/s/b/" + id,
                     t("블록 상점으로 가기", "Go to the Block Shop"));
         }
         Block b = found.get();
         long version = b.getUpdatedAt() == null ? 0 : b.getUpdatedAt().toEpochSecond(ZoneOffset.UTC);
-        return html(Lang.pick(b.getTitle(), b.getTitleEn()) + " · ASMR Block", describeBlock(b), site + "/s/b/" + id + "/card.png?v=" + version,
+        return html(Lang.pick(b.getTitle(), b.getTitleEn()) + " · ASMR Block", describeBlock(b), site + "/s/b/" + id + "/card.jpg?v=" + version,
                 site + "/creator/" + b.getUploaderId() + "?block=" + id, site + "/s/b/" + id, t("블록 들으러 가기", "Listen to the block"));
     }
 
-    public byte[] blockCard(Long id) {
-        return ShareCardRenderer.renderBlock(sharedBlock(id).orElseThrow(() -> ApiException.notFound("공유할 수 없는 블록이에요.")));
+    public BufferedImage blockCard(Long id) {
+        return ShareCardRenderer.renderBlock(sharedBlock(id).orElseThrow(() -> ApiException.notFound("공유할 수 없는 블록이에요.")), this::photo);
     }
 
     /** 크리에이터: 카드 = 그 사람이 올린 블록들, 누르면 크리에이터 페이지 */
@@ -136,18 +159,18 @@ public class ShareService {
             }
             d.append(t(" | 좋아하는 트리거만 골라 쌓는 나만의 ASMR", " | Build your own ASMR from the triggers you love"));
             return html(t("@" + c.nickname() + "의 ASMR 블록 · ASMR Block", "ASMR blocks by @" + c.nickname() + " · ASMR Block"), d.toString(),
-                    site + "/s/c/" + userId + "/card.png?v=" + c.blockCount(), target, site + "/s/c/" + userId, t("블록 보러 가기", "See the blocks"));
+                    site + "/s/c/" + userId + "/card.jpg?v=" + c.blockCount(), target, site + "/s/c/" + userId, t("블록 보러 가기", "See the blocks"));
         } catch (ApiException e) {
-            return html(defaultTitle(), defaultDescription(), site + "/og-image.png", site + "/shop", site + "/s/c/" + userId,
+            return html(defaultTitle(), defaultDescription(), site + "/og-image.jpg", site + "/shop", site + "/s/c/" + userId,
                     t("블록 상점으로 가기", "Go to the Block Shop"));
         }
     }
 
-    public byte[] creatorCard(Long userId) {
+    public BufferedImage creatorCard(Long userId) {
         creatorService.get(userId, null); // 없는 사람이면 404
         List<Block> blocks = blockMapper.search(BlockSearchCondition.builder()
                 .uploaderId(userId).status(BlockStatus.APPROVED).listedOnly(true).sort("popular").offset(0).limit(24).build());
-        return ShareCardRenderer.renderCreator(blocks);
+        return ShareCardRenderer.renderCreator(blocks, this::photo);
     }
 
     /** 팅글 찾기 결과의 트리거 묶음 (보이는 것만, 보낸 순서대로 앞에서 3개) */
@@ -173,7 +196,7 @@ public class ShareService {
         List<SoundCategory> groups = tingleGroups(result);
         String description = t("트리거마다 10초씩 들어 보고 나의 팅글을 찾아보세요", "Listen to each trigger for 10 seconds and find your tingles");
         if (groups.isEmpty()) {
-            return html(t("팅글 찾기 테스트 · ASMR Block", "Find your tingles · ASMR Block"), description, site + "/og-image.png",
+            return html(t("팅글 찾기 테스트 · ASMR Block", "Find your tingles · ASMR Block"), description, site + "/og-image.jpg",
                     site + "/tingle-test", site + "/s/t", t("팅글 찾기 해 보기", "Find your tingles"));
         }
         List<String> names = groups.stream().map(g -> Lang.pick(g.getName(), g.getNameEn())).toList();
@@ -181,12 +204,12 @@ public class ShareService {
         String title = Lang.english()
                 ? englishList(names) + (names.size() == 1 ? " gives" : " give") + " me tingles · ASMR Block"
                 : "나는 " + String.join(", ", names) + "에 팅글이 와요 · ASMR Block";
-        return html(title, description, site + "/s/t/card.png?r=" + codes, site + "/tingle-test?r=" + codes,
+        return html(title, description, site + "/s/t/card.jpg?r=" + codes, site + "/tingle-test?r=" + codes,
                 site + "/s/t?r=" + codes, t("나도 팅글 찾기", "Find my tingles too"));
     }
 
-    public byte[] tingleCard(String result) {
-        return ShareCardRenderer.renderTingle(tingleGroups(result).stream().map(SoundCategory::getColor).toList());
+    public BufferedImage tingleCard(String result) {
+        return ShareCardRenderer.renderTingle(tingleGroups(result));
     }
 
     /** "a", "a and b", "a, b and c" */
@@ -228,7 +251,7 @@ public class ShareService {
                 <meta name="twitter:image" content="%5$s">
                 <link rel="canonical" href="%3$s">
                 <meta http-equiv="refresh" content="0;url=%3$s">
-                <style>body{margin:0;background:#0A0A0F;color:#ECECF1;font-family:sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center}a{color:#FF85AF}</style>
+                <style>body{margin:0;background:#0F0C0A;color:#F5F0E7;font-family:sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center}a{color:#FFE9C9}</style>
                 </head><body>
                 <p><a href="%3$s">%7$s</a></p>
                 <script>location.replace(%6$s)</script>

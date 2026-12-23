@@ -61,7 +61,7 @@ class CreatorApiTest extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("블록 공유 링크: og 태그(블록 이름·트리거·길이·@닉네임) + 크리에이터 페이지의 그 블록으로, 카드 PNG. 승인 전 블록은 기본 카드")
+    @DisplayName("블록 공유 링크: og 태그(블록 이름·트리거·길이·@닉네임) + 크리에이터 페이지의 그 블록으로, 카드 그림. 승인 전 블록은 기본 카드")
     void blockShare() throws Exception {
         String creator = newUser().accessToken();
         long id = myId(creator);
@@ -70,22 +70,22 @@ class CreatorApiTest extends IntegrationTest {
         String page = html("/s/b/" + block);
         assertThat(page).contains("<meta property=\"og:title\" content=\"테스트 톤 510 · ASMR Block\">");
         assertThat(page).contains("0분 12초").contains("@테스터");
-        assertThat(page).contains("og:image\" content=\"http://localhost/s/b/" + block + "/card.png?v=");
+        assertThat(page).contains("og:image\" content=\"http://localhost/s/b/" + block + "/card.jpg?v=");
         assertThat(page).contains("http://localhost/creator/" + id + "?block=" + block);
 
-        MockHttpServletResponse card = mvc.perform(get("/s/b/" + block + "/card.png")).andExpect(status().isOk()).andReturn().getResponse();
-        assertThat(card.getContentType()).isEqualTo("image/png");
+        MockHttpServletResponse card = mvc.perform(get("/s/b/" + block + "/card.jpg")).andExpect(status().isOk()).andReturn().getResponse();
+        assertThat(card.getContentType()).isEqualTo("image/jpeg");
         BufferedImage image = ImageIO.read(new ByteArrayInputStream(card.getContentAsByteArray()));
         assertThat(image.getWidth()).isEqualTo(1200);
         assertThat(image.getHeight()).isEqualTo(630);
 
         long pending = idOf(upload(creator, TestAudio.sineMp3(12, 530), "tone.mp3", "검수 중 블록").andExpect(status().isCreated()));
-        assertThat(html("/s/b/" + pending)).contains("og-image.png").doesNotContain("검수 중 블록");
-        mvc.perform(get("/s/b/" + pending + "/card.png")).andExpect(status().isNotFound());
+        assertThat(html("/s/b/" + pending)).contains("og-image.jpg").doesNotContain("검수 중 블록");
+        mvc.perform(get("/s/b/" + pending + "/card.jpg")).andExpect(status().isNotFound());
     }
 
     @Test
-    @DisplayName("크리에이터 공유 링크: @닉네임 · 블록 수 og 태그 + 크리에이터 페이지로, 카드 PNG (블록이 없어도 그림)")
+    @DisplayName("크리에이터 공유 링크: @닉네임 · 블록 수 og 태그 + 크리에이터 페이지로, 카드 그림 (블록이 없어도 그림)")
     void creatorShare() throws Exception {
         String creator = newUser().accessToken();
         long id = myId(creator);
@@ -94,11 +94,11 @@ class CreatorApiTest extends IntegrationTest {
         String page = html("/s/c/" + id);
         assertThat(page).contains("<meta property=\"og:title\" content=\"@테스터의 ASMR 블록 · ASMR Block\">");
         assertThat(page).contains("블록 1개").contains("http://localhost/creator/" + id);
-        mvc.perform(get("/s/c/" + id + "/card.png")).andExpect(status().isOk());
+        mvc.perform(get("/s/c/" + id + "/card.jpg")).andExpect(status().isOk());
 
         long empty = myId(newUser().accessToken());
-        mvc.perform(get("/s/c/" + empty + "/card.png")).andExpect(status().isOk());
-        mvc.perform(get("/s/c/999999/card.png")).andExpect(status().isNotFound());
-        assertThat(html("/s/c/999999")).contains("og-image.png");
+        mvc.perform(get("/s/c/" + empty + "/card.jpg")).andExpect(status().isOk());
+        mvc.perform(get("/s/c/999999/card.jpg")).andExpect(status().isNotFound());
+        assertThat(html("/s/c/999999")).contains("og-image.jpg");
     }
 }

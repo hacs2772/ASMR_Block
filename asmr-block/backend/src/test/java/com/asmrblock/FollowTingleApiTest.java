@@ -258,10 +258,10 @@ class FollowTingleApiTest extends IntegrationTest {
     void shareResult() throws Exception {
         String html = json(mvc.perform(get("/s/t?r=rain,tap,nope,rain")).andExpect(status().isOk()));
         assertThat(html).contains("에 팅글이 와요")
-                .contains("og:image\" content=\"http://localhost/s/t/card.png?r=rain,tap\"")
+                .contains("og:image\" content=\"http://localhost/s/t/card.jpg?r=rain,tap\"")
                 .contains("http://localhost/tingle-test?r=rain,tap");
-        MockHttpServletResponse card = mvc.perform(get("/s/t/card.png?r=rain,tap")).andExpect(status().isOk()).andReturn().getResponse();
-        assertThat(card.getContentType()).isEqualTo("image/png");
+        MockHttpServletResponse card = mvc.perform(get("/s/t/card.jpg?r=rain,tap")).andExpect(status().isOk()).andReturn().getResponse();
+        assertThat(card.getContentType()).isEqualTo("image/jpeg");
         assertThat(card.getContentAsByteArray().length).isGreaterThan(1000);
 
         String english = json(mvc.perform(get("/s/t?r=rain&lang=en")));
@@ -269,6 +269,6 @@ class FollowTingleApiTest extends IntegrationTest {
 
         String fallback = json(mvc.perform(get("/s/t?r=%3Cscript%3E")).andExpect(status().isOk()));
         assertThat(fallback).contains("팅글 찾기 테스트").doesNotContain("<script>alert");
-        mvc.perform(get("/s/t/card.png")).andExpect(status().isOk());
+        mvc.perform(get("/s/t/card.jpg")).andExpect(status().isOk());
     }
 }

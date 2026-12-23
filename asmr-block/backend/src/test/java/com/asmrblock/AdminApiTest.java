@@ -84,7 +84,7 @@ class AdminApiTest extends IntegrationTest {
                 "{\"parentId\":%d,\"name\":\"같은 코드\",\"code\":\"lighthouse\",\"icon\":\"star\"}".formatted(groupId), admin)
                 .andExpect(status().isConflict());
         postJson("/api/v1/admin/categories",
-                "{\"parentId\":%d,\"name\":\"두번째\",\"icon\":\"water\"}".formatted(groupId), admin).andExpect(status().isCreated());
+                "{\"parentId\":%d,\"name\":\"두번째\"}".formatted(groupId), admin).andExpect(status().isCreated()); // 아이콘은 안 적어도 됨
 
         // 앱·웹 메뉴(GET /categories)에 바로 보임
         mvc.perform(get("/api/v1/categories"))

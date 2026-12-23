@@ -101,7 +101,8 @@ public final class CategoryDtos {
 
     /**
      * 관리자: 트리거 종류 추가. parentId가 없으면 대분류(트리거 묶음), 있으면 그 아래 소분류.
-     * code: 영문 코드 (선택, 비우면 자동). color: 대분류만 (소분류는 대분류 색을 따름). icon: Ionicons 이름
+     * code: 영문 코드 (선택, 비우면 자동). color: 대분류만 (소분류는 대분류 색을 따름).
+     * icon: Ionicons 이름 (선택, 지금 화면은 유리 색과 사진으로 구분해서 안 씀)
      */
     public record CategoryCreateRequest(
             Long parentId,
@@ -116,7 +117,6 @@ public final class CategoryDtos {
             @Pattern(regexp = "^#[0-9A-Fa-f]{6}$", message = "색은 #FF8A3D 같은 형식으로 골라 주세요.")
             String color,
 
-            @NotBlank(message = "아이콘을 골라 주세요.")
             @Pattern(regexp = "^[a-z0-9-]{1,40}$", message = "아이콘 이름이 올바르지 않아요.")
             String icon,
 

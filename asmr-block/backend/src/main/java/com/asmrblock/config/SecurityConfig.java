@@ -65,8 +65,8 @@ public class SecurityConfig {
                     "/api/v1/coins/packs",                                  // 코인 충전 상품 (열렸는지)
                     "/api/v1/ads/config", "/app-ads.txt",                   // 앱 광고 설정 · 광고 판매처 파일
                     "/api/v1/app/version",                                  // 앱 버전 안내 (업데이트·점검이 끝났는지)
-                    "/s/*", "/s/*/card.png",                                // 공유 링크 미리보기 (공개 조합만 카드)
-                    "/s/b/*", "/s/b/*/card.png", "/s/c/*", "/s/c/*/card.png" // 블록·크리에이터 공유 링크
+                    "/s/*", "/s/*/card.*",                                  // 공유 링크 미리보기 (공개 조합만 카드)
+                    "/s/b/*", "/s/b/*/card.*", "/s/c/*", "/s/c/*/card.*"     // 블록·크리에이터 공유 링크
                 ).permitAll()
                 .requestMatchers(
                     "/files/**",                    // 음원 파일

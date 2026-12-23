@@ -97,7 +97,7 @@ class ModerationApiTest extends IntegrationTest {
         mvc.perform(get("/api/v1/playlists/public?size=100")).andExpect(jsonPath("$.data.content[*].id", not(hasItem((int) playlist))));
         mvc.perform(get("/api/v1/playlists/" + playlist)).andExpect(status().isForbidden());
         postJson("/api/v1/playlists/" + playlist + "/collect", "", other.accessToken()).andExpect(status().isForbidden());
-        mvc.perform(get("/s/" + playlist + "/card.png")).andExpect(status().isNotFound());
+        mvc.perform(get("/s/" + playlist + "/card.jpg")).andExpect(status().isNotFound());
         assertThat(json(mvc.perform(get("/s/" + playlist)))).doesNotContain("신고될 조합");
         getWithToken("/api/v1/playlists/" + playlist, owner.accessToken()).andExpect(status().isOk());
 

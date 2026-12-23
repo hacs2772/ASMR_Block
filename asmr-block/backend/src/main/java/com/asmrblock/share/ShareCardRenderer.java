@@ -1,300 +1,339 @@
 package com.asmrblock.share;
 
 import com.asmrblock.block.Block;
+import com.asmrblock.category.SoundCategory;
 import com.asmrblock.playlist.LayerRole;
 import com.asmrblock.playlist.Playlist;
 import com.asmrblock.playlist.PlaylistBlock;
 import com.asmrblock.playlist.PlaylistLayer;
 
-import javax.imageio.ImageIO;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
-import java.awt.RenderingHints;
+import java.awt.geom.AffineTransform;
+import java.awt.geom.Path2D;
+import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.UncheckedIOException;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.function.Function;
 
 /**
- * 공유 링크 미리보기 그림 (1200×630 PNG): 밤 바탕 + 레고 바닥판 위에 조합의 블록 두 줄 / 블록 하나 / 크리에이터의 블록들 / 팅글 찾기 결과 (색 = 트리거, 길이 = 소리 길이).
- * 앱·웹 블록(C안)과 같은 모양: 진한 테두리 · 위 밝은 띠 · 아래 두께 · 오른쪽 돌기 두 개. 글자는 쓰지 않음 (제목은 카드 아래 글로 나옴)
+ * 공유 링크 미리보기 그림 (1200×630): 불 끈 방의 나무판·선반 위에 불 켜진 유리 블록 (웹·앱 화면과 같은 블록, 그림 = {@link GlassArt}).
+ * 조합 = 나무판에 끼운 두 줄 / 블록 = 크게 하나 / 크리에이터 = 선반에 놓인 블록들 / 팅글 찾기 = 좋아한 트리거를 긴 것부터.
+ * 글자는 쓰지 않음 (제목은 카드 아래 글로 나옴), 왼쪽 위에 로고만 작게. photo = 크리에이터가 올린 사진 (없으면 null → 기본 사진)
  */
 final class ShareCardRenderer {
 
     static final int W = 1200;
     static final int H = 630;
-    private static final Color NIGHT = new Color(0x0A0A0F);
-    private static final Color PLATE = new Color(0x0E0E14);
-    private static final Color LINE = new Color(0x22222C);
-    private static final Color STUD = new Color(0x1A1A23);
-    private static final Color PINK = new Color(0xF7609A);
-    private static final Color FALLBACK = new Color(0x9AA0AE);
-    /** 한 줄에 그리는 블록 수 상한 (반복이 많으면 한 덩어리로) */
-    private static final int MAX_BRICKS = 160;
+    static final Color NIGHT = new Color(0x0F0C0A);
+    private static final Color PAPER = new Color(0xF5F0E7);
+    private static final Color LAMP = new Color(0xFFE9C4);
+
+    /** 나무판 그림: 전체 높이(칸), 판 왼쪽 끝까지, 첫째 줄·둘째 줄 블록 바닥 높이 (앱 Bench.tsx와 같은 값) */
+    private static final double BENCH_H = 8.95;
+    private static final double BENCH_START = 2;
+    private static final double[] ROW = {1.73, 1.73 + 1.871};
+    /** 선반 그림: 전체 높이, 블록 앞면 위까지 (앱 Shelf.tsx와 같은 값) */
+    private static final double SHELF_H = 6.35;
+    private static final double SHELF_TOP = 3.369;
+    /** 이보다 긴 블록은 이만큼만 (블록 하나·크리에이터 카드. 상점 선반과 같음) */
+    private static final int MAX_STUDS = 8;
 
     private ShareCardRenderer() {
     }
 
-    /** 바닥판 자리 (밤 바탕 + 로고 블록 셋 + 돌기 무늬 바닥판을 그린 뒤) */
-    private record Plate(int x, int y, int w, int h) {
+    /** 돌기 자리에 놓인 블록: x = 왼쪽에서 몇 칸째, n = 몇 칸, start·length = 초 */
+    record Placed(SoundCategory category, Block block, int repeat, int x, int n, double start, double length) {
     }
 
-    private static final int PX = 64;
-    private static final int PY = 150;
-    private static final int PW = W - 128;
-    private static final int PH = 400;
+    /** 조합: 첫째 줄 + 그 위 돌기에 얹힌 둘째 줄. 짧으면 가운데, 길면 처음부터 보여 주고 오른쪽은 어둠으로 */
+    static BufferedImage render(Playlist playlist, Function<Block, BufferedImage> photo) {
+        List<Placed> main = mainRow(playlist.layer(LayerRole.MAIN).map(PlaylistLayer::getBlocks).orElse(List.of()));
+        List<Placed> mix = mixRow(playlist.layer(LayerRole.MIX).map(PlaylistLayer::getBlocks).orElse(List.of()), main);
+        if (main.isEmpty() && mix.isEmpty()) {
+            return renderTingle(List.of());
+        }
+        int studs = Math.max(end(main), end(mix));
+        double most = mix.isEmpty() ? 112 : 84;
+        double least = mix.isEmpty() ? 84 : 70;
+        double fit = W / (studs + 2.2);
+        boolean whole = fit >= least;
+        double u = whole ? Math.min(most, fit) : most;
+        double middle = ROW[0] + ((mix.isEmpty() ? 0 : ROW[1] - ROW[0]) + GlassArt.FACE + GlassArt.ABOVE) / 2;
+        return scene(g -> {
+            // 켜진 블록이 화면 가운데보다 살짝 아래에 오게 (위쪽 벽에 빛이 번질 자리)
+            double floor = H * 0.56 + middle * u;
+            double left = whole ? (W - studs * u) / 2 + 0.2 * u : 1.7 * u;
+            bench(g, left, floor, u, whole);
+            glows(g, main, 0, left, floor, u, whole);
+            glows(g, mix, 1, left, floor, u, whole);
+            side(g, true, whole ? 230 : 90);
+            side(g, false, 230);
+            bricks(g, main, 0, left, floor, u, photo);
+            bricks(g, mix, 1, left, floor, u, photo);
+            if (!whole) {
+                side(g, false, 340);
+            }
+        });
+    }
 
-    /** 조합: 첫째 줄 + 둘째 줄(레이어드) */
-    static byte[] render(Playlist playlist) {
-        return draw(g -> {
-            Plate p = frame(g);
-            PlaylistLayer main = playlist.layer(LayerRole.MAIN).orElse(null);
-            PlaylistLayer mix = playlist.layer(LayerRole.MIX).filter(l -> !l.getBlocks().isEmpty()).orElse(null);
-            int innerX = p.x() + 40;
-            int innerW = p.w() - 80 - 14; // 오른쪽 돌기 자리
-            int cycle = Math.max(1, Math.max(main == null ? 0 : main.duration(), mix == null ? 0 : mix.duration()));
-            double scale = innerW / (double) cycle;
-            if (mix == null) {
-                drawRow(g, main, innerX, p.y() + 140, 120, scale, false);
+    /** 블록 하나를 크게 (길이 = 소리 길이) */
+    static BufferedImage renderBlock(Block block, Function<Block, BufferedImage> photo) {
+        int n = Math.min(MAX_STUDS, GlassArt.studs(seconds(block)));
+        return row(List.of(new Placed(block.getCategory(), block, 1, 0, n, 0, 0)), Math.min(168, W / (n + 3.4)), photo);
+    }
+
+    /** 크리에이터: 선반 하나에 그 사람 블록을 들어가는 만큼 (블록이 없으면 빗소리·탭핑·귓속말 기본 블록) */
+    static BufferedImage renderCreator(List<Block> blocks, Function<Block, BufferedImage> photo) {
+        double least = 72;
+        double gap = 0.95;
+        List<Placed> placed = new ArrayList<>();
+        double width = 0;
+        for (Block b : blocks) {
+            int n = Math.min(MAX_STUDS, GlassArt.studs(seconds(b)));
+            double next = width + (placed.isEmpty() ? 0 : gap) + n;
+            if (!placed.isEmpty() && next > W / least - 1.6) {
+                break;
+            }
+            placed.add(new Placed(b.getCategory(), b, 1, 0, n, 0, 0));
+            width = next;
+        }
+        if (placed.isEmpty()) {
+            for (SoundCategory c : DEFAULTS) {
+                width += (placed.isEmpty() ? 0 : gap) + 3;
+                placed.add(new Placed(c, null, 1, 0, 3, 0, 0));
+            }
+        }
+        double total = width;
+        double u = Math.min(112, W / (total + 1.6));
+        return scene(g -> {
+            double top = H * 0.56 - (SHELF_TOP + GlassArt.FACE / 2 - GlassArt.ABOVE / 2) * u;
+            GlassArt.place(g, GlassArt.shelf(), -2 * u, top, u / GlassArt.WOOD_U);
+            fade(g, top, top + SHELF_H * u, 4.0 * u, 0.62 * u);
+            double left = (W - total * u) / 2 + 0.2 * u;
+            double[] xs = new double[placed.size()];
+            for (int i = 0; i < xs.length; i++) {
+                xs[i] = i == 0 ? left : xs[i - 1] + (placed.get(i - 1).n() + gap) * u;
+            }
+            for (int i = 0; i < xs.length; i++) {
+                GlassArt.glow(g, "s", placed.get(i).category(), placed.get(i).n(), MAX_STUDS, xs[i] - 4 * u, top + (SHELF_TOP - 2.969) * u, u);
+            }
+            side(g, true, 230);
+            side(g, false, 230);
+            for (int i = xs.length - 1; i >= 0; i--) {
+                Placed p = placed.get(i);
+                GlassArt.block(g, p.category(), p.block() == null ? null : photo.apply(p.block()), p.n(), 1, MAX_STUDS + 2, xs[i], top + SHELF_TOP * u, u);
+            }
+        });
+    }
+
+    /** 팅글 찾기 결과 (V26): 좋아한 트리거를 한 줄로, 많이 좋아한 것일수록 길게 (1~3개, 없으면 기본 블록 셋) */
+    static BufferedImage renderTingle(List<SoundCategory> liked) {
+        List<SoundCategory> picks = liked.isEmpty() ? DEFAULTS : liked.stream().limit(3).toList();
+        int[] lengths = liked.isEmpty() ? new int[]{3, 3, 3} : new int[]{5, 4, 3};
+        List<Placed> placed = new ArrayList<>();
+        int x = 0;
+        for (int i = 0; i < picks.size(); i++) {
+            placed.add(new Placed(picks.get(i), null, 1, x, lengths[i], 0, 0));
+            x += lengths[i];
+        }
+        return row(placed, Math.min(140, W / (x + 2.0)), b -> null);
+    }
+
+    /** 나무판 가운데 한 줄 */
+    private static BufferedImage row(List<Placed> placed, double u, Function<Block, BufferedImage> photo) {
+        int studs = end(placed);
+        return scene(g -> {
+            double floor = H * 0.555 + (ROW[0] + (GlassArt.FACE + GlassArt.ABOVE) / 2) * u;
+            double left = (W - studs * u) / 2 + 0.2 * u;
+            bench(g, left, floor, u, true);
+            glows(g, placed, 0, left, floor, u, true);
+            side(g, true, 230);
+            side(g, false, 230);
+            bricks(g, placed, 0, left, floor, u, photo);
+        });
+    }
+
+    /** 벽 + 나무판. left = 첫 돌기 자리, floor = 판 그림의 맨 아래. whole이면 판이 양쪽으로 이어지고, 아니면 판의 왼쪽 끝이 보임 */
+    private static void bench(Graphics2D g, double left, double floor, double u, boolean whole) {
+        double top = floor - BENCH_H * u;
+        // 이어지는 판은 돌기 자리만 맞춰서 그림 가운데 쪽을 씀
+        double from = whole ? left / u - Math.floor(left / u) - 7 : left / u - BENCH_START;
+        GlassArt.place(g, GlassArt.bench(), from * u, top, u / GlassArt.WOOD_U);
+        fade(g, top, floor, 5.2 * u, 1.05 * u);
+    }
+
+    /** 한 줄의 블록이 벽과 판에 번지는 빛 (모든 블록 뒤에) */
+    private static void glows(Graphics2D g, List<Placed> placed, int row, double left, double floor, double u, boolean whole) {
+        int right = (int) Math.ceil((W - left) / u);
+        for (Placed p : placed.stream().filter(b -> b.x() < right).toList()) {
+            int visible = right - p.x() + 4;
+            double x = left + (p.x() - 4) * u;
+            if (row == 1) {
+                GlassArt.glow(g, "u", p.category(), p.n(), visible, x, floor - GlassArt.glowHeight("u", u), u);
+            } else if (whole || p.x() >= 4) {
+                GlassArt.glow(g, "b", p.category(), p.n(), visible, x, floor - GlassArt.glowHeight("b", u), u);
             } else {
-                drawRow(g, main, innerX, p.y() + 80, 110, scale, false);
-                drawRow(g, mix, innerX, p.y() + 240, 84, scale, true);
-            }
-        });
-    }
-
-    /** 블록 하나: 바닥판 가운데 큰 블록 (길이 = 소리 길이, 겉면 홈 한 칸 = 1분) */
-    static byte[] renderBlock(Block block) {
-        return draw(g -> {
-            Plate p = frame(g);
-            int seconds = block.getDuration() == null ? 180 : block.getDuration();
-            int w = (int) Math.round(Math.min(p.w() - 160, Math.max(340, seconds / 60.0 * 190)));
-            int h = 190;
-            int x = p.x() + (p.w() - w) / 2 - 8;
-            int y = p.y() + (p.h() - h) / 2 - 4;
-            Color color = colorOf(block);
-            brick(g, color, x, y, w, h);
-            // 겉면 홈: 1분마다 (앱 Brick과 같은 느낌)
-            int minutes = Math.max(1, (int) Math.floor(seconds / 60.0));
-            for (int m = 1; m < minutes && m < 30; m++) {
-                int gx = x + (int) Math.round(w * (m * 60.0 / seconds));
-                g.setColor(new Color(0, 0, 0, 70));
-                g.fillRect(gx - 1, y + 14, 2, h - 44);
-                g.setColor(new Color(255, 255, 255, 50));
-                g.fillRect(gx + 1, y + 14, 1, h - 44);
-            }
-        });
-    }
-
-    /** 크리에이터: 그 사람이 올린 블록들을 바닥판 위에 줄지어 (블록이 없으면 로고 블록 셋을 크게) */
-    static byte[] renderCreator(List<Block> blocks) {
-        return draw(g -> {
-            Plate p = frame(g);
-            if (blocks.isEmpty()) {
-                int x = p.x() + (p.w() - 3 * 230) / 2;
-                for (Color c : LOGO) {
-                    brick(g, c, x, p.y() + 140, 210, 120);
-                    x += 230;
+                // 판 왼쪽 끝 가까이: 판 위의 빛과 판 바깥의 빛을 판 끝에서 나눔
+                for (String kind : new String[]{"b", "e"}) {
+                    Graphics2D part = (Graphics2D) g.create();
+                    part.clip(kind.equals("b") ? new Rectangle2D.Double(left, 0, W - left, H) : new Rectangle2D.Double(0, 0, left, H));
+                    GlassArt.glow(part, kind, p.category(), p.n(), visible, x, floor - GlassArt.glowHeight(kind, u), u);
+                    part.dispose();
                 }
-                return;
             }
-            // 줄 나누기 (최대 3줄) → 줄마다 가운데, 전체도 바닥판 가운데
-            int maxW = p.w() - 80 - 14;
-            int h = 96;
-            int gap = 22;
-            int rowGap = 26;
-            List<List<int[]>> rows = new java.util.ArrayList<>();
-            List<Block> placed = new java.util.ArrayList<>();
-            List<int[]> row = new java.util.ArrayList<>();
-            int rowW = 0;
-            for (Block b : blocks) {
-                int seconds = b.getDuration() == null ? 180 : b.getDuration();
-                int w = (int) Math.round(Math.min(360, Math.max(110, seconds / 60.0 * 70)));
-                if (!row.isEmpty() && rowW + gap + w > maxW) {
-                    rows.add(row);
-                    if (rows.size() == 3) {
-                        row = null;
-                        break;
-                    }
-                    row = new java.util.ArrayList<>();
-                    rowW = 0;
-                }
-                rowW += (row.isEmpty() ? 0 : gap) + w;
-                row.add(new int[]{w, placed.size()});
-                placed.add(b);
-            }
-            if (row != null && !row.isEmpty()) {
-                rows.add(row);
-            }
-            int total = rows.size() * h + (rows.size() - 1) * rowGap;
-            int y = p.y() + (p.h() - total) / 2;
-            for (List<int[]> r : rows) {
-                int width = r.stream().mapToInt(c -> c[0]).sum() + gap * (r.size() - 1);
-                int x = p.x() + (p.w() - width) / 2 - 7;
-                for (int[] c : r) {
-                    brick(g, colorOf(placed.get(c[1])), x, y, c[0], h);
-                    x += c[0] + gap;
-                }
-                y += h + rowGap;
-            }
-        });
-    }
-
-    /**
-     * 팅글 찾기 결과 (V26): 좋아한 트리거 색 블록을 위에서부터 넓은 순으로 쌓은 탑 (1~3개, 없으면 로고 블록 셋).
-     * colors = 트리거 묶음 색 (#RRGGBB)
-     */
-    static byte[] renderTingle(List<String> colors) {
-        return draw(g -> {
-            Plate p = frame(g);
-            List<Color> bricks = colors.isEmpty() ? LOGO : colors.stream().limit(3).map(ShareCardRenderer::decode).toList();
-            int h = 92;
-            int gap = 18;
-            int total = bricks.size() * h + (bricks.size() - 1) * gap;
-            int y = p.y() + (p.h() - total) / 2;
-            int w = 640;
-            for (Color c : bricks) {
-                brick(g, c, p.x() + (p.w() - w) / 2 - 7, y, w, h);
-                y += h + gap;
-                w -= 130;
-            }
-        });
-    }
-
-    private static Color decode(String hex) {
-        try {
-            return hex == null ? FALLBACK : Color.decode(hex);
-        } catch (RuntimeException e) {
-            return FALLBACK;
         }
     }
 
-    private static final List<Color> LOGO = List.of(new Color(0xFF8A3D), new Color(0x8CCB4E), new Color(0xFF6FA3));
-
-    /** 밤 바탕 + 로고 블록 셋 + 바닥판 + 아래 분홍 줄 */
-    private static Plate frame(Graphics2D g) {
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setColor(NIGHT);
-        g.fillRect(0, 0, W, H);
-        int lx = 80;
-        for (Color c : LOGO) {
-            brick(g, c, lx, 64, 64, 40);
-            lx += 72;
-        }
-        g.setColor(PLATE);
-        g.fill(new RoundRectangle2D.Double(PX, PY, PW, PH, 28, 28));
-        g.setColor(STUD);
-        for (int y = PY + 22; y < PY + PH - 10; y += 34) {
-            for (int x = PX + 22; x < PX + PW - 10; x += 34) {
-                g.fillOval(x - 5, y - 5, 10, 10);
+    /** 한 줄의 블록: 오른쪽부터 (옆 블록의 옆면이 왼쪽 블록에 가려짐) */
+    private static void bricks(Graphics2D g, List<Placed> placed, int row, double left, double floor, double u, Function<Block, BufferedImage> photo) {
+        int right = (int) Math.ceil((W - left) / u);
+        for (Placed p : placed.reversed()) {
+            if (p.x() >= right) {
+                continue;
             }
+            GlassArt.block(g, p.category(), p.block() == null ? null : photo.apply(p.block()), p.n(), p.repeat(), right - p.x() + 1,
+                    left + p.x() * u, floor - (ROW[row] + GlassArt.FACE) * u, u);
         }
-        g.setColor(LINE);
-        g.setStroke(new BasicStroke(2f));
-        g.draw(new RoundRectangle2D.Double(PX, PY, PW, PH, 28, 28));
-        g.setColor(PINK);
-        g.fill(new RoundRectangle2D.Double(PX, PY + PH + 30, 220, 8, 8, 8));
-        return new Plate(PX, PY, PW, PH);
     }
 
-    private static byte[] draw(java.util.function.Consumer<Graphics2D> painter) {
+    // ---- 두 줄 → 돌기 자리 (웹 lib/glass.js comboLayout과 같은 규칙) ----
+
+    /** 첫째 줄: 왼쪽부터 빈틈없이 */
+    static List<Placed> mainRow(List<PlaylistBlock> items) {
+        List<Placed> out = new ArrayList<>();
+        int x = 0;
+        double time = 0;
+        for (PlaylistBlock pb : items) {
+            if (pb.getBlock() == null) {
+                continue;
+            }
+            double length = (double) seconds(pb.getBlock()) * repeat(pb);
+            int n = GlassArt.studs(Math.round(length));
+            out.add(new Placed(pb.getBlock().getCategory(), pb.getBlock(), repeat(pb), x, n, time, length));
+            x += n;
+            time += length;
+        }
+        return out;
+    }
+
+    /** 둘째 줄: 시작 시각에 가장 가까운 돌기에, 앞 블록과 겹치지 않게 */
+    static List<Placed> mixRow(List<PlaylistBlock> items, List<Placed> main) {
+        List<Placed> out = new ArrayList<>();
+        int end = 0;
+        for (PlaylistBlock pb : items.stream().filter(b -> b.getBlock() != null).sorted(Comparator.comparingInt(ShareCardRenderer::start)).toList()) {
+            double length = (double) seconds(pb.getBlock()) * repeat(pb);
+            int n = GlassArt.studs(Math.round(length));
+            int x = (int) Math.max(end, Math.round(studAt(main, start(pb))));
+            end = x + n;
+            out.add(new Placed(pb.getBlock().getCategory(), pb.getBlock(), repeat(pb), x, n, start(pb), length));
+        }
+        return out;
+    }
+
+    /** t초가 왼쪽에서 몇 칸째인지 (첫째 줄 블록 폭 기준, 줄이 끝난 뒤는 1분 = 한 칸) */
+    private static double studAt(List<Placed> main, double t) {
+        for (Placed p : main) {
+            if (t < p.start() + p.length()) {
+                return p.x() + (t - p.start()) / p.length() * p.n();
+            }
+        }
+        if (main.isEmpty()) {
+            return t / 60.0;
+        }
+        Placed last = main.getLast();
+        return last.x() + last.n() + (t - last.start() - last.length()) / 60.0;
+    }
+
+    private static int end(List<Placed> placed) {
+        return placed.stream().mapToInt(p -> p.x() + p.n()).max().orElse(0);
+    }
+
+    private static int seconds(Block b) {
+        return b.getDuration() == null ? 180 : b.getDuration();
+    }
+
+    private static int repeat(PlaylistBlock pb) {
+        return pb.getRepeatCount() == null ? 1 : Math.max(1, pb.getRepeatCount());
+    }
+
+    private static int start(PlaylistBlock pb) {
+        return pb.getStartSeconds() == null ? 0 : pb.getStartSeconds();
+    }
+
+    // ---- 그림판 ----
+
+    /** 블록이 하나도 없을 때 놓는 블록 셋 */
+    private static final List<SoundCategory> DEFAULTS = List.of(sound("tap.tapping"), sound("rain.rain"), sound("whisper.whisper"));
+
+    private static SoundCategory sound(String code) {
+        return SoundCategory.builder().code(code).build();
+    }
+
+    private static BufferedImage scene(java.util.function.Consumer<Graphics2D> painter) {
         BufferedImage image = new BufferedImage(W, H, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = image.createGraphics();
         try {
+            GlassArt.smooth(g);
+            g.setColor(NIGHT);
+            g.fillRect(0, 0, W, H);
             painter.accept(g);
+            logo(g, 52, 46, 60);
         } finally {
             g.dispose();
         }
-        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            ImageIO.write(image, "png", out);
-            return out.toByteArray();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        return image;
     }
 
-    /** 한 줄: 첫째 줄은 빈틈없이 이어서, 둘째 줄(레이어드)은 시작 시각 자리에 */
-    private static void drawRow(Graphics2D g, PlaylistLayer layer, int x0, int y, int h, double scale, boolean byStart) {
-        if (layer == null) {
-            return;
-        }
-        double x = x0;
-        int drawn = 0;
-        for (PlaylistBlock pb : layer.getBlocks()) {
-            int seconds = pb.getBlock() == null || pb.getBlock().getDuration() == null ? 0 : pb.getBlock().getDuration();
-            int repeat = Math.max(1, pb.getRepeatCount() == null ? 1 : pb.getRepeatCount());
-            Color color = colorOf(pb);
-            if (byStart) {
-                x = x0 + (pb.getStartSeconds() == null ? 0 : pb.getStartSeconds()) * scale;
-            }
-            double one = seconds * scale;
-            // 블록이 너무 작거나 많으면 반복을 한 덩어리로
-            boolean merge = one < 10 || drawn + repeat > MAX_BRICKS;
-            int pieces = merge ? 1 : repeat;
-            double width = merge ? one * repeat : one;
-            for (int i = 0; i < pieces; i++) {
-                brick(g, color, (int) Math.round(x), y, Math.max(6, (int) Math.round(width) - 3), h);
-                x += width;
-                drawn++;
+    /** 벽·나무 그림의 위아래를 밤으로 스르르 (웹의 투명한 나무판 그림과 같은 모양) */
+    private static void fade(Graphics2D g, double top, double bottom, double above, double below) {
+        for (int y = 0; y < H; y++) {
+            double c = y + 0.5;
+            double alpha = c < top || c > bottom ? 1 : 1 - ease((c - top) / above) * ease((bottom - c) / below);
+            if (alpha > 0) {
+                g.setColor(new Color(NIGHT.getRed(), NIGHT.getGreen(), NIGHT.getBlue(), (int) Math.round(alpha * 255)));
+                g.fillRect(0, y, W, 1);
             }
         }
     }
 
-    private static Color colorOf(PlaylistBlock pb) {
-        return colorOf(pb.getBlock());
+    private static double ease(double t) {
+        double q = Math.min(1, Math.max(0, t));
+        return q * q * (3 - 2 * q);
     }
 
-    private static Color colorOf(Block block) {
-        try {
-            String hex = block.getCategory().getColor();
-            return hex == null ? FALLBACK : Color.decode(hex);
-        } catch (RuntimeException e) {
-            return FALLBACK;
+    /** 왼쪽이나 오른쪽 끝을 어둠으로 스르르 */
+    private static void side(Graphics2D g, boolean atLeft, int width) {
+        for (int i = 0; i < width; i++) {
+            int alpha = (int) Math.round(255 * (1 - ease((i + 0.5) / width)));
+            g.setColor(new Color(NIGHT.getRed(), NIGHT.getGreen(), NIGHT.getBlue(), alpha));
+            g.fillRect(atLeft ? i : W - 1 - i, 0, 1, H);
         }
     }
 
-    /** 블록 하나 (C안): 아래 두께 그림자 → 몸통 → 위 밝은 띠 → 아래 어두운 띠 → 진한 테두리 → 오른쪽 돌기 */
-    static void brick(Graphics2D g, Color color, int x, int y, int w, int h) {
-        Color base = shade(color, -0.12);
-        Color edge = shade(base, -0.42);
-        int r = Math.max(4, Math.min(10, h / 8));
-        int studW = Math.max(5, Math.min(14, h / 8));
-        int edgeW = Math.max(2, h / 28);
-
-        g.setColor(new Color(0, 0, 0, 110));
-        g.fill(new RoundRectangle2D.Double(x + 2, y + 6, w, h, r, r));
-        // 오른쪽 돌기 두 개 (몸통 뒤)
-        for (double at : new double[]{0.17, 0.57}) {
-            int sy = (int) (y + h * at);
-            int sh = Math.max(4, (int) (h * 0.26));
-            g.setColor(base);
-            g.fillRect(x + w - 2, sy, studW + 2, sh);
-            g.setColor(edge);
-            g.setStroke(new BasicStroke(edgeW));
-            g.drawRect(x + w - 2, sy, studW + 2, sh);
+    /** 로고: 돌기 셋 달린 블록 하나, 안에 불이 켜져 있음 (웹 LogoMark.jsx와 같은 모양, 32×22) */
+    private static void logo(Graphics2D g, double x, double y, double width) {
+        Graphics2D a = (Graphics2D) g.create();
+        a.transform(new AffineTransform(width / 32, 0, 0, width / 32, x, y));
+        a.setStroke(new BasicStroke(1.5f));
+        a.setColor(PAPER);
+        for (int left : new int[]{5, 13, 21}) {
+            Path2D stud = new Path2D.Double();
+            stud.moveTo(left, 4.6);
+            stud.lineTo(left, 2.4);
+            stud.quadTo(left, 1, left + 1.4, 1);
+            stud.lineTo(left + 4.6, 1);
+            stud.quadTo(left + 6, 1, left + 6, 2.4);
+            stud.lineTo(left + 6, 4.6);
+            a.draw(stud);
         }
-        g.setColor(base);
-        g.fill(new RoundRectangle2D.Double(x, y, w, h, r, r));
-        g.setColor(shade(base, 0.32));
-        g.fill(new RoundRectangle2D.Double(x, y, w, Math.max(4, h * 0.12), r, r));
-        g.setColor(shade(base, -0.24));
-        g.fillRect(x + edgeW, (int) (y + h - Math.max(6, h * 0.16)), Math.max(1, w - edgeW * 2), (int) Math.max(6, h * 0.16) - edgeW);
-        g.setColor(edge);
-        g.setStroke(new BasicStroke(edgeW));
-        g.draw(new RoundRectangle2D.Double(x + edgeW / 2.0, y + edgeW / 2.0, w - edgeW, h - edgeW, r, r));
-    }
-
-    /** 색을 밝게(+)·어둡게(-) (웹 lib/blocks.js shade와 같은 방식) */
-    static Color shade(Color c, double amount) {
-        int target = amount < 0 ? 0 : 255;
-        double p = Math.abs(amount);
-        return new Color(mix(c.getRed(), target, p), mix(c.getGreen(), target, p), mix(c.getBlue(), target, p));
-    }
-
-    private static int mix(int from, int to, double p) {
-        return (int) Math.round(from + (to - from) * p);
+        a.draw(new RoundRectangle2D.Double(1, 4.8, 30, 16.2, 4, 4));
+        a.setColor(LAMP);
+        a.fill(new Rectangle2D.Double(4.4, 8.2, 23.2, 9.4));
+        a.dispose();
     }
 }

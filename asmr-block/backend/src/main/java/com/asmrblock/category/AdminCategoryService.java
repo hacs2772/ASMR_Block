@@ -24,6 +24,7 @@ import java.util.stream.Collectors;
 public class AdminCategoryService {
 
     private static final String DEFAULT_COLOR = "#9AA0AE";
+    private static final String DEFAULT_ICON = "musical-notes";
 
     private final CategoryMapper categoryMapper;
 
@@ -61,7 +62,7 @@ public class AdminCategoryService {
                 .code(code)
                 .name(request.name().trim())
                 .color(parent == null ? request.color() : Objects.requireNonNullElse(parent.getColor(), DEFAULT_COLOR))
-                .icon(request.icon())
+                .icon(Objects.requireNonNullElse(request.icon(), DEFAULT_ICON))
                 .description(blank(request.description()) ? null : request.description().trim())
                 .nameEn(blank(request.nameEn()) ? null : request.nameEn().trim())
                 .descriptionEn(blank(request.descriptionEn()) ? null : request.descriptionEn().trim())

@@ -175,7 +175,7 @@ class EnglishApiTest extends IntegrationTest {
         assertThat(block).contains("Japanese crossing signal").contains("Outside Shinjuku Station, Tokyo").contains("?block=15&amp;lang=en");
         // 없는 조합 → 사이트 기본 카드도 영어
         String missing = mvc.perform(get("/s/999999?lang=en")).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertThat(missing).contains("/og-image.png").doesNotContainPattern("og:(title|description)\" content=\"[^\"]*[가-힣]");
+        assertThat(missing).contains("/og-image.jpg").doesNotContainPattern("og:(title|description)\" content=\"[^\"]*[가-힣]");
     }
 
     @Test

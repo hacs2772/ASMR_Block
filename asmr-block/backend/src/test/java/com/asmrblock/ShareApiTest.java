@@ -27,7 +27,7 @@ class ShareApiTest extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("공개 조합 링크: 조합 이름·설명·카드 그림이 og 태그로, 사람은 바로 듣기 화면으로. 카드는 1200×630 PNG")
+    @DisplayName("공개 조합 링크: 조합 이름·설명·카드 그림이 og 태그로, 사람은 바로 듣기 화면으로. 카드는 1200×630 (JPEG, 예전 png 주소도 열림)")
     void publicCombo() throws Exception {
         String token = newUser().accessToken();
         collect(token, 1, 2);
@@ -39,17 +39,19 @@ class ShareApiTest extends IntegrationTest {
                 .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         assertThat(html).contains("<meta property=\"og:title\" content=\"비 오는 밤 탭핑 · ASMR Block\">");
         assertThat(html).contains("og:description\" content=\"블록 5개 · 한 바퀴");
-        assertThat(html).contains("og:image\" content=\"http://localhost/s/" + id + "/card.png?v=");
+        assertThat(html).contains("og:image\" content=\"http://localhost/s/" + id + "/card.jpg?v=");
         assertThat(html).contains("url=http://localhost/listen/" + id);
 
-        MockHttpServletResponse card = mvc.perform(get("/s/" + id + "/card.png"))
+        mvc.perform(get("/s/" + id + "/card.png")).andExpect(status().isOk()).andExpect(content().contentType("image/png"));
+        mvc.perform(get("/s/" + id + "/card.gif")).andExpect(status().isNotFound());
+        MockHttpServletResponse card = mvc.perform(get("/s/" + id + "/card.jpg"))
                 .andExpect(status().isOk())
-                .andExpect(content().contentType("image/png"))
+                .andExpect(content().contentType("image/jpeg"))
                 .andReturn().getResponse();
         BufferedImage image = ImageIO.read(new ByteArrayInputStream(card.getContentAsByteArray()));
         assertThat(image.getWidth()).isEqualTo(1200);
         assertThat(image.getHeight()).isEqualTo(630);
-        assertThat(image.getRGB(5, 5) & 0xFFFFFF).isEqualTo(0x0A0A0F);   // 밤 바탕
+        assertThat(card.getContentAsByteArray().length).isBetween(20_000, 400_000);
     }
 
     @Test
@@ -60,8 +62,8 @@ class ShareApiTest extends IntegrationTest {
         long hidden = createCombo(token, "나만 듣는 조합", false);
         String html = mvc.perform(get("/s/" + hidden)).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
-        assertThat(html).doesNotContain("나만 듣는 조합").contains("/og-image.png");
-        mvc.perform(get("/s/" + hidden + "/card.png")).andExpect(status().isNotFound());
+        assertThat(html).doesNotContain("나만 듣는 조합").contains("/og-image.jpg");
+        mvc.perform(get("/s/" + hidden + "/card.jpg")).andExpect(status().isNotFound());
         mvc.perform(get("/s/999999")).andExpect(status().isOk());
 
         long tricky = createCombo(token, "<script>alert(1)</script> \\\"따옴표\\\"", true);
