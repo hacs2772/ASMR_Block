@@ -34,7 +34,25 @@ public final class MixCommandBuilder {
         this.fadeSeconds = fadeSeconds;
     }
 
-    public record Command(List<String> args, double durationSeconds) {
+    /** mixArgs = 입력과 섞는 방법까지, 그 뒤에 어디로 어떻게 내보낼지를 붙여서 씀 */
+    public record Command(List<String> mixArgs, int kbps, double durationSeconds, Path output) {
+
+        /** 섞으면서 바로 mp3 파일 하나로 */
+        public List<String> args() {
+            return with("-c:a", "libmp3lame", "-b:a", kbps + "k", "-progress", "pipe:1", "-nostats", output.toString());
+        }
+
+        /** 섞은 소리를 그대로(16비트 PCM) 표준 출력으로 → SplitMp3Encoder가 나눠서 mp3로 */
+        public List<String> pcmArgs() {
+            return with("-f", "s16le", "pipe:1");
+        }
+
+        private List<String> with(String... more) {
+            List<String> all = new ArrayList<>(mixArgs);
+            all.addAll(List.of("-ar", "44100", "-ac", "2"));
+            all.addAll(List.of(more));
+            return all;
+        }
     }
 
     public Command build(MixPlan plan) {
@@ -64,14 +82,8 @@ public final class MixCommandBuilder {
                 .formatted(mixed, num(fade), num(total - fade), num(fade)));
 
         List<String> args = new ArrayList<>(graph.inputArgs);
-        args.addAll(List.of(
-                "-filter_complex", String.join(";", graph.filters),
-                "-map", "[out]",
-                "-ar", "44100", "-ac", "2", "-c:a", "libmp3lame",
-                "-b:a", total > LONG_SECONDS ? "128k" : "160k",
-                "-progress", "pipe:1", "-nostats",
-                plan.output().toString()));
-        return new Command(args, total);
+        args.addAll(List.of("-filter_complex", String.join(";", graph.filters), "-map", "[out]"));
+        return new Command(args, total > LONG_SECONDS ? 128 : 160, total, plan.output());
     }
 
     /** 반복을 풀어서 (파일, 길이) 목록으로 */

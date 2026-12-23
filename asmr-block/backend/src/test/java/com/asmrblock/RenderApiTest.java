@@ -8,6 +8,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -123,6 +124,30 @@ class RenderApiTest extends IntegrationTest {
         postJson("/api/v1/playlists", """
                 {"title":"x","main":{"items":[{"blockId":%d,"volume":5}]}}""".formatted(a), user.accessToken())
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("긴 조합(1분 30초 넘게)은 나눠서 만들고, 길이·재생은 한 번에 만든 것과 같다")
+    void longCompositionInPieces() throws Exception {
+        Tokens user = newUser();
+        long a = uploadApprovedBlock(user.accessToken(), 20, 440);
+        long b = uploadApprovedBlock(user.accessToken(), 10, 660);
+        long id = idOf(postJson("/api/v1/playlists", """
+                {"title":"긴 조합","isPublic":true,"main":{"items":[{"blockId":%d,"repeat":8}]},
+                 "mix":{"volume":0.3,"items":[{"blockId":%d,"startSeconds":55}]}}
+                """.formatted(a, b), user.accessToken()));
+
+        postJson("/api/v1/playlists/" + id + "/render", "", user.accessToken()).andExpect(status().isOk());
+        String done = waitUntilFinished(id);
+        assertThat((String) JsonPath.read(done, "$.data.status")).isEqualTo("DONE");
+
+        // 20초 x 8 - 크로스페이드 1.5초 x 7 = 149.5초
+        String fileUrl = JsonPath.read(done, "$.data.fileUrl");
+        Path file = storageService.resolve(fileUrl.substring(fileUrl.indexOf("/files/") + 7));
+        assertThat(TestAudio.durationOf(file)).isCloseTo(149.5, within(1.0));
+        // 나눠서 만든 파일은 우리가 쓴 안내 칸(Info)으로 시작
+        assertThat(new String(Files.readAllBytes(file), 0, 180, StandardCharsets.ISO_8859_1))
+                .contains("Info").contains("LAME3.100");
     }
 
     @Test

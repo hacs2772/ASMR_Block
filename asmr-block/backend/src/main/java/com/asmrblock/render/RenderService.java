@@ -188,6 +188,11 @@ public class RenderService {
             log.info("완성본 생성 완료: {} ({}초 분량, {}ms)", hash.substring(0, 12), duration,
                     System.currentTimeMillis() - started);
         } catch (Exception e) {
+            if (Thread.currentThread().isInterrupted()) {
+                // 서버를 끄는 중: 실패로 적지 않으면 다시 켜질 때 저절로 이어서 만듦 (resumePendingRenders)
+                log.info("완성본 만들기를 멈춤, 서버가 다시 켜지면 이어서: {}", hash.substring(0, 12));
+                return;
+            }
             log.warn("완성본 생성 실패: {} - {}", hash.substring(0, 12), e.getMessage());
             renderMapper.markFailed(hash, truncate(e.getMessage()));
         } finally {

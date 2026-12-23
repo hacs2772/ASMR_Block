@@ -17,6 +17,9 @@ class FfmpegSafetyTest {
         assertThat(FfmpegRunner.localFilesOnly(List.of("-ss", "1", "-i", "a.mp3", "-i", "b.mp3", "out.mp3")))
                 .containsExactly("-ss", "1", "-protocol_whitelist", "file", "-i", "a.mp3",
                         "-protocol_whitelist", "file", "-i", "b.mp3", "out.mp3");
+        // 서버가 메모리에서 직접 넣어 주는 소리는 pipe만 (파일·인터넷 주소는 못 엶)
+        assertThat(FfmpegRunner.localFilesOnly(List.of("-i", "pipe:0", "pipe:1")))
+                .containsExactly("-protocol_whitelist", "pipe", "-i", "pipe:0", "pipe:1");
     }
 
     @Test

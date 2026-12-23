@@ -1,6 +1,7 @@
 package com.asmrblock.audio;
 
 import com.asmrblock.config.AppProperties;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.io.BufferedInputStream;
@@ -12,18 +13,25 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import java.util.Locale;
+import java.util.function.DoubleConsumer;
 import java.util.function.IntConsumer;
 
 /** 오디오 처리 기능 모음 (업로드 정규화, 믹싱) */
+@Slf4j
 @Service
 public class AudioService {
 
+    /** 이보다 짧은 완성본은 나눠서 만들어도 별로 안 빨라서 한 번에 (초) */
+    private static final int SPLIT_FROM_SECONDS = 90;
+
     private final FfmpegRunner ffmpeg;
+    private final SplitMp3Encoder splitEncoder;
     private final AppProperties.Audio audio;
     private final MixCommandBuilder mixCommandBuilder;
 
-    public AudioService(FfmpegRunner ffmpeg, AppProperties properties) {
+    public AudioService(FfmpegRunner ffmpeg, SplitMp3Encoder splitEncoder, AppProperties properties) {
         this.ffmpeg = ffmpeg;
+        this.splitEncoder = splitEncoder;
         this.audio = properties.audio();
         this.mixCommandBuilder = new MixCommandBuilder(
                 properties.render().crossfadeSeconds(), properties.render().fadeSeconds());
@@ -139,9 +147,25 @@ public class AudioService {
         double total = Math.max(1, command.durationSeconds());
         // 긴 조합(최대 10시간)도 끝낼 수 있게: 기본 제한시간과 "길이의 1/5" 중 큰 값
         Duration timeout = Duration.ofSeconds(Math.max(audio.processTimeout().toSeconds(), (long) (total / 5)));
-        ffmpeg.ffmpeg(command.args(), timeout,
-                seconds -> onProgress.accept((int) Math.min(99, Math.floor(seconds * 100 / total))));
+        DoubleConsumer progress = seconds -> onProgress.accept((int) Math.min(99, Math.floor(seconds * 100 / total)));
+        if (total < SPLIT_FROM_SECONDS || !mixInPieces(command, timeout, progress)) {
+            ffmpeg.ffmpeg(command.args(), timeout, progress);
+        }
         return duration(plan.output());
+    }
+
+    /** 나눠서 빨리 만들기. 무슨 이유로든 안 되면 false → 예전처럼 한 번에 (느릴 뿐 결과는 같음) */
+    private boolean mixInPieces(MixCommandBuilder.Command command, Duration timeout, DoubleConsumer progress) {
+        try {
+            splitEncoder.encode(command, timeout, progress);
+            return true;
+        } catch (RuntimeException | OutOfMemoryError e) {
+            if (Thread.currentThread().isInterrupted()) {
+                throw e; // 서버를 끄는 중
+            }
+            log.warn("완성본을 나눠서 만들지 못해 한 번에 만들어요: {}", e.toString());
+            return false;
+        }
     }
 
     /**
