@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -7,14 +6,15 @@ import { useTranslation } from 'react-i18next';
 import { requestApi } from '@/api/endpoints';
 import type { SoundRequest } from '@/api/types';
 import { ReportFlag } from '@/components/ReportSheet';
+import { Chip, LitDot, TextButton } from '@/components/ui';
 import { confirm, notify } from '@/lib/dialog';
 import { categoryLabel } from '@/lib/labels';
 import { ago } from '@/lib/time';
 import { useAuth } from '@/store/auth';
-import { colors, plate, radius, space } from '@/theme';
+import { colors, space } from '@/theme';
 
 /**
- * 요청 한 장: 글 · 트리거 묶음 · @쓴 사람 · "나도 N" · 답한 블록(누르면 그 크리에이터 페이지의 그 블록).
+ * 요청 한 줄: 글 · 트리거 묶음 · @쓴 사람 · "나도 N" · 답한 블록(누르면 그 크리에이터 페이지의 그 블록).
  * "녹음해서 올리기" = 블록 판매 탭에서 이 요청에 답하기 (웹 components/request/RequestCard.jsx와 같음)
  */
 export function RequestCard({ request: r, onChange, onDelete }: {
@@ -52,61 +52,42 @@ export function RequestCard({ request: r, onChange, onDelete }: {
     }
   };
 
+  const about = [r.category ? categoryLabel(r.category) : null, r.authorNickname ? `@${r.authorNickname}` : null, ago(r.at, undefined, i18n.language)].filter(Boolean).join(' · ');
   return (
-    <View style={styles.card} testID={`request-${r.id}`}>
+    <View style={styles.row} testID={`request-${r.id}`}>
       <View style={styles.top}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.text}>{r.text}</Text>
-          <View style={styles.meta}>
-            {r.category ? (
-              <View style={styles.cat}>
-                <View style={[styles.swatch, { backgroundColor: r.category.color }]} />
-                <Text style={styles.catText}>{categoryLabel(r.category)}</Text>
-              </View>
-            ) : null}
-            {r.authorNickname ? <Text style={styles.metaText} numberOfLines={1}>@{r.authorNickname}</Text> : null}
-            <Text style={styles.metaText}>{ago(r.at, undefined, i18n.language)}</Text>
-          </View>
+          <Text style={styles.about}>{about}</Text>
         </View>
-        <Pressable onPress={() => void vote()} disabled={busy} accessibilityRole="button" accessibilityState={{ selected: r.voted }}
-          accessibilityLabel={r.voted ? t('requests.unvote') : t('requests.vote')}
-          style={[styles.vote, r.voted && styles.voteOn]} testID={`request-vote-${r.id}`}>
-          <Ionicons name={r.voted ? 'hand-left' : 'hand-left-outline'} size={14} color={r.voted ? colors.white : colors.text} />
-          <Text style={[styles.voteText, r.voted && { color: colors.white }]}>{t('requests.metoo', { count: r.votes })}</Text>
-        </Pressable>
+        <Chip label={t('requests.metoo', { count: r.votes })} accessibilityLabel={r.voted ? t('requests.unvote') : t('requests.vote')} active={r.voted} small
+          onPress={() => void vote()} disabled={busy} testID={`request-vote-${r.id}`} />
       </View>
 
       {r.answers.length > 0 ? (
         <View style={styles.answers} testID={`request-answers-${r.id}`}>
           {r.answers.map((a) => (
-            <Pressable key={a.blockId} accessibilityRole="link"
+            <Pressable key={a.blockId} accessibilityRole="link" style={({ pressed }) => [styles.answer, pressed && { opacity: 0.6 }]}
               onPress={() => router.push({ pathname: '/creator/[id]', params: { id: String(a.uploaderId), block: String(a.blockId) } })}>
-              <Text style={styles.answer}>
-                <Text style={styles.answerBy}>{t('requests.answeredBy', { nickname: a.uploaderNickname ?? '' })} </Text>
-                ‘{a.title}’
+              <LitDot style={{ marginTop: 9 }} />
+              <Text style={styles.answerText}>
+                <Text style={styles.answerTitle}>{a.title}</Text>
+                {'  '}{t('requests.answeredBy', { nickname: a.uploaderNickname ?? '' })}
               </Text>
             </Pressable>
           ))}
-          {r.answerCount > r.answers.length ? (
-            <Text style={styles.metaText}>{t('requests.moreAnswers', { count: r.answerCount - r.answers.length })}</Text>
-          ) : null}
+          {r.answerCount > r.answers.length ? <Text style={styles.about}>{t('requests.moreAnswers', { count: r.answerCount - r.answers.length })}</Text> : null}
         </View>
       ) : null}
 
       <View style={styles.foot}>
-        <Pressable accessibilityRole="button" hitSlop={8} style={styles.record} testID={`request-record-${r.id}`}
-          onPress={() => router.navigate({ pathname: '/upload', params: { request: String(r.id) } })}>
-          <Ionicons name="cloud-upload-outline" size={13} color={colors.primaryText} />
-          <Text style={styles.recordText}>{t('requests.record')}</Text>
-        </Pressable>
-        <View style={{ flex: 1 }} />
+        <TextButton title={t('requests.record')} onPress={() => router.navigate({ pathname: '/upload', params: { request: String(r.id) } })} testID={`request-record-${r.id}`} />
         {r.mine ? (
-          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => void remove()} style={styles.record} testID={`request-delete-${r.id}`}>
-            <Ionicons name="trash-outline" size={13} color={colors.faint} />
-            <Text style={styles.deleteText}>{t('requests.delete')}</Text>
+          <Pressable accessibilityRole="button" onPress={() => void remove()} style={styles.quiet} testID={`request-delete-${r.id}`}>
+            <Text style={styles.quietText}>{t('requests.delete')}</Text>
           </Pressable>
         ) : (
-          <ReportFlag target={{ type: 'REQUEST', id: r.id, title: r.text }} size={13}
+          <ReportFlag target={{ type: 'REQUEST', id: r.id, title: r.text }} size={16}
             owner={r.authorId ? { id: r.authorId, nickname: r.authorNickname } : null} testID={`report-request-${r.id}`} />
         )}
       </View>
@@ -115,25 +96,15 @@ export function RequestCard({ request: r, onChange, onDelete }: {
 }
 
 const styles = StyleSheet.create({
-  card: { ...plate, padding: space.md, gap: space.sm },
-  top: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
-  text: { color: colors.text, fontSize: 15, fontWeight: '700', lineHeight: 21 },
-  meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: 2, marginTop: 4 },
-  cat: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  swatch: { width: 8, height: 8, borderRadius: 2 },
-  catText: { color: colors.muted, fontSize: 12 },
-  metaText: { color: colors.faint, fontSize: 12, flexShrink: 1 },
-  vote: {
-    flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, height: 32, borderRadius: radius.pill,
-    borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card,
-  },
-  voteOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  voteText: { color: colors.text, fontSize: 13, fontWeight: '700' },
-  answers: { backgroundColor: colors.bg, borderRadius: radius.md, padding: space.sm, gap: 6 },
-  answer: { color: colors.text, fontSize: 13, fontWeight: '700', lineHeight: 19 },
-  answerBy: { color: colors.muted, fontWeight: '400' },
-  foot: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  record: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  recordText: { color: colors.primaryText, fontSize: 12, fontWeight: '700' },
-  deleteText: { color: colors.faint, fontSize: 12, fontWeight: '600' },
+  row: { marginHorizontal: space.page, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 18, paddingBottom: 8 },
+  top: { flexDirection: 'row', alignItems: 'flex-start', gap: 16 },
+  text: { color: colors.text, fontSize: 17, lineHeight: 25 },
+  about: { color: colors.faint, fontSize: 14, lineHeight: 21, marginTop: 4 },
+  answers: { marginTop: 10 },
+  answer: { flexDirection: 'row', gap: 10, minHeight: 36, paddingVertical: 4 },
+  answerText: { flex: 1, color: colors.muted, fontSize: 15, lineHeight: 23 },
+  answerTitle: { color: colors.primaryText, textDecorationLine: 'underline' },
+  foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 20, marginTop: 4 },
+  quiet: { minHeight: 44, justifyContent: 'center' },
+  quietText: { color: colors.faint, fontSize: 14, lineHeight: 20 },
 });

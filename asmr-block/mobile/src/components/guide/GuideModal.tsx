@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '@/components/AppText';
+import { Sheet, SHEET_MAX } from '@/components/Sheet';
 import type { GuideStep } from '@/lib/guide';
-import { colors, plate, radius, space, fonts } from '@/theme';
-import { Button } from '@/components/ui';
+import { colors, display, space } from '@/theme';
+import { Button, LitDot } from '@/components/ui';
 import { GuideArt } from './GuideArt';
 import { useTranslation } from 'react-i18next';
 
 type Props = { visible: boolean; steps: GuideStep[]; onClose: () => void; finishLabel?: string };
 
-/** 사용법 팝업: 움직이는 그림 + 한 줄 설명, 점으로 몇 번째인지, 건너뛰기·다음 */
+/** 사용법 창: 움직이는 그림 + 한 줄 설명, 몇 번째인지 작은 불빛, 건너뛰기·다음 (웹 components/guide/GuideModal.jsx와 같음) */
 export function GuideModal({ visible, steps, onClose, finishLabel }: Props) {
   const { t } = useTranslation();
   const [index, setIndex] = useState(0);
@@ -21,42 +22,35 @@ export function GuideModal({ visible, steps, onClose, finishLabel }: Props) {
   if (!step) return null;
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={finish} statusBarTranslucent>
-      <View style={styles.backdrop}>
-        <View style={[styles.card, { width: Math.min(380, width - space.lg * 2) }]} testID="guide-modal">
-          <View style={styles.artWrap}><GuideArt key={`${step.art}-${index}`} kind={step.art} /></View>
-          <Text style={styles.count}>{index + 1} / {steps.length}</Text>
-          <Text style={styles.title} testID="guide-title">{step.title}</Text>
-          <Text style={styles.body}>{step.body}</Text>
+    <Sheet visible={visible} onClose={finish} bare testID="guide-modal">
+      <GuideArt key={`${step.art}-${index}`} kind={step.art} width={Math.min(width, SHEET_MAX)} />
+      <View style={styles.words}>
+        <Text style={styles.title} accessibilityRole="header" testID="guide-title">{step.title}</Text>
+        <Text style={styles.body}>{step.body}</Text>
+        <View style={styles.row}>
           <View style={styles.dots}>
             {steps.map((s, i) => (
-              <Pressable key={s.title} onPress={() => setIndex(i)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('guideModal.nth', { n: i + 1 })}>
-                <View style={[styles.dot, i === index && styles.dotOn]} />
+              <Pressable key={s.title} onPress={() => setIndex(i)} accessibilityRole="button" accessibilityLabel={t('guideModal.nth', { n: i + 1 })}
+                accessibilityState={{ selected: i === index }} style={styles.dot}>
+                {i === index ? <LitDot /> : <View style={styles.dotOff} />}
               </Pressable>
             ))}
           </View>
-          <View style={styles.row}>
-            {last ? <View style={{ flex: 1 }} /> : (
-              <Button title={t('guideModal.skip')} variant="ghost" onPress={finish} style={{ flex: 1 }} testID="guide-skip" />
-            )}
-            <Button title={last ? finishLabel ?? t('guideModal.finishWelcome') : t('guideModal.next')} onPress={() => (last ? finish() : setIndex(index + 1))}
-              style={{ flex: 1 }} testID="guide-next" />
-          </View>
+          {last ? null : <Button title={t('guideModal.skip')} variant="ghost" onPress={finish} style={{ paddingHorizontal: 12 }} testID="guide-skip" />}
+          <Button title={last ? finishLabel ?? t('guideModal.finishWelcome') : t('guideModal.next')} onPress={() => (last ? finish() : setIndex(index + 1))}
+            style={{ minWidth: 108 }} testID="guide-next" />
         </View>
       </View>
-    </Modal>
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.78)', alignItems: 'center', justifyContent: 'center', padding: space.lg },
-  card: { ...plate, padding: space.lg, gap: space.sm },
-  artWrap: { backgroundColor: colors.bg, borderRadius: radius.md, paddingVertical: space.md, marginBottom: space.xs },
-  count: { color: colors.primaryText, fontSize: 12, fontWeight: '800' },
-  title: { color: colors.text, fontSize: 20, fontFamily: fonts.display },
-  body: { color: colors.muted, fontSize: 14, lineHeight: 21, minHeight: 63 }, // 장마다 버튼이 들썩이지 않게 (세 줄)
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginVertical: space.sm },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.borderStrong },
-  dotOn: { width: 20, backgroundColor: colors.primary },
-  row: { flexDirection: 'row', gap: space.sm },
+  words: { paddingHorizontal: space.page, paddingTop: 22, paddingBottom: 20 },
+  title: display(24, 1.35),
+  body: { color: colors.muted, fontSize: 15, lineHeight: 23, marginTop: 8, minHeight: 92 }, // 장마다 버튼이 들썩이지 않게 (네 줄)
+  row: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14 },
+  dots: { flexDirection: 'row', marginRight: 'auto', marginLeft: -9 },
+  dot: { width: 24, height: 44, alignItems: 'center', justifyContent: 'center' },
+  dotOff: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.hairStrong },
 });

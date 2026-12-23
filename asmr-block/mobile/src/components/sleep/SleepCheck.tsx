@@ -1,18 +1,18 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { useTranslation } from 'react-i18next';
 import { sleepApi } from '@/api/endpoints';
+import { Button, TextButton } from '@/components/ui';
 import { notify } from '@/lib/dialog';
 import { listenedLabel, nightLabel, RATINGS, thanksOf } from '@/lib/sleepLog';
 import { useAuth } from '@/store/auth';
-import { colors, plate, radius, space, fonts } from '@/theme';
+import { colors, display } from '@/theme';
 
 /**
  * 홈 맨 위, 아침 한 번: "어젯밤 잘 잤어요?" (어젯밤 조합을 틀었고 아직 답하지 않았으면, 새벽 4시부터 — 서버가 정함).
- * 답하면 잘 잔 밤의 소리를 취향·오늘 밤 조합에 반영, ✕ = 건너뛰기 (웹 components/sleep/SleepCheck.jsx와 같음)
+ * 답하면 잘 잔 밤의 소리를 취향·오늘 밤 조합에 반영, 건너뛰기를 누르면 그 밤은 다시 안 물어봄 (웹 components/sleep/SleepCheck.jsx와 같음)
  */
 export function SleepCheck() {
   const { t } = useTranslation();
@@ -43,47 +43,29 @@ export function SleepCheck() {
 
   if (!signedIn || !p) return null;
   if (answered !== null) {
-    return (
-      <View style={styles.card} testID="sleep-thanks">
-        <Text style={styles.thanks}>{RATINGS.find((r) => r.value === answered)?.emoji} {thanksOf(answered)}</Text>
-      </View>
-    );
+    return <View style={styles.box} testID="sleep-thanks"><Text style={styles.thanks}>{thanksOf(answered)}</Text></View>;
   }
   const longest = Math.max(0, ...p.combos.map((c) => c.minutes));
   return (
-    <View style={styles.card} testID="sleep-check">
-      <View style={styles.head}>
-        <Text style={styles.title}>{t('sleepLog.askTitle')}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('sleepLog.skip')} onPress={() => void answer(0)} hitSlop={10}
-          style={styles.skip} testID="sleep-skip">
-          <Ionicons name="close" size={18} color={colors.faint} />
-        </Pressable>
-      </View>
+    <View style={styles.box} testID="sleep-check">
+      <Text style={styles.title} accessibilityRole="header">{t('sleepLog.askTitle')}</Text>
       <Text style={styles.meta} numberOfLines={2}>
         {nightLabel(p.night)} · {listenedLabel(longest)} · {t('sleepLog.listenedCombos', { combos: p.combos.map((c) => c.title).join(', ') })}
       </Text>
       <View style={styles.row}>
         {RATINGS.map((r) => (
-          <Pressable key={r.value} accessibilityRole="button" onPress={() => void answer(r.value)} disabled={busy}
-            style={({ pressed }) => [styles.choice, pressed && { borderColor: colors.primary }]} testID={`sleep-${r.key}`}>
-            <Text style={styles.emoji}>{r.emoji}</Text>
-            <Text style={styles.choiceText} numberOfLines={1}>{t(`sleepLog.${r.key}`)}</Text>
-          </Pressable>
+          <Button key={r.value} title={t(`sleepLog.${r.key}`)} variant="secondary" compact onPress={() => void answer(r.value)} disabled={busy} testID={`sleep-${r.key}`} />
         ))}
+        <TextButton title={t('sleepLog.skip')} color={colors.faint} onPress={() => void answer(0)} disabled={busy} testID="sleep-skip" />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { ...plate, borderColor: colors.borderStrong, padding: space.lg, gap: space.sm, marginBottom: space.lg },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  title: { flex: 1, color: colors.text, fontSize: 19, fontFamily: fonts.display },
-  skip: { padding: 2 },
-  meta: { color: colors.muted, fontSize: 12, lineHeight: 17 },
-  row: { flexDirection: 'row', gap: space.sm, marginTop: 4 },
-  choice: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg },
-  emoji: { fontSize: 24 },
-  choiceText: { color: colors.muted, fontSize: 12, fontWeight: '700' },
-  thanks: { color: colors.text, fontSize: 14, fontWeight: '700', lineHeight: 20 },
+  box: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, paddingVertical: 18, marginBottom: 26 },
+  title: { ...display(21) },
+  meta: { color: colors.muted, fontSize: 14, lineHeight: 20, marginTop: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 12 },
+  thanks: { color: colors.text, fontSize: 16, lineHeight: 24 },
 });

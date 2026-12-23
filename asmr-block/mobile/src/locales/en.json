@@ -8,7 +8,6 @@
     "minutes": "{{count}} min",
     "seconds": "{{count}} sec",
     "onceAround": "One loop",
-    "onceOnly": "Plays once",
     "justNow": "just now",
     "minutesAgo": "{{count}}m ago",
     "hoursAgo": "{{count}}h ago",
@@ -18,29 +17,6 @@
     "NONE": "No talking",
     "WHISPER": "Whisper",
     "TALK": "Talking"
-  },
-  "stickers": {
-    "flagjp": "Japan",
-    "flagkr": "Korea",
-    "signal": "Signal",
-    "train": "Train",
-    "bird": "Bird",
-    "tree": "Tree",
-    "mountain": "Mountain",
-    "rain": "Rain",
-    "wave": "Waves",
-    "fire": "Campfire",
-    "moon": "Moon",
-    "wax": "Wax",
-    "soap": "Soap",
-    "keyboard": "Keyboard",
-    "brush": "Brush",
-    "mic": "Mic",
-    "pattern": {
-      "dots": "Dots",
-      "lines": "Stripes",
-      "none": "None"
-    }
   },
   "cat": {
     "tap": "Tapping & Typing",
@@ -133,7 +109,8 @@
     "free": "Free",
     "coins_one": "{{count}} coin",
     "coins_other": "{{count}} coins",
-    "other": "Other"
+    "other": "Other",
+    "back": "Back"
   },
   "errors": {
     "network": "Please check your internet connection.",
@@ -157,12 +134,6 @@
   "startup": {
     "tagline": "Your own tingles, block by block"
   },
-  "brand": {
-    "tap": "Tapping",
-    "crinkle": "Crinkle",
-    "whisper": "Whisper",
-    "stack": "Tapping, crinkle and whisper blocks joined together"
-  },
   "ads": {
     "label": "Ad",
     "a11y": "Ad: {{title}}",
@@ -175,8 +146,7 @@
   "beta": {
     "failed": "Couldn't start the beta",
     "button": "Try the beta now",
-    "noSignup": "(no sign-up)",
-    "note": "This button is only here during the beta. Tapping it again on this phone brings you back to the same account."
+    "note": "No sign-up needed. Tapping it again on this phone brings you back to the same account."
   },
   "legal": {
     "signup": "By signing up, you agree to the <terms>Terms</terms> and <privacy>Privacy Policy</privacy>.",
@@ -186,9 +156,7 @@
     "privacy": "Privacy Policy"
   },
   "recLink": {
-    "a11y": "Open the recording guide",
-    "title": "New to recording? Read the guide",
-    "body": "Quiet spot · a hand's width away · 5 quiet seconds at each end"
+    "title": "How to record well with a phone"
   },
   "guideModal": {
     "finishWelcome": "Get started",
@@ -203,8 +171,6 @@
     "a11yStop": "Stop {{title}}",
     "a11yTaste": "Preview 30 seconds of {{title}}",
     "a11yListen": "Listen to {{title}}",
-    "sec30": "30s",
-    "rank": "#{{rank}} ",
     "creatorA11y": "@{{nickname}}'s creator page",
     "shareText": "{{title}} · an ASMR block by @{{nickname}}",
     "shareA11y": "Share {{title}}",
@@ -213,7 +179,6 @@
     "removeA11y": "Remove {{title}}",
     "remove": "Remove",
     "mine": "My block",
-    "added": "Added",
     "inBox": "In your box",
     "addA11y": "Add {{title}}",
     "add": "Add block"
@@ -222,24 +187,16 @@
     "collectedTitle": "Saved to My combos",
     "collectedBody": "Listen right away on Home, or change it however you like in Build.",
     "collectFailed": "Couldn't save the combo",
-    "loginToCollect": "Log in to save",
     "inMine": "In my combos",
     "collect": "Save all",
     "playA11y": "Play {{title}}",
     "editA11y": "Edit {{title}}",
-    "blocks_one": "{{count}} block",
-    "blocks_other": "{{count}} blocks",
-    "layered": "Layered",
     "byOwner": "from @{{nickname}}",
-    "public": "Public",
-    "private": "Private",
     "loop": "{{length}} loop"
   },
   "guideArt": {
-    "plate": "Baseplate",
     "myBlocks": "My blocks",
     "add": "Add",
-    "loop": "Loop",
     "m30": "30m",
     "h1": "1h",
     "h3": "3h",
@@ -247,8 +204,6 @@
     "howLong": "How long?",
     "save": "Save",
     "building": "We build one seamless track",
-    "clock": "11:40 PM",
-    "comboName": "Rainy night",
     "fades": "Fades out in 29:58",
     "copyRemove": "Copy · Remove",
     "layered": "Layered",
@@ -280,7 +235,8 @@
     "title": "Report",
     "owner": "Uploader @{{nickname}}",
     "detail": "Details help us check faster (optional)",
-    "reportThis": "Report {{title}}"
+    "reportThis": "Report {{title}}",
+    "anonymous": "The person you report won't know it was you."
   },
   "hide": {
     "button": "Hide",
@@ -307,13 +263,12 @@
     "send": "Send"
   },
   "tingle": {
-    "word": "Tingles",
     "what": "What are tingles?",
     "whatBody": "That tingly, fizzy feeling on your scalp or the back of your neck when you listen to ASMR. Everyone's tingles come from different sounds, so picking and stacking your own works best.",
     "words": {
       "tingle": {
         "word": "Tingles",
-        "body": "That tingly, fizzy feeling certain sounds give you"
+        "body": "That tingly, fizzy feeling on your scalp or the back of your neck when you hear certain sounds"
       },
       "trigger": {
         "word": "Trigger",
@@ -330,11 +285,6 @@
     }
   },
   "editor": {
-    "noteEmpty": "Tap a block in your block box to start",
-    "noteOnce": "Plays one loop ({{cycle}}) and stops",
-    "noteFade": "Gently fades out after {{listen}}",
-    "noteLoop_one": "Loops the {{cycle}} combo for {{listen}} · about {{count}} loop",
-    "noteLoop_other": "Loops the {{cycle}} combo for {{listen}} · about {{count}} loops",
     "autoTitleEmpty": "New combo",
     "autoTitle_one": "{{first}} + {{count}} more",
     "autoTitle_other": "{{first}} + {{count}} more",
@@ -343,41 +293,33 @@
   "board": {
     "stop": "Stop",
     "playAll": "Play all",
-    "scale": "1 cell = 1 min",
-    "addLayerA11y": "Add a layer (a second row of sound on top)",
-    "addLayer": "＋ Layered",
-    "laneLabel": "② Layered · drag a block to where it should start",
-    "putHere": "Add a sound at this time",
     "fromTime": "from {{time}}",
-    "insertAt": "Add at {{time}}",
+    "insertAt": "add from {{time}}",
     "mainRow": "Main row",
-    "layerRow": "Second row",
+    "layerRow": "Block on top",
     "notOwned": " (not in your block box)",
-    "minimapA11y": "Overview slider",
-    "minimap": "Slide to see start ↔ end"
+    "overview": "Whole loop",
+    "empty": "Tap a block below to start",
+    "airHint": "Tap to put a block on top here"
   },
   "shelf": {
     "sizeA11y": "Resize block box",
-    "forLayer": "Pick a sound to layer",
-    "from": "Second row from {{time}}",
-    "cancel": "Cancel",
+    "forLayer": "Pick a block to add at {{time}}",
     "title": "My blocks",
-    "tapHint": "Tap to add · hold to drag",
     "smaller": "Make block box smaller",
     "larger": "Make block box larger",
     "small": "Smaller",
     "large": "Larger",
-    "moreA11y": "Add more from the Block Shop",
-    "more": "＋ Add more",
+    "more": "Get more",
     "emptyTitle": "Your block box is empty",
     "emptyBody": "Add sounds you like from the Block Shop. Once added, you can copy a block as many times as you want for free.",
     "goShop": "Go to Block Shop",
     "all": "All",
     "dropToRemove": "Drop here to remove",
-    "insert": "Add {{title}}"
+    "insert": "Snap in {{title}}"
   },
   "action": {
-    "hint": "Tap a block to <b>copy or remove</b> · hold and drag to <b>move</b>",
+    "hint": "Tap a block to copy or remove it. Hold and drag it on top of another to hear both together.",
     "deselect": "Deselect",
     "notOwned": "This block isn't in your block box. Add it from the Block Shop to save.",
     "duplicate": "Copy",
@@ -389,16 +331,11 @@
     "remove": "Remove"
   },
   "cards": {
-    "volLabel": "② Volume",
-    "volA11y": "Second row volume",
-    "removeRowA11y": "Remove the second row",
-    "removeRow": "Remove row",
-    "listenLabel": "How long",
-    "listenA11y": "Listen for {{label}}"
+    "volLabel": "Volume on top",
+    "listenLabel": "How long do you want to listen?"
   },
   "trim": {
     "title": "Choose the part to use",
-    "picked": "Selected <len>{{picked}}</len> of {{total}}",
     "startHandle": "Start of selection",
     "endHandle": "End of selection",
     "start": "Start",
@@ -412,25 +349,22 @@
     "back1": "{{label}} 1 s earlier",
     "fwd1": "{{label}} 1 s later",
     "minus1": "−1s",
-    "plus1": "+1s"
+    "plus1": "+1s",
+    "total": "{{time}} total"
   },
   "trigger": {
     "noUsable": "No blocks you can use right away",
     "noUsableBody": "Pick one more free trigger.",
     "addFailed": "Couldn't add the blocks",
     "buildFailed": "Couldn't build the combo",
-    "popular": "Not sure · pick popular ones",
-    "reset": "Start over",
-    "resultTitle": "My first tingle combo",
-    "empty": "Pick at least one trigger you like above.",
-    "listenNow": "Listen now (1 hr)",
+    "empty": "Light up at least one sound you like.",
+    "listenNow": "Listen now",
     "loginListen": "Log in and listen",
-    "buildSelf": "Build it yourself in the editor",
+    "buildSelf": "Build it yourself",
     "paidNote": "Paid blocks only have a 30-second preview for now, so we start with free blocks only.",
     "comboTitle": "My first tingles · {{names}}",
-    "meta": "{{length}} loop · {{blocks}} · {{triggers}}",
-    "pickedN_one": "{{count}} trigger picked",
-    "pickedN_other": "{{count}} triggers picked"
+    "meta_one": "{{length}} loop, {{count}} block. It keeps playing for an hour.",
+    "meta_other": "{{length}} loop, {{count}} blocks. It keeps playing for an hour."
   },
   "nav": {
     "home": "Home",
@@ -439,13 +373,12 @@
     "combos": "Combos",
     "combosTitle": "Combos",
     "edit": "Build",
-    "editTitle": "Build",
+    "editTitle": "Build a combo",
     "sell": "Sell",
     "sellTitle": "Sell ASMR blocks",
     "login": "Log in",
     "signup": "Sign up",
     "editor": "Build a combo",
-    "help": "Help",
     "recGuide": "Recording guide",
     "notifications": "Notifications",
     "profile": "My account",
@@ -456,13 +389,17 @@
   "auth": {
     "email": "Email",
     "password": "Password",
-    "passwordRule": "Password (8+ characters)",
-    "nicknameRule": "Nickname (2–20 characters)",
     "login": "Log in",
-    "toSignup": "New here? · Sign up",
     "testAccount": "Test account: test@asmrblock.com / password123",
     "signupSubmit": "Sign up and start",
-    "toLogin": "Already have an account? · Log in"
+    "orEmail": "or with email",
+    "loginSub": "Pick up your blocks and combos where you left off",
+    "signupSub": "You can start right away with free blocks",
+    "newHere": "New here?",
+    "haveAccount": "Already have an account?",
+    "nickname": "Nickname",
+    "nicknameHint": "Shown as @nickname on your blocks and public combos. 2–20 characters",
+    "pwHint": "At least 8 characters."
   },
   "profile": {
     "leaveTitle": "Delete account",
@@ -481,7 +418,8 @@
     "nickname": "Nickname",
     "nicknameSave": "Change",
     "nicknameSaved": "Your nickname has been changed.",
-    "nicknameFailed": "Couldn't change your nickname"
+    "nicknameFailed": "Couldn't change your nickname",
+    "account": "Account"
   },
   "notif": {
     "msg": {
@@ -527,29 +465,26 @@
   "help": {
     "steps": {
       "s1": {
-        "title": "Shop",
-        "body": "Add blocks of the triggers you love (tapping, crinkles, whispers…). Free blocks are yours right away; paid ones have a 30-second preview."
+        "title": "Add blocks",
+        "body": "Add blocks with triggers you love (tapping, crinkles, whispers…) from the Shop. Free ones are yours right away, paid ones have a 30-second preview."
       },
       "s2": {
-        "title": "Build",
-        "body": "Tap your blocks to click them together. Hold and drag to place them anywhere, and layer two sounds with Layered."
+        "title": "Click them together",
+        "body": "In Build, tap your blocks to chain them. Hold and drag to place one anywhere, or set it on top of another to hear two sounds together."
       },
       "s3": {
         "title": "How long?",
         "body": "Pick 30 minutes to 8 hours and save. We build one seamless track."
       },
       "s4": {
-        "title": "Listen from Home",
-        "body": "Your combos are at the top of Home. Tap one to listen right away."
+        "title": "Listen",
+        "body": "Your combos are at the top of Home. Save other people's combos you like from Combos in one tap."
       }
     },
-    "headline": "Stack your own <tingle/>\nblock by block",
-    "lead": "One sound, one block. Pick the triggers you love, like 3 minutes of tapping, crinkles or whispers, click them together, and you've got ASMR made just for you.",
+    "lead": "One sound is one block. Pick the sounds you love, click them together, and you've got ASMR that fits you.",
     "howTitle": "How it works",
-    "replay": "Replay the guide (animated)",
-    "tip": "In Combos, listen to what others stacked and save the ones you like in one tap.",
+    "replay": "Watch the animated guide",
     "glossary": "ASMR glossary",
-    "feedback": "Feedback",
     "gotIt": "Got it",
     "requests": "Request a sound"
   },
@@ -566,24 +501,23 @@
     "diagramA11y": "Place the phone mic a hand's width, 15 to 20 centimeters, from the sound",
     "mic": "Mic",
     "distance": "Hand's width · 15–20 cm",
-    "tap": "Tapping",
     "source": "Sound source"
   },
   "home": {
-    "mineOf": "{{nickname}}'s combos",
-    "mine": "My combos",
-    "listenNow": "Listen now",
-    "loginEmpty": "Log in to listen to your own combos right here",
     "login": "Log in",
     "pickTitle": "Which sounds give you tingles?",
-    "pickBody": "Just pick your triggers and we'll stack your first combo and play it. You can also build your own or save someone else's.",
-    "newCombo": "New combo",
-    "combos": "Combos",
+    "pickBody": "Light up the sounds you love. We'll stack your first combo and play it.",
     "seeAll": "See all my combos ({{count}})",
     "trendTitle": "Blocks giving the most tingles",
-    "moreShop": "More in Shop",
+    "moreShop": "More in the Block Shop",
     "heroA11y": "Listen to {{title}} now",
-    "repeat": "repeats {{time}}"
+    "repeat": "repeats {{time}}",
+    "again": "Same sounds again tonight?",
+    "welcomeTitle": "Lights off,\nsounds on",
+    "welcomeLead": "Rain, a campfire, an old keyboard. Stack the sounds you love like blocks, and they'll keep playing until you drift off.",
+    "tapHint": "Press a block to turn on its sound",
+    "tonightAsk": "What kind of night?",
+    "tonightHint": "Write one line and we'll stack matching blocks."
   },
   "combos": {
     "sort": {
@@ -592,10 +526,9 @@
       "popular": "Most played",
       "forYou": "For you"
     },
-    "lead": "Listen, and if you like it, <b>Save all</b>. The blocks and the combo become yours.",
+    "lead": "Listen first. If you like one, save it all at once, and the blocks and the combo are yours.",
     "collectors_one": "Saved by {{count}}",
     "collectors_other": "Saved by {{count}}",
-    "new": "New",
     "weekPlays_one": "{{count}} play this week",
     "weekPlays_other": "{{count}} plays this week",
     "emptyTitle": "No combos to show yet",
@@ -603,15 +536,15 @@
   },
   "library": {
     "loginTitle": "Log in to build your own combos",
-    "loginBody": "Click your blocks together like LEGO to make ASMR that's just for you.",
+    "loginBody": "Plug your blocks into the board to make ASMR that's just for you.",
     "login": "Log in",
     "newCombo": "New combo",
-    "quickTitle": "Quick start",
-    "quickHint": "Pick triggers, get a first combo",
+    "quickTitle": "Quick start with triggers",
     "saved": "Saved on this phone",
     "mine": "My combos",
-    "emptyTitle": "No combos yet",
-    "emptyBody": "Use the button above to build your first combo."
+    "emptyBody": "No combos yet.",
+    "lead": "Plug the sounds you love into two rows and they keep playing until you fall asleep.",
+    "quickClose": "Hide quick start"
   },
   "creator": {
     "sort": {
@@ -625,11 +558,13 @@
     "stats": "Blocks {{blocks}} · Collectors {{collectors}} · Plays {{plays}}",
     "upload": "Upload a block",
     "pinned": "Shared with you",
-    "others": "More blocks",
+    "others": "More from this creator",
     "uploaded": "Blocks",
     "emptyOthers": "No other blocks yet",
     "empty": "No blocks in the shop yet",
-    "more": "Followers {{followers}} · Tingles {{tingles}}"
+    "more": "Followers {{followers}} · Tingles {{tingles}}",
+    "records": "Mostly records {{triggers}}",
+    "goShop": "Browse the shop"
   },
   "shop": {
     "tabs": {
@@ -648,16 +583,18 @@
     "searchA11y": "Search sounds",
     "allTriggers": "All triggers",
     "groupAll": "All {{name}}",
-    "hintHot": "Blocks that gave the most tingles in the last 7 days · block length = sound length",
-    "hintMine": "Your blocks show up in the editor's block box · copy them as often as you like, free",
-    "hintFree": "Free blocks go straight into your block box",
-    "hintCoins": "Coin payments are coming soon, so for now you can only add free blocks",
+    "hintHot": "Blocks that gave the most tingles in the last 7 days. Press one to listen first.",
+    "hintMine": "Your blocks are ready to use in Build. Repeat them as often as you like, free.",
+    "hintFree": "Free blocks go straight into your block box.",
     "loginTitle": "Log in to add blocks",
     "login": "Log in",
     "mineEmptyTitle": "You haven't added any blocks yet",
     "mineEmptyBody": "Start with some free blocks",
     "notFoundTitle": "No sounds found",
-    "notFoundBody": "Try another trigger or name"
+    "notFoundBody": "Try another trigger or name",
+    "lead": "Free blocks go straight into your box. Paid blocks let you preview the first 30 seconds before you buy.",
+    "narrow": "Narrow by voice or feel",
+    "narrowClose": "Hide filters"
   },
   "player": {
     "renderFailed": "Couldn't build the track",
@@ -672,10 +609,7 @@
     "share": "Share",
     "report": "Report",
     "edit": "Edit",
-    "subtitle": "{{owner}} · {{length}} loop",
-    "repeatFor": "plays for {{time}}",
-    "layered": "Layered",
-    "savedOnPhone": "Track saved on this phone",
+    "savedOnPhone": "Saved on this phone",
     "videoToo": "Watch video too",
     "videoBlocks_one": "{{count}} video block",
     "videoBlocks_other": "{{count}} video blocks",
@@ -689,23 +623,26 @@
     "locked": "This combo has paid blocks you don't own yet ({{n}}). Collect it above to listen all the way through.",
     "login": "Log in",
     "renderFailedRetry": "Couldn't build the track. Please try again.",
-    "renderIntro": "We join the blocks into one seamless track for listening",
     "retry": "Try again",
-    "makeRender": "Build the track",
     "position": "Playback position",
     "back15": "Back 15 seconds",
     "fwd15": "Forward 15 seconds",
     "loopOn": "Repeat on",
     "loop": "Repeat",
-    "savedDelete": "Saved · Delete",
+    "savedDelete": "Delete",
     "saving": "Saving…",
     "saveToPhone": "Save to phone",
     "sleepTitle": "Sleep timer",
-    "remaining": "{{time}} left",
     "off": "Off",
     "sleepHint": "The sound fades out over the last 30 seconds, then stops",
     "artA11y": "Tap a block to jump to that time",
-    "artHint": "Tap or drag a block to jump to that time"
+    "fadesIn": "Fades out in {{time}}",
+    "moreBlocks_one": "and {{count}} more",
+    "moreBlocks_other": "and {{count}} more",
+    "saveNow": "Save",
+    "saveHint": "Listen even without internet",
+    "savedHint": "Saved. It plays without internet",
+    "toCombos": "See recommended combos"
   },
   "editorScreen": {
     "libraryFailed": "Couldn't load your block box",
@@ -722,17 +659,19 @@
     "login": "Log in",
     "loadFailed": "Couldn't load it",
     "loading": "Loading the combo",
-    "editTitle": "Edit combo",
-    "newTitle": "New combo",
     "save": "Save",
-    "namePh": "Name (auto if left blank)",
+    "namePh": "Name (optional)",
     "nameA11y": "Combo name",
-    "meta_one": "{{length}} loop · {{count}} block · {{listen}}",
-    "meta_other": "{{length}} loop · {{count}} blocks · {{listen}}",
-    "repeat": "repeats {{time}}",
-    "onceOnly": "plays once",
     "public": "Public",
-    "deleteThis": "Delete this combo"
+    "deleteThis": "Delete this combo",
+    "loop": "One loop is {{length}}",
+    "blocks_one": "{{count}} block",
+    "blocks_other": "{{count}} blocks",
+    "listen": "repeats for {{time}}",
+    "once": "plays once",
+    "emptyLoop": "No blocks yet",
+    "emptyMeta": "One stud is one minute",
+    "publicHint": "Shown in Combos"
   },
   "upload": {
     "tooBig": "The file is too big",
@@ -751,33 +690,15 @@
     "needTitle": "Enter a name",
     "needTrigger": "Choose a trigger type",
     "needOwn": "Confirm you recorded it yourself",
-    "loginTitle": "Log in to sell your triggers as blocks",
-    "loginBody": "Tapping, crinkles, whispers: anything you recorded yourself. It goes into the Block Shop after review.",
     "login": "Log in",
-    "cardTitle": "Upload a new block",
-    "what": "What to upload",
     "kindAudio": "Sound only",
-    "kindAudioBody": "A recording (m4a, mp3, wav…)",
     "kindVideo": "Video",
-    "kindVideoBody": "Sound comes from the video; both are trimmed together",
-    "pickVideoA11y": "Choose a video",
-    "pickAudioA11y": "Choose a sound file",
-    "change": "{{name}} · tap to change",
+    "change": "tap to change",
     "pickVideo": "Choose a video from your gallery",
     "pickAudio": "Choose a sound file on your phone",
-    "videoLimits": "{{exts}} · up to {{mb}}MB · shown when listeners turn on \"Watch video too\"",
-    "audioLimits": "{{exts}} · up to {{mb}}MB",
     "waveMaking": "Making the waveform…",
     "overMax": "It's over {{min}} min, so the first {{min}} min are selected. Drag the handles to change.",
-    "design": "Decorate your block",
-    "designHint": "a photo if you add one, otherwise stickers",
-    "coverA11y": "Choose a cover photo",
-    "coverRemove": "Cover photo · tap to remove",
-    "coverPick": "Choose a cover photo (optional)",
-    "coverHint": "A photo of where you recorded works best",
-    "stickers": "Stickers · up to {{max}}",
-    "stickersHidden": " (shown if you remove the photo)",
-    "pattern": "Pattern: {{name}}",
+    "coverHint": "A photo of the place or the object you recorded works best. Without one, we add a photo that suits the sound.",
     "name": "Name",
     "namePh": "e.g. Fingernail tapping on a wooden desk",
     "trigger": "Trigger type",
@@ -794,11 +715,11 @@
     "preview": "How it looks in the shop",
     "me": "me",
     "untitled": "Untitled",
-    "own": "I recorded this myself (it's not someone else's work)",
+    "own": "I recorded this myself, with no one else's sounds or music.",
     "submit": "Upload",
     "submitHint": "We even out the volume automatically, and it goes into the Block Shop after admin review.",
     "mine": "My uploads",
-    "myPage": "My creator page ›",
+    "myPage": "My creator page",
     "mineEmpty": "No uploads yet",
     "status": {
       "PENDING": "In review",
@@ -806,7 +727,7 @@
       "REJECTED": "Rejected"
     },
     "reviewNote": "Reason sent back: {{note}}",
-    "edit": "Edit ›",
+    "edit": "Edit",
     "editA11y": "Edit ‘{{title}}’",
     "editSave": "Save",
     "editResubmit": "Save & send for review",
@@ -825,7 +746,18 @@
     "enPlace": "English recording place",
     "enPlacePh": "e.g. Outside Shinjuku Station, Tokyo",
     "enNote": "English one-line intro",
-    "enNotePh": "e.g. Slow taps with fingertips"
+    "enNotePh": "e.g. Slow taps with fingertips",
+    "lead": "Turn your trigger recordings into blocks and sell them. A phone recording is enough. We even out the volume, and after a quick review your block goes into the Block Shop.",
+    "sampleTitle": "Mic brushing",
+    "sampleMeta": "20 coins, @your_name",
+    "limits": "{{exts}}, up to {{mb}}MB. If you recorded for longer, you can pick just the part to use.",
+    "videoNote": "Sound comes from the video, and both are trimmed together. Listeners see it when they turn the video on.",
+    "cover": "Photo inside the glass",
+    "changePhoto": "Change photo",
+    "pickPhoto": "Choose photo",
+    "removePhoto": "Remove",
+    "triggerHint": "The glass takes its color from the trigger",
+    "ownRest": "If it contains someone else's work, the block may be removed and sales stopped."
   },
   "coin": {
     "title": "My coins",
@@ -914,8 +846,6 @@
     "rowCombos_one": "in {{count}} combo",
     "rowCombos_other": "in {{count}} combos",
     "rowWeek": "+{{count}} this week",
-    "tingles": "Tingles",
-    "followers": "Followers",
     "more": "Followers {{followers}} · Tingles {{tingles}}",
     "rowTingles_one": "{{count}} tingle",
     "rowTingles_other": "{{count}} tingles"
@@ -1001,12 +931,10 @@
     "all": "Any feel"
   },
   "requests": {
-    "title": "Sounds people want",
     "lead": "Write one line about a sound you wish someone would record. Creators read these and make blocks. If you want the same sound, tap 'Me too'.",
     "placeholder": "e.g. Early morning rain heard from inside a tent",
     "inputLabel": "Sound you want",
     "submit": "Request",
-    "trigger": "Trigger group (optional)",
     "rules": "2 to 60 characters, no links. Up to 5 requests a day.",
     "loginToPost": "Log in to post a request or tap 'Me too'.",
     "login": "Log in",
@@ -1123,7 +1051,6 @@
     "saved": "Saved to your taste. We'll use it for picks.",
     "guestNote": "Log in to save this to your taste for picks.",
     "entry": "Tingle test",
-    "entryHint": "Listen 10 sec each and pick",
     "typeOf": "{{name}} type",
     "types": {
       "tap": "Tapping type",
@@ -1142,7 +1069,6 @@
     "button": "Got tingles",
     "hint": "Marks the block playing now",
     "done": "Marked ‘{{title}}’ as a tingle",
-    "undo": "Undo",
     "undone": "Tingle mark removed",
     "own": "You can't mark your own block",
     "nothing": "Nothing is playing right now",

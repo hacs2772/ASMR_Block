@@ -4,12 +4,12 @@ import i18n from '@/locales';
  * 잠 기록 글·그림 (웹 lib/sleepLog.js와 같은 규칙, 사전 sleepLog.* 글자까지 같음).
  * rating: 3 잘 잤어요 · 2 그저 그래요 · 1 못 잤어요 · 0 건너뜀
  */
-export type Rating = { value: number; emoji: string; key: 'good' | 'okay' | 'bad' };
+export type Rating = { value: number; key: 'good' | 'okay' | 'bad' };
 
 export const RATINGS: Rating[] = [
-  { value: 3, emoji: '😴', key: 'good' },
-  { value: 2, emoji: '😐', key: 'okay' },
-  { value: 1, emoji: '😣', key: 'bad' },
+  { value: 3, key: 'good' },
+  { value: 2, key: 'okay' },
+  { value: 1, key: 'bad' },
 ];
 
 export const ratingOf = (value: number | null | undefined) => RATINGS.find((r) => r.value === value) || null;

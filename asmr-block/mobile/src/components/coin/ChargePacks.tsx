@@ -1,14 +1,14 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { coinApi } from '@/api/endpoints';
+import { Setting } from '@/components/profile/Setting';
 import { Button } from '@/components/ui';
 import { notify } from '@/lib/dialog';
 import { storeOpen } from '@/lib/coins';
 import { buyCoins, recoverPurchases, rememberSubscriptions, storePrices } from '@/lib/coinStore';
-import { colors, plate, space, fonts } from '@/theme';
+import { colors } from '@/theme';
 import { useTranslation } from 'react-i18next';
 
 export const COIN_PACKS_KEY = ['coin', 'packs'] as const;
@@ -69,30 +69,21 @@ export function ChargePacks() {
   };
 
   return (
-    <View style={styles.card} testID="coin-charge">
-      <View style={styles.head}>
-        <Ionicons name="add-circle" size={20} color={colors.primaryText} />
-        <Text style={styles.title}>{t('charge.title')}</Text>
-      </View>
+    <Setting title={t('charge.title')} hint={Platform.OS === 'ios' ? t('charge.noteIos') : t('charge.noteAndroid')} testID="coin-charge">
       {packs.data.packs.map((p) => (
         <View key={p.productId} style={styles.row}>
           <Text style={styles.coins}>{t('common.coins', { count: p.coins })}</Text>
           <Text style={styles.price}>{prices[p.productId] ?? ''}</Text>
-          <Button compact title={t('charge.buy')} onPress={() => void buy(p.productId)}
+          <Button compact variant="secondary" title={t('charge.buy')} accessibilityLabel={`${t('common.coins', { count: p.coins })} ${t('charge.buy')}`} onPress={() => void buy(p.productId)}
             loading={busy === p.productId} disabled={busy !== null && busy !== p.productId} testID={`charge-${p.productId}`} />
         </View>
       ))}
-      <Text style={styles.note}>{Platform.OS === 'ios' ? t('charge.noteIos') : t('charge.noteAndroid')}</Text>
-    </View>
+    </Setting>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { ...plate, padding: space.lg, gap: space.sm },
-  head: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  title: { flex: 1, color: colors.text, fontSize: 18, fontFamily: fonts.display },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 2 },
-  coins: { flex: 1, color: colors.text, fontSize: 15, fontWeight: '700' },
-  price: { color: colors.muted, fontSize: 13 },
-  note: { color: colors.faint, fontSize: 12, lineHeight: 17 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 64, borderTopWidth: 1, borderTopColor: colors.border },
+  coins: { flex: 1, color: colors.text, fontSize: 16, lineHeight: 22, fontWeight: '500' },
+  price: { color: colors.muted, fontSize: 15, lineHeight: 21 },
 });

@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { Text } from '@/components/AppText';
 import { feedbackApi } from '@/api/endpoints';
+import { Setting } from '@/components/profile/Setting';
 import { notify } from '@/lib/dialog';
-import { colors, plate, radius, space, fonts } from '@/theme';
-import { Button } from './ui';
+import { colors } from '@/theme';
+import { Button, Field } from './ui';
 import { useTranslation } from 'react-i18next';
 
 /** 의견 보내기 (도움말 화면). 로그인 없이도 보낼 수 있어요 */
@@ -34,28 +35,17 @@ export function FeedbackForm({ page = 'app/help' }: { page?: string }) {
   };
 
   return (
-    <View style={styles.box} testID="feedback-form">
-      <Text style={styles.title}>{t('feedback.title')}</Text>
-      <Text style={styles.sub}>{t('feedback.lead')}</Text>
-      {sent ? <Text style={styles.thanks}>{t('feedback.thanks')}</Text> : null}
-      <TextInput style={[styles.input, styles.multi]} value={message} onChangeText={(text) => { setMessage(text); setSent(false); }}
-        placeholder={t('feedback.placeholder')} placeholderTextColor={colors.faint} multiline maxLength={2000}
-        textAlignVertical="top" testID="feedback-message" />
-      <TextInput style={styles.input} value={contact} onChangeText={setContact} placeholder={t('feedback.contact')}
-        placeholderTextColor={colors.faint} autoCapitalize="none" keyboardType="email-address" maxLength={100} testID="feedback-contact" />
-      <Button title={t('feedback.send')} icon="send" onPress={send} loading={sending} testID="feedback-send" />
-    </View>
+    <Setting title={t('feedback.title')} hint={t('feedback.lead')} testID="feedback-form">
+      <Field value={message} onChangeText={(text) => { setMessage(text); setSent(false); }} placeholder={t('feedback.placeholder')} accessibilityLabel={t('feedback.title')}
+        multiline maxLength={2000} textAlignVertical="top" testID="feedback-message" />
+      <Field value={contact} onChangeText={setContact} placeholder={t('feedback.contact')} accessibilityLabel={t('feedback.contact')} style={{ marginTop: 12 }}
+        autoCapitalize="none" keyboardType="email-address" maxLength={100} testID="feedback-contact" />
+      <Button title={t('feedback.send')} variant="secondary" onPress={() => void send()} loading={sending} style={{ marginTop: 14 }} testID="feedback-send" />
+      {sent ? <Text style={styles.thanks} accessibilityLiveRegion="polite">{t('feedback.thanks')}</Text> : null}
+    </Setting>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { ...plate, padding: space.md, gap: space.sm },
-  title: { color: colors.text, fontSize: 19, fontFamily: fonts.display },
-  sub: { color: colors.muted, fontSize: 13, lineHeight: 19 },
-  thanks: { color: colors.primaryText, fontSize: 13, fontWeight: '700' },
-  input: {
-    backgroundColor: colors.bg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border,
-    color: colors.text, fontSize: 14, paddingHorizontal: space.md, paddingVertical: 10,
-  },
-  multi: { minHeight: 96 },
+  thanks: { color: colors.primaryText, fontSize: 15, lineHeight: 22, marginTop: 14 },
 });

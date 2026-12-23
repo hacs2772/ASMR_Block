@@ -1,31 +1,30 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Animated, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Text } from '@/components/AppText';
+import { Animated, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, ScrollView, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
-import { BlockLoader } from '@/components/BlockLoader';
-import { create } from 'zustand';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { libraryApi } from '@/api/endpoints';
 import type { Block } from '@/api/types';
-import { Button, Chip } from '@/components/ui';
-import { formatDuration } from '@/lib/format';
-import { boxSnapPoints, snapBoxHeight, toggleBoxHeight } from '@/lib/motion';
-import { brickWidth, editorBlockOf, useEditor } from '@/store/editor';
-import { categoryFallbackColor, colors, radius, space, fonts } from '@/theme';
-import { Brick } from './Brick';
-import { board, useDrag, useDragHandlers } from './drag';
-import { useCategoryIcon } from './useCategoryIcon';
-import { useTranslation } from 'react-i18next';
+import { REST_LIGHT } from '@/audio/usePreview';
+import { Text } from '@/components/AppText';
+import { BlockLoader } from '@/components/BlockLoader';
+import { GlassBlock, snapUnit } from '@/components/brand/GlassBlock';
+import { Button, Chip, ChipRow, LitDot, TextButton } from '@/components/ui';
+import { formatDuration, formatMinutes } from '@/lib/format';
+import { studsOf } from '@/lib/glass';
 import { groupLabel } from '@/lib/labels';
+import { boxSnapPoints, snapBoxHeight, toggleBoxHeight } from '@/lib/motion';
+import { editorBlockOf, mainLayout, useEditor } from '@/store/editor';
+import { colors, space } from '@/theme';
+import { board, dragHandlers, EDGE, useDrag } from './drag';
+import { useTranslation } from 'react-i18next';
 
-const TILE_HEIGHT = 38;
 const MIN_BOX = 160;
-
-/** 블록함이 커졌는지: 편집 화면이 아래 여백을 늘려 바닥판까지 올릴 수 있게 */
-export const useBlockBoxSize = create<{ expanded: boolean }>(() => ({ expanded: false }));
-const toEditorBlock = editorBlockOf;
+/** 블록함 블록의 돌기 한 칸(px) · 블록 왼쪽 옆면이 앞면보다 튀어나온 만큼 (이름을 옆면에 맞춤) */
+const TRAY_U = snapUnit(20);
+const SIDE = 0.46 * TRAY_U;
+const GAP = 20;
 
 /**
  * 블록함 높이 조절: 위쪽 손잡이를 위아래로 끌거나, 누르거나, "크게" 버튼으로.
@@ -43,7 +42,6 @@ function useBoxHeight(onSettled: () => void) {
     current.current = target;
     const bigger = target > points[0] + 8;
     setLarge(bigger);
-    useBlockBoxSize.setState({ expanded: bigger });
     Animated.spring(height, { toValue: target, speed: 18, bounciness: 3, useNativeDriver: false }).start(() => {
       onSettled();
       if (bigger) board.revealBoard();
@@ -64,17 +62,16 @@ function useBoxHeight(onSettled: () => void) {
   const tap = useTapGesture({ runOnJS: true, onActivate: () => animateTo(toggleBoxHeight(current.current, points)) });
   const handleGesture = useCompetingGestures(pan, tap);
   const toggle = () => animateTo(toggleBoxHeight(current.current, points));
-  // 편집 화면을 나가면 작은 크기로 다시 시작
-  useEffect(() => () => useBlockBoxSize.setState({ expanded: false }), []);
   return { height, large, handleGesture, toggle };
 }
 
 /**
- * 블록 상자 = 내 블록함 (블록 상점에서 담은 블록만).
- * 누르면 첫째 줄 끝에 붙고, 꾹 눌러 끌면 원하는 자리·시간에. 바닥판 블록을 여기로 끌어오면 빼기
+ * 내 블록함 (블록 상점에서 담은 블록만): 누르면 첫째 줄 끝에 딸깍, 꾹 눌러 끌면 원하는 자리에.
+ * 나무판 블록을 여기로 끌어오면 빼기
  */
 export function BlockBox() {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
   const library = useQuery({ queryKey: ['library'], queryFn: libraryApi.mine });
   const [groupId, setGroupId] = useState<number | null>(null);
   const mixTarget = useEditor((s) => s.mixTarget);
@@ -86,160 +83,143 @@ export function BlockBox() {
   const measureBox = useCallback(() => {
     boxRef.current?.measureInWindow((x, y, width) => { board.box = { x, y, width }; });
   }, []);
-  // 바닥판 블록을 여기로 끌면 빼기 → 위치를 기록해 둠
+  // 나무판 블록을 여기로 끌면 빼기 → 위치를 기록해 둠
   useEffect(() => { board.measureBox = measureBox; }, [measureBox]);
   const box = useBoxHeight(measureBox);
 
-  // 담은 블록의 대분류만 칩으로
+  // 담은 블록의 트리거 묶음만 칩으로
+  const mine = library.data;
   const groups = useMemo(() => {
     const map = new Map<number, { id: number; name: string; color: string }>();
-    for (const b of library.data ?? []) {
-      const c = b.category;
-      if (c) map.set(c.parentId ?? c.id, { id: c.parentId ?? c.id, name: groupLabel(c), color: c.color });
-    }
+    for (const { category: c } of mine ?? []) if (c) map.set(c.parentId ?? c.id, { id: c.parentId ?? c.id, name: groupLabel(c), color: c.color });
     return [...map.values()];
-  }, [library.data]);
-  const blocks = (library.data ?? []).filter((b) => groupId === null || (b.category?.parentId ?? b.category?.id) === groupId);
+  }, [mine]);
+  const blocks = (mine ?? []).filter((b) => groupId === null || (b.category?.parentId ?? b.category?.id) === groupId);
 
   return (
     <Animated.View style={[styles.box, { height: box.height }]}>
-    <View ref={boxRef} collapsable={false} onLayout={measureBox} style={{ flex: 1 }} testID="block-box">
-      {/* 손잡이: 위아래로 끌어서 크기 조절, 누르면 작게 ↔ 크게 */}
-      <GestureDetector gesture={box.handleGesture}>
-        <View collapsable={false} style={styles.handleArea} accessibilityRole="adjustable" accessibilityLabel={t('shelf.sizeA11y')} testID="box-handle">
-          <View style={styles.handle} />
+      <View ref={boxRef} collapsable={false} onLayout={measureBox} style={{ flex: 1 }} testID="block-box">
+        {/* 손잡이: 위아래로 끌어서 크기 조절, 누르면 작게 ↔ 크게 */}
+        <GestureDetector gesture={box.handleGesture}>
+          <View collapsable={false} style={styles.handleArea} accessible accessibilityRole="button" accessibilityLabel={t('shelf.sizeA11y')} testID="box-handle">
+            <View style={styles.handle} />
+          </View>
+        </GestureDetector>
+        <View style={styles.head}>
+          {mixTarget !== null ? (
+            <>
+              <LitDot />
+              <Text style={[styles.title, { color: colors.primaryText, flex: 1 }]} numberOfLines={1}>{t('shelf.forLayer', { time: formatDuration(mixTarget) })}</Text>
+              <TextButton title={t('common.cancel')} onPress={() => setMixTarget(null)} />
+            </>
+          ) : (
+            <>
+              <Text style={[styles.title, { marginRight: 'auto' }]} accessibilityRole="header">{t('shelf.title')}</Text>
+              <TextButton title={box.large ? t('shelf.small') : t('shelf.large')} accessibilityLabel={box.large ? t('shelf.smaller') : t('shelf.larger')} color={colors.muted}
+                onPress={box.toggle} testID="box-size" />
+              <TextButton title={t('shelf.more')} onPress={() => router.push('/explore')} role="link" testID="go-shop" />
+            </>
+          )}
         </View>
-      </GestureDetector>
-      <View style={styles.head}>
-        {mixTarget !== null ? (
-          <>
-            <Text style={styles.title}>{t('shelf.forLayer')}</Text>
-            <Text style={styles.hint} numberOfLines={1}>{t('shelf.from', { time: formatDuration(mixTarget) })}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={t('shelf.cancel')} onPress={() => setMixTarget(null)} hitSlop={8} style={styles.headLink}>
-              <Text style={styles.linkText}>{t('shelf.cancel')}</Text>
-            </Pressable>
-          </>
+
+        {library.isLoading ? <BlockLoader size="small" style={{ marginTop: space.lg }} /> : !mine?.length ? (
+          <View style={styles.empty}>
+            <Text style={styles.emptyTitle}>{t('shelf.emptyTitle')}</Text>
+            <Text style={styles.emptyText}>{t('shelf.emptyBody')}</Text>
+            <Button title={t('shelf.goShop')} variant="secondary" onPress={() => router.push('/explore')} style={{ alignSelf: 'flex-start', marginTop: 12 }} testID="empty-go-shop" />
+          </View>
         ) : (
           <>
-            <Text style={styles.title}>{t('shelf.title')} <Text style={styles.count}>{(library.data ?? []).length}</Text></Text>
-            <Text style={styles.hint} numberOfLines={1}>{t('shelf.tapHint')}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={box.large ? t('shelf.smaller') : t('shelf.larger')} onPress={box.toggle}
-              hitSlop={8} style={styles.sizeBtn} testID="box-size">
-              <Ionicons name={box.large ? 'contract-outline' : 'expand-outline'} size={13} color={colors.muted} />
-              <Text style={styles.sizeText}>{box.large ? t('shelf.small') : t('shelf.large')}</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={t('shelf.moreA11y')} onPress={() => router.push('/explore')}
-              hitSlop={8} testID="go-shop">
-              <Text style={styles.linkText}>{t('shelf.more')}</Text>
-            </Pressable>
+            {groups.length > 1 && (
+              <ChipRow style={{ marginTop: 2 }}>
+                <Chip small label={t('shelf.all')} active={groupId === null} onPress={() => setGroupId(null)} />
+                {groups.map((g) => <Chip key={g.id} small label={g.name} color={g.color} active={groupId === g.id} onPress={() => setGroupId(g.id)} />)}
+              </ChipRow>
+            )}
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.tiles, { paddingBottom: insets.bottom + 24 }]} scrollEnabled={!dragging} showsVerticalScrollIndicator={false}>
+              {blocks.map((b) => <Tile key={b.id} block={b} />)}
+            </ScrollView>
           </>
         )}
+
+        {dragging && (
+          <View style={styles.drop}>
+            {dropHere && <LitDot size={7} />}
+            <Text style={[styles.dropText, dropHere && { color: colors.text }]}>{t('shelf.dropToRemove')}</Text>
+          </View>
+        )}
       </View>
-
-      {library.isLoading ? (
-        <BlockLoader size="small" style={{ marginTop: space.lg }} />
-      ) : (library.data ?? []).length === 0 ? (
-        <View style={styles.empty}>
-          <Text style={styles.emptyTitle}>{t('shelf.emptyTitle')}</Text>
-          <Text style={styles.emptyText}>{t('shelf.emptyBody')}</Text>
-          <Button title={t('shelf.goShop')} icon="storefront-outline" onPress={() => router.push('/explore')} style={{ alignSelf: 'stretch' }} testID="empty-go-shop" />
-        </View>
-      ) : (
-        <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipBar} contentContainerStyle={styles.chips}>
-            <Chip label={t('shelf.all')} active={groupId === null} onPress={() => setGroupId(null)} />
-            {groups.map((g) => (
-              <Chip key={g.id} label={g.name} color={g.color} active={groupId === g.id} onPress={() => setGroupId(g.id)} />
-            ))}
-          </ScrollView>
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.tiles} scrollEnabled={!dragging}>
-            {blocks.map((b) => <Tile key={b.id} block={b} />)}
-          </ScrollView>
-        </>
-      )}
-
-      {dragging && (
-        <View pointerEvents="none" style={[styles.drop, dropHere && styles.dropHot]}>
-          <Text style={styles.dropText}>{t('shelf.dropToRemove')}</Text>
-        </View>
-      )}
-    </View>
     </Animated.View>
   );
 }
 
-/** 블록 상자 블록: 누르면 추가(둘째 줄 시간을 골라 뒀으면 그 시간에), 꾹 눌러 끌면 원하는 곳에 */
+/** 방금 끼운 블록이 보이게 판을 넘김 (판이 그만큼 길어진 다음에) */
+const showEnd = () => setTimeout(() => {
+  const placed = mainLayout(useEditor.getState().main.items);
+  const last = placed[placed.length - 1];
+  const { width } = board.viewport;
+  if (!last || !width) return;
+  const end = (EDGE + last.x + last.n) * board.u;
+  if (end > board.scrollX + width - 24 || end < board.scrollX) board.scrollTo(Math.max(0, end - width * 0.8), true);
+}, 60);
+
+/** 블록함 블록: 누르면 끼우기(얹을 자리를 골라 뒀으면 그 자리에), 꾹 눌러 끌면 원하는 곳에 */
 function Tile({ block }: { block: Block }) {
   const { t } = useTranslation();
-  const handlers = useDragHandlers();
-  const iconOf = useCategoryIcon();
-  const width = Math.min(brickWidth(block.duration), 180);
+  const { width: screen } = useWindowDimensions();
+  const [down, setDown] = useState(false);
+  const room = screen - space.page * 2;
+  const n = Math.min(studsOf(block.duration), Math.floor((room - SIDE) / TRAY_U));
+  // 짧은 블록은 화면 폭을 똑같이 나눈 칸에 (이름이 되도록 한 줄로)
+  const columns = Math.floor((room + GAP) / (92 + GAP));
+  const cell = Math.floor((room - GAP * (columns - 1)) / columns);
 
   const add = () => {
     const editor = useEditor.getState();
-    if (editor.mixTarget !== null && editor.mix.enabled) {
-      editor.addMix(toEditorBlock(block), editor.mixTarget);
-    } else {
-      editor.addMain(toEditorBlock(block));
-      setTimeout(() => board.scrollToEnd(), 60);
+    if (editor.mixTarget !== null) editor.addMix(editorBlockOf(block), editor.mixTarget);
+    else {
+      editor.addMain(editorBlockOf(block));
+      showEnd();
     }
   };
-  const tap = useTapGesture({ runOnJS: true, onActivate: add });
+  const tap = useTapGesture({ runOnJS: true, onBegin: () => setDown(true), onActivate: add, onFinalize: () => setDown(false) });
   const pan = usePanGesture({
     runOnJS: true,
     activateAfterLongPress: 200,
-    onActivate: (e) => handlers.onStart({ kind: 'new', block: toEditorBlock(block) }, e.absoluteX, e.absoluteY, e.x, e.y,
-      brickWidth(block.duration), TILE_HEIGHT),
-    onUpdate: (e) => handlers.onMove(e.absoluteX, e.absoluteY),
-    onDeactivate: (e) => handlers.onEnd(e.canceled),
-    onFinalize: () => { if (useDrag.getState().source) handlers.onEnd(true); },
+    onActivate: (e) => dragHandlers.onStart({ kind: 'new', block: editorBlockOf(block) }, e.absoluteX, e.absoluteY, e.x, e.y),
+    onUpdate: (e) => dragHandlers.onMove(e.absoluteX, e.absoluteY),
+    onDeactivate: (e) => dragHandlers.onEnd(e.canceled),
+    onFinalize: () => { if (useDrag.getState().source) dragHandlers.onEnd(true); },
   });
   const gesture = useCompetingGestures(pan, tap);
 
   return (
-    <View style={[styles.tile, { width: Math.max(width, 80) }]}>
-      <GestureDetector gesture={gesture}>
-        <View collapsable={false} accessibilityRole="button" accessibilityLabel={t('shelf.insert', { title: block.title })} testID={`tile-${block.id}`}>
-          <Brick color={block.category?.color ?? categoryFallbackColor} width={width} height={TILE_HEIGHT}
-            icon={iconOf(block.category)} title={block.title} minutes={block.duration / 60} design={block.design} />
-        </View>
-      </GestureDetector>
-      <Text style={styles.tileName} numberOfLines={2}>{block.title} <Text style={styles.tileTime}>{formatDuration(block.duration)}</Text></Text>
-    </View>
+    <GestureDetector gesture={gesture}>
+      <View style={{ width: Math.max(n * TRAY_U + SIDE, cell), paddingLeft: SIDE }} collapsable={false} accessible accessibilityRole="button"
+        accessibilityLabel={t('shelf.insert', { title: block.title })} testID={`tile-${block.id}`}>
+        <GlassBlock category={block.category} cover={block.design?.coverUrl} n={n} u={TRAY_U} on={down ? 0.9 : REST_LIGHT} />
+        <Text style={styles.tileName} numberOfLines={2}>{block.title}</Text>
+        <Text style={styles.tileTime}>{formatMinutes(block.duration)}</Text>
+      </View>
+    </GestureDetector>
   );
 }
 
 const styles = StyleSheet.create({
-  box: {
-    backgroundColor: colors.card, borderTopLeftRadius: 22, borderTopRightRadius: 22,
-    borderWidth: 1, borderBottomWidth: 0, borderColor: colors.border, overflow: 'hidden',
-  },
-  handleArea: { alignItems: 'center', paddingTop: 8, paddingBottom: 6 },
-  handle: { width: 44, height: 5, borderRadius: 3, backgroundColor: colors.borderStrong },
-  count: { color: colors.faint, fontSize: 13, fontWeight: '600' },
-  sizeBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 3, borderWidth: 1, borderColor: colors.border,
-    borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2,
-  },
-  sizeText: { color: colors.muted, fontSize: 11, fontWeight: '600' },
-  headLink: { marginLeft: 'auto' },
-  head: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm, paddingHorizontal: space.lg },
-  title: { color: colors.text, fontSize: 19, flexShrink: 0, fontFamily: fonts.display },
-  hint: { color: colors.faint, fontSize: 12, flex: 1, minWidth: 0 },
-  linkText: { color: colors.primaryText, fontSize: 13, fontWeight: '700' },
-  chipBar: { flexGrow: 0, flexShrink: 0 },
-  chips: { gap: 6, paddingHorizontal: space.lg, paddingVertical: space.sm },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, paddingHorizontal: space.lg, paddingBottom: space.xl, paddingTop: 4 },
-  tile: { gap: 4 },
-  tileName: { color: colors.text, fontSize: 12, lineHeight: 15 },
-  tileTime: { color: colors.faint },
-  empty: { padding: space.lg, gap: space.sm, alignItems: 'center' },
-  emptyTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
-  emptyText: { color: colors.muted, fontSize: 12, textAlign: 'center', lineHeight: 18 },
+  box: { backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.border, overflow: 'hidden' },
+  handleArea: { alignItems: 'center', paddingTop: 9, paddingBottom: 3 },
+  handle: { width: 38, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 18, paddingHorizontal: space.page, minHeight: 44 },
+  title: { color: colors.text, fontSize: 16, lineHeight: 22, fontWeight: '500', flexShrink: 1 },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', columnGap: GAP, rowGap: 28, paddingHorizontal: space.page, paddingTop: 30 },
+  tileName: { color: colors.muted, fontSize: 14, lineHeight: 19, marginTop: 10, marginLeft: -SIDE },
+  tileTime: { color: colors.faint, fontSize: 13, lineHeight: 18, marginLeft: -SIDE },
+  empty: { paddingHorizontal: space.page, paddingTop: 6 },
+  emptyTitle: { color: colors.text, fontSize: 16, lineHeight: 22 },
+  emptyText: { color: colors.muted, fontSize: 15, lineHeight: 22, marginTop: 4 },
   drop: {
-    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, margin: 8, borderRadius: radius.lg, borderWidth: 2, borderStyle: 'dashed',
-    borderColor: colors.danger, backgroundColor: 'rgba(24,12,18,0.9)', alignItems: 'center', justifyContent: 'center',
+    position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12,
+    backgroundColor: colors.veil, pointerEvents: 'none',
   },
-  dropHot: { backgroundColor: 'rgba(70,16,28,0.95)' },
-  dropText: { color: colors.danger, fontSize: 16, fontWeight: '800' },
+  dropText: { color: colors.muted, fontSize: 17, lineHeight: 24 },
 });

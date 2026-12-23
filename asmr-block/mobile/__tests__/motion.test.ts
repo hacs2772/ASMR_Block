@@ -1,4 +1,4 @@
-import { boxSnapPoints, samePreview, snapBoxHeight, tiltFor, toggleBoxHeight, MAX_TILT_DEG } from '@/lib/motion';
+import { boxSnapPoints, edgeSpeed, samePreview, snapBoxHeight, tiltFor, toggleBoxHeight, MAX_TILT_DEG } from '@/lib/motion';
 
 describe('끄는 동안 다시 그리기 줄이기', () => {
   it('놓일 자리가 같으면 같다고 봄', () => {
@@ -22,6 +22,17 @@ describe('끄는 블록 기울기', () => {
   it('아무리 빨리 끌어도 최대 9도', () => {
     expect(tiltFor(500)).toBe(MAX_TILT_DEG);
     expect(tiltFor(-500)).toBe(-MAX_TILT_DEG);
+  });
+});
+
+describe('가장자리에 들고 있으면 판이 넘어감', () => {
+  it('가운데면 멈춤, 끝에 가까울수록 빠르게, 너무 빠르지는 않게', () => {
+    expect(edgeSpeed(200, 390)).toBe(0);
+    expect(edgeSpeed(360, 390)).toBeGreaterThan(0);
+    expect(edgeSpeed(385, 390)).toBeGreaterThan(edgeSpeed(360, 390));
+    expect(edgeSpeed(20, 390)).toBeLessThan(0);
+    expect(edgeSpeed(900, 390)).toBe(12);
+    expect(edgeSpeed(-900, 390)).toBe(-12);
   });
 });
 

@@ -1,242 +1,272 @@
-import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
-import { Text } from '@/components/AppText';
-import { Brick } from '@/components/editor/Brick';
-import type { GuideArtKind } from '@/lib/guide';
-import { colors, radius, triggerColor } from '@/theme';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Animated, Easing, Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { Text } from '@/components/AppText';
+import { Bench, FadeEdge, ROW_BOTTOM, type BenchCombo } from '@/components/brand/Bench';
+import { GlassBlock, Glow, snapUnit } from '@/components/brand/GlassBlock';
+import { roomLampImage, roomNightImage } from '@/components/brand/glassImages';
+import { NATIVE } from '@/components/brand/light';
+import { Shelf, SHELF_LABEL, SHELF_TOP } from '@/components/brand/Shelf';
+import { LitDot } from '@/components/ui';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
+import type { GuideArtKind } from '@/lib/guide';
+import { colors, display, glow } from '@/theme';
 
 /**
- * 사용법 카드 위의 움직이는 그림 (264×150). 진짜 화면처럼 바닥판·블록함·블록으로 보여 줌.
- * "동작 줄이기"를 켠 사람에게는 끝난 모습 그대로 멈춰 있음
+ * 사용법 창 위의 움직이는 그림: 진짜 화면과 같은 선반·나무판 위에서 손가락이 하는 일 (4초마다 되풀이, 웹 GuideArt.jsx와 같은 장면).
+ * 45%쯤에 일이 끝난 뒤 92%까지 그대로. "동작 줄이기"를 켠 사람에게는 끝난 모습으로 멈춰 있음
  */
-export const ART_W = 264;
-export const ART_H = 150;
-const BRICK_H = 30;
-const NO_NAME = 999; // 그림 속 블록에는 이름을 안 씀
+export const ART_H = 240;
+const U = snapUnit(32);
+const REST = 0.3;
+const TURN_MS = 4000;
+const DONE = 0.82;
 
-function useLoop(duration: number) {
+function useTurn() {
   const [p] = useState(() => new Animated.Value(0));
-  const [reduce, setReduce] = useState(false);
+  const calm = useReduceMotion();
   useEffect(() => {
-    let alive = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((v) => alive && setReduce(v)).catch(() => {});
-    return () => { alive = false; };
-  }, []);
-  useEffect(() => {
-    if (reduce) {
-      p.setValue(0.75);
+    if (calm) {
+      p.setValue(DONE);
       return undefined;
     }
-    const loop = Animated.loop(Animated.timing(p, { toValue: 1, duration, easing: Easing.linear, useNativeDriver: true }));
+    p.setValue(0);
+    const loop = Animated.loop(Animated.timing(p, { toValue: 1, duration: TURN_MS, easing: Easing.linear, useNativeDriver: NATIVE }));
     loop.start();
     return () => loop.stop();
-  }, [p, duration, reduce]);
+  }, [p, calm]);
   return p;
 }
 
-const at = (p: Animated.Value, input: number[], output: number[]) =>
-  p.interpolate({ inputRange: input, outputRange: output, extrapolate: 'clamp' });
-
-function Piece({ color, icon, width, x, y }: { color: string; icon: Parameters<typeof Brick>[0]['icon']; width: number; x: number; y: number }) {
-  return (
-    <View style={{ position: 'absolute', left: x, top: y }}>
-      <Brick color={color} width={width} height={BRICK_H} icon={icon} title="" labelMinWidth={NO_NAME} />
-    </View>
-  );
+/** 한 바퀴(0~1)의 이 때 이 값. 값이 바뀌는 동안은 부드럽게 출발하고 멈춤 */
+function at(p: Animated.Value, when: number[], values: number[]) {
+  const xs: number[] = [];
+  const ys: number[] = [];
+  when.forEach((x, i) => {
+    xs.push(x);
+    ys.push(values[i]);
+    if (i + 1 >= when.length || values[i + 1] === values[i]) return;
+    for (const [far, done] of [[0.25, 0.1], [0.5, 0.5], [0.75, 0.9]]) {
+      xs.push(x + (when[i + 1] - x) * far);
+      ys.push(values[i] + (values[i + 1] - values[i]) * done);
+    }
+  });
+  return p.interpolate({ inputRange: xs, outputRange: ys });
 }
 
-/** 블록함 → 바닥판으로 꾹 눌러 끌어 놓기 */
-function DragArt() {
+const litAt = (p: Animated.Value) => at(p, [0, 0.38, 0.5, 0.92, 1], [REST, REST, 1, 1, REST]);
+const lateAt = (p: Animated.Value) => at(p, [0, 0.5, 0.62, 0.92, 1], [0, 0, 1, 1, 0]);
+
+/** 톡: 다가와서 누르고 사라짐 */
+function Tap({ p, style }: { p: Animated.Value; style: ViewStyle }) {
+  const [v] = useState(() => ({
+    opacity: at(p, [0, 0.14, 0.46, 0.58, 1], [0, 1, 1, 0, 0]),
+    x: at(p, [0, 0.14, 0.32, 1], [60, 60, 0, 0]),
+    y: at(p, [0, 0.14, 0.32, 1], [40, 40, 0, 0]),
+    scale: at(p, [0, 0.32, 0.38, 0.46, 1], [1, 1, 0.76, 1, 1]),
+  }));
+  return <Animated.View style={[styles.finger, style, { opacity: v.opacity, transform: [{ translateX: v.x }, { translateY: v.y }, { scale: v.scale }] }]} />;
+}
+
+function Frame({ children, style, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; testID: string }) {
+  return <View style={[styles.art, style]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden testID={testID}>{children}</View>;
+}
+
+const SHELF_BLOCKS = [{ code: 'tap.tapping', n: 3 }, { code: 'rain.rain', n: 4 }, { code: 'crinkle.leaf', n: 3 }].map((b, i) => ({ ...b, x: 40 + i * 168 }));
+
+/** 상점 선반에서 "담기"를 누르면 불이 켜지고 블록함으로 */
+function CollectArt({ width }: { width: number }) {
   const { t } = useTranslation();
-  const p = useLoop(3400);
-  const from = { x: 102, y: 108 };
-  const to = { x: 152, y: 18 };
-  const tx = at(p, [0, 0.24, 0.6, 1], [0, 0, to.x - from.x, to.x - from.x]);
-  const ty = at(p, [0, 0.24, 0.6, 1], [0, 0, to.y - from.y, to.y - from.y]);
-  const lift = at(p, [0, 0.12, 0.2, 0.6, 0.66, 0.7, 1], [1, 1, 1.1, 1.1, 0.94, 1, 1]);
-  const finger = at(p, [0, 0.06, 0.12, 0.6, 0.68, 1], [0, 0, 0.9, 0.9, 0, 0]);
-  const press = at(p, [0.12, 0.17, 0.22], [1.25, 0.85, 0.95]);
-  const show = at(p, [0, 0.04, 0.9, 1], [0, 1, 1, 0]);
-  const slot = at(p, [0, 0.24, 0.3, 0.56, 0.62, 1], [0, 0, 1, 1, 0, 0]);
+  const p = useTurn();
+  const [v] = useState(() => ({
+    lit: litAt(p),
+    before: at(p, [0, 0.38, 0.42, 0.94, 1], [1, 1, 0, 0, 1]),
+    after: at(p, [0, 0.42, 0.5, 0.9, 0.96, 1], [0, 0, 1, 1, 0, 0]),
+  }));
   return (
-    <View style={art.box} testID="guide-art-drag">
-      <View style={[art.plate, { top: 6, height: 58 }]}>
-        <Text style={art.tag}>{t('guideArt.plate')}</Text>
-      </View>
-      <Piece color={triggerColor.tap} icon="hand-left" width={64} x={14} y={18} />
-      <Piece color={triggerColor.rain} icon="rainy" width={72} x={80} y={18} />
-      <Animated.View style={[art.slot, { left: to.x, top: to.y, width: 62, opacity: slot }]} />
-      <View style={[art.shelf, { top: 92, height: 54 }]}>
-        <Text style={art.tag}>{t('guideArt.myBlocks')}</Text>
-      </View>
-      <Piece color={triggerColor.whisper} icon="chatbubble-ellipses" width={58} x={22} y={from.y} />
-      <View style={[art.ghost, { left: from.x, top: from.y, width: 62 }]} />
-      <Piece color={triggerColor.slime} icon="color-fill" width={58} x={186} y={from.y} />
-      <Animated.View style={{ position: 'absolute', left: from.x, top: from.y, opacity: show, transform: [{ translateX: tx }, { translateY: ty }, { scale: lift }] }}>
-        <Brick color={triggerColor.crinkle} width={62} height={BRICK_H} icon="document-text" title="" labelMinWidth={NO_NAME} />
-        <Animated.View style={[art.finger, { left: 18, top: 8, opacity: finger, transform: [{ scale: press }] }]} />
-      </Animated.View>
-    </View>
+    <Frame testID="guide-art-collect">
+      <Shelf u={U} width={width} style={{ marginTop: -46, height: ART_H + 46 }}>
+        {SHELF_BLOCKS.map((b, i) => (
+          <Glow key={b.code} kind="s" category={{ code: b.code }} n={b.n} u={U} on={i ? REST : v.lit} style={{ left: b.x - 4 * U, top: (SHELF_TOP - 2.969) * U }} />
+        ))}
+        {[...SHELF_BLOCKS].reverse().map((b) => (
+          <GlassBlock key={b.code} category={{ code: b.code }} n={b.n} u={U} on={b.x === 40 ? v.lit : REST} style={{ position: 'absolute', left: b.x, top: SHELF_TOP * U }} />
+        ))}
+        {SHELF_BLOCKS.map((b, i) => (
+          <View key={b.code} style={[styles.label, { left: b.x - 0.4 * U }]}>
+            <Text style={styles.name}>{t(`cat.${b.code.replace('.', '__')}`)}</Text>
+            <Animated.View style={[styles.add, i === 0 && { opacity: v.before }]}><Text style={styles.addText}>{t('guideArt.add')}</Text></Animated.View>
+            {i === 0 ? <Animated.View style={[styles.inBox, { opacity: v.after }]}><Text style={styles.inBoxText}>{t('guideArt.inBox')}</Text></Animated.View> : null}
+          </View>
+        ))}
+      </Shelf>
+      <Tap p={p} style={{ left: 46, top: 184 }} />
+    </Frame>
   );
 }
 
-/** 상점 카드의 "블록 담기" → 내 블록함으로 쏙 */
-function CollectArt() {
+const DRAG_COMBO: BenchCombo = { main: [{ code: 'rain.rain', duration: 180 }, { code: 'crinkle.leaf', duration: 120 }], mix: [] };
+const DRAG_FROM = { x: -2.9 * U, y: 3.35 * U };
+
+/** 블록함의 블록을 꾹 눌러 나무판으로: 돌기에 딸깍 */
+function DragArt({ width }: { width: number }) {
   const { t } = useTranslation();
-  const p = useLoop(3000);
-  const pulse = at(p, [0, 0.1, 0.16, 0.22, 1], [1, 1, 0.9, 1, 1]);
-  const fly = at(p, [0, 0.22, 0.62, 1], [0, 0, 1, 1]);
-  const tx = fly.interpolate({ inputRange: [0, 1], outputRange: [0, 136] });
-  const ty = fly.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -26, 6] });
-  const sc = fly.interpolate({ inputRange: [0, 1], outputRange: [1, 0.45] });
-  const op = at(p, [0, 0.22, 0.24, 0.6, 0.66, 1], [0, 0, 1, 1, 0, 0]);
-  const bump = at(p, [0, 0.6, 0.66, 0.74, 1], [1, 1, 1.18, 1, 1]);
+  const p = useTurn();
+  const [v] = useState(() => ({
+    lit: litAt(p),
+    opacity: at(p, [0, 0.06, 0.92, 1], [0, 1, 1, 0]),
+    x: at(p, [0, 0.22, 0.42, 1], [DRAG_FROM.x, DRAG_FROM.x, 0, 0]),
+    y: at(p, [0, 0.18, 0.22, 0.42, 0.47, 0.51, 1], [DRAG_FROM.y, DRAG_FROM.y, DRAG_FROM.y - 6, -12, 2, 0, 0]),
+    hold: at(p, [0, 0.06, 0.16, 0.46, 0.54, 1], [0, 0, 1, 1, 0, 0]),
+    holdSize: at(p, [0, 0.06, 0.16, 0.46, 0.54, 1], [1.5, 1.5, 1, 1, 1.4, 1.4]),
+  }));
   return (
-    <View style={art.box} testID="guide-art-collect">
-      <View style={[art.plate, { left: 6, top: 10, width: 128, height: 130 }]} />
-      <Piece color={triggerColor.tap} icon="hand-left" width={92} x={24} y={34} />
-      <Animated.View style={[art.pill, { left: 26, top: 94, transform: [{ scale: pulse }] }]}>
-        <Ionicons name="add-circle" size={13} color={colors.white} />
-        <Text style={art.pillText}>{t('guideArt.add')}</Text>
+    <Frame testID="guide-art-drag">
+      <Bench combo={DRAG_COMBO} u={U} s={1.25} h={4.7} width={width} on={REST} fade={false} melt={false} />
+      <FadeEdge side="top" size={1.8 * U} color={colors.plate} />
+      {/* 블록함의 블록은 몇 번이고 다시 쓸 수 있어서 끌고 나도 그 자리에 남음 */}
+      <GlassBlock category={{ code: 'tap.tapping' }} n={3} u={U} style={{ position: 'absolute', left: 6.25 * U + DRAG_FROM.x, top: 1.119 * U + DRAG_FROM.y, opacity: 0.45 }} />
+      <Text style={styles.boxName}>{t('guideArt.myBlocks')}</Text>
+      {/* 끌리는 블록: 놓일 자리(셋째)에 그려 두고, 블록함 자리에서 옮겨 옴 */}
+      <Animated.View style={{ position: 'absolute', left: 6.25 * U, top: 1.119 * U, opacity: v.opacity, transform: [{ translateX: v.x }, { translateY: v.y }] }}>
+        <GlassBlock category={{ code: 'tap.tapping' }} n={3} u={U} on={v.lit} />
+        <Animated.View style={[styles.finger, { left: 34, top: 20, opacity: v.hold, transform: [{ scale: v.holdSize }] }]} />
       </Animated.View>
-      <Ionicons name="arrow-forward" size={18} color={colors.faint} style={{ position: 'absolute', left: 148, top: 62 }} />
-      <Animated.View style={[art.tray, { transform: [{ scale: bump }] }]}>
-        <Ionicons name="file-tray-full" size={34} color={colors.primaryText} />
-        <Text style={art.trayText}>{t('guideArt.myBlocks')}</Text>
-      </Animated.View>
-      <Animated.View style={{ position: 'absolute', left: 40, top: 34, opacity: op, transform: [{ translateX: tx }, { translateY: ty }, { scale: sc }] }}>
-        <Brick color={triggerColor.tap} width={60} height={BRICK_H} icon="hand-left" title="" labelMinWidth={NO_NAME} />
-      </Animated.View>
-    </View>
+    </Frame>
   );
 }
 
-/** 사전 guideArt.* 키 */
-const TIMES = ['loop', 'm30', 'h1', 'h3', 'h8'];
-const CHIP_W = 48;
+const TIMES = ['m30', 'h1', 'h3', 'h8'];
+const FIRST = 0;
+const PICK = TIMES.length - 1;
+
 /** 얼마나 들을까요? 고르기 → 저장 → 완성본 만드는 중 */
 function TimeArt() {
   const { t } = useTranslation();
-  const p = useLoop(3600);
-  const x = at(p, [0, 0.12, 0.2, 0.32, 0.4, 1], [CHIP_W * 1, CHIP_W * 1, CHIP_W * 2, CHIP_W * 2, CHIP_W * 4, CHIP_W * 4]);
-  const save = at(p, [0, 0.46, 0.52, 0.58, 1], [1, 1, 0.9, 1, 1]);
-  const fill = at(p, [0, 0.58, 0.95, 1], [-200, -200, 0, 0]);
+  const p = useTurn();
+  const [v] = useState(() => ({
+    picked: at(p, [0, 0.26, 0.34, 0.92, 1], [0, 0, 1, 1, 0]),
+    press: at(p, [0, 0.42, 0.47, 0.53, 1], [1, 1, 0.94, 1, 1]),
+    fill: at(p, [0, 0.5, 0.9, 1], [0, 0, 1, 1]),
+    fillOpacity: at(p, [0, 0.97, 1], [1, 1, 0]),
+    late: lateAt(p),
+  }));
+  // 불빛 점이 "30분" 아래에서 "8시간" 아래로 (글자 폭은 언어마다 달라서 재서 씀)
+  const [centers, setCenters] = useState<Record<number, number>>({});
+  const from = centers[FIRST];
+  const to = centers[PICK];
   return (
-    <View style={art.box} testID="guide-art-time">
-      <Text style={[art.caption, { top: 6 }]}>{t('guideArt.howLong')}</Text>
-      <View style={{ position: 'absolute', left: 12, top: 28, flexDirection: 'row' }}>
-        {TIMES.map((k) => <View key={k} style={art.chip}><Text style={art.chipText} numberOfLines={1}>{t(`guideArt.${k}`)}</Text></View>)}
-        <Animated.View style={[art.chipOn, { transform: [{ translateX: x }] }]} />
+    <Frame style={styles.time} testID="guide-art-time">
+      <Text style={styles.howLong}>{t('guideArt.howLong')}</Text>
+      <View style={styles.times}>
+        {TIMES.map((k, i) => (
+          <View key={k} onLayout={(e) => { const { x, width } = e.nativeEvent.layout; setCenters((c) => ({ ...c, [i]: x + width / 2 })); }}>
+            <Text style={styles.timeWord}>{t(`guideArt.${k}`)}</Text>
+            {i === PICK ? <Animated.View style={[StyleSheet.absoluteFill, { opacity: v.picked }]}><Text style={[styles.timeWord, { color: colors.text }]}>{t(`guideArt.${k}`)}</Text></Animated.View> : null}
+          </View>
+        ))}
+        {from !== undefined && to !== undefined ? (
+          <Animated.View key={`${from}-${to}`} style={[styles.timeDot, { transform: [{ translateX: at(p, [0, 0.2, 0.34, 0.92, 1], [from, from, to, to, from]) }] }]}><LitDot /></Animated.View>
+        ) : null}
       </View>
-      <Animated.View style={[art.save, { transform: [{ scale: save }] }]}><Text style={art.saveText}>{t('guideArt.save')}</Text></Animated.View>
-      <View style={art.barTrack}>
-        <Animated.View style={[art.barFill, { transform: [{ translateX: fill }] }]} />
+      <View style={styles.saveRow}>
+        <Animated.View style={[styles.save, { transform: [{ scale: v.press }] }]}><Text style={styles.saveText}>{t('guideArt.save')}</Text></Animated.View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={styles.bar}><Animated.View style={[styles.barOn, { opacity: v.fillOpacity, transform: [{ scaleX: v.fill }] }]} /></View>
+          <Animated.View style={{ opacity: v.late, marginTop: 8 }}><Text style={styles.building}>{t('guideArt.building')}</Text></Animated.View>
+        </View>
       </View>
-      <Text style={[art.caption, { top: 126 }]}>{t('guideArt.building')}</Text>
-    </View>
+    </Frame>
   );
 }
 
-/** 화면을 꺼도 들리고, 정한 시간에 스르르 */
+/** 불을 끄면 블록이 켜지고, 정한 시간이 되면 스르르 꺼짐 */
 function SleepArt() {
   const { t } = useTranslation();
-  const p = useLoop(3200);
-  const dim = at(p, [0, 0.3, 0.45, 0.85, 1], [0, 0, 0.55, 0.55, 0]);
-  const bars = [0, 1, 2, 3].map((i) => at(p, [0, 0.25, 0.5, 0.75, 1], i % 2 ? [0.5, 1, 0.4, 0.9, 0.5] : [1, 0.4, 0.9, 0.5, 1]));
+  const p = useTurn();
+  const [v] = useState(() => ({
+    lamp: at(p, [0, 0.18, 0.26, 0.94, 1], [1, 1, 0, 0, 1]),
+    dark: at(p, [0, 0.46, 0.84, 0.94, 1], [0, 0, 0.88, 0.88, 0]),
+    late: lateAt(p),
+  }));
   return (
-    <View style={art.box} testID="guide-art-sleep">
-      <View style={art.phone}>
-        <Text style={art.clock}>{t('guideArt.clock')}</Text>
-        <View style={art.lockCard}>
-          <View style={{ flex: 1 }}>
-            <Text style={art.lockTitle} numberOfLines={1}>{t('guideArt.comboName')}</Text>
-            <View style={{ flexDirection: 'row', gap: 3, height: 16, alignItems: 'center', marginTop: 4 }}>
-              {bars.map((s, i) => <Animated.View key={i} style={[art.bar, { transform: [{ scaleY: s }] }]} />)}
-            </View>
-          </View>
-          <Ionicons name="pause" size={16} color={colors.text} />
-        </View>
-        <Text style={art.sleepText}>{t('guideArt.fades')}</Text>
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, art.dim, { opacity: dim }]} />
-      </View>
-      <Ionicons name="moon" size={22} color={colors.primaryText} style={{ position: 'absolute', right: 34, top: 18 }} />
-    </View>
+    <Frame testID="guide-art-sleep">
+      <Image source={roomNightImage} resizeMode="cover" fadeDuration={0} style={styles.photo} />
+      <Animated.Image source={roomLampImage} resizeMode="cover" fadeDuration={0} style={[styles.photo, { opacity: v.lamp }]} />
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, opacity: v.dark }]} />
+      <Animated.View style={[styles.fades, { opacity: v.late }]}><Text style={styles.word}>{t('guideArt.fades')}</Text></Animated.View>
+    </Frame>
   );
 }
 
-/** 바닥판 블록 누르면 복제·빼기, 레이어드로 둘째 줄 */
-function EditArt() {
+const EDIT_COMBO: BenchCombo = { main: [{ code: 'tap.tapping', duration: 180 }, { code: 'crinkle.leaf', duration: 180 }, { code: 'whisper.whisper', duration: 240 }], mix: [] };
+
+/** 쌓은 블록을 누르면 복제·빼기, 위에 얹으면 레이어드(둘째 줄) */
+function EditArt({ width }: { width: number }) {
   const { t } = useTranslation();
-  const p = useLoop(3400);
-  const bubble = at(p, [0, 0.08, 0.16, 0.5, 0.58, 1], [0, 0, 1, 1, 0, 0]);
-  const layer = at(p, [0, 0.5, 0.62, 0.92, 1], [0, 0, 1, 1, 0]);
-  const layerX = at(p, [0, 0.5, 0.62, 1], [40, 40, 0, 0]);
+  const p = useTurn();
+  const [v] = useState(() => {
+    const lit = litAt(p);
+    return {
+      on: (_row: 0 | 1, i: number) => (i === 1 ? lit : REST),
+      bubble: at(p, [0, 0.38, 0.44, 0.58, 0.64, 1], [0, 0, 1, 1, 0, 0]),
+      bubbleY: at(p, [0, 0.38, 0.44, 1], [6, 6, 0, 0]),
+      layer: at(p, [0, 0.58, 0.7, 0.92, 1], [0, 0, 1, 1, 0]),
+      layerX: at(p, [0, 0.58, 0.7, 1], [26, 26, 0, 0]),
+      layerY: at(p, [0, 0.58, 0.7, 0.74, 1], [-26, -26, -8, 0, 0]),
+      word: at(p, [0, 0.68, 0.76, 0.92, 1], [0, 0, 1, 1, 0]),
+    };
+  });
   return (
-    <View style={art.box} testID="guide-art-edit">
-      <View style={[art.plate, { top: 34, height: 104 }]} />
-      <Piece color={triggerColor.tap} icon="hand-left" width={66} x={16} y={52} />
-      <View style={{ position: 'absolute', left: 86, top: 52 }}>
-        <Brick color={triggerColor.crinkle} width={66} height={BRICK_H} icon="document-text" title="" labelMinWidth={NO_NAME} selected />
-      </View>
-      <Piece color={triggerColor.whisper} icon="chatbubble-ellipses" width={66} x={156} y={52} />
-      <Animated.View style={[art.bubble, { opacity: bubble }]}>
-        <Text style={art.bubbleText}>{t('guideArt.copyRemove')}</Text>
+    <Frame testID="guide-art-edit">
+      <Bench combo={EDIT_COMBO} u={U} s={1.25} h={7.3} width={width} on={v.on} fade={false} melt={false} />
+      <FadeEdge side="top" size={1.8 * U} color={colors.plate} />
+      <Animated.View style={{ position: 'absolute', left: 6.25 * U, top: (7.3 - ROW_BOTTOM[1] - 1.851) * U, opacity: v.layer, transform: [{ translateX: v.layerX }, { translateY: v.layerY }] }}>
+        <GlassBlock category={{ code: 'rain.rain' }} n={3} u={U} on={0.85} />
       </Animated.View>
-      <Animated.View style={{ position: 'absolute', left: 60, top: 98, opacity: layer, transform: [{ translateX: layerX }] }}>
-        <Brick color={triggerColor.rain} width={120} height={24} icon="rainy" title="" labelMinWidth={NO_NAME} />
-      </Animated.View>
-      <Animated.Text style={[art.layerTag, { opacity: layer }]}>{t('guideArt.layered')}</Animated.Text>
-    </View>
+      <Tap p={p} style={{ left: 5.75 * U - 14, top: 136 }} />
+      <Animated.View style={[styles.bubble, { opacity: v.bubble, transform: [{ translateY: v.bubbleY }] }]}><Text style={styles.word}>{t('guideArt.copyRemove')}</Text></Animated.View>
+      <Animated.View style={[styles.layered, { opacity: v.word }]}><Text style={[styles.word, { textAlign: 'right' }]}>{t('guideArt.layered')}</Text></Animated.View>
+    </Frame>
   );
 }
 
-export function GuideArt({ kind }: { kind: GuideArtKind }) {
-  switch (kind) {
-    case 'collect': return <CollectArt />;
-    case 'drag': return <DragArt />;
-    case 'time': return <TimeArt />;
-    case 'sleep': return <SleepArt />;
-    case 'edit': return <EditArt />;
-    default: return null;
-  }
+const ARTS: Record<GuideArtKind, (props: { width: number }) => ReactNode> = { collect: CollectArt, drag: DragArt, time: TimeArt, sleep: SleepArt, edit: EditArt };
+
+export function GuideArt({ kind, width }: { kind: GuideArtKind; width: number }) {
+  const Art = ARTS[kind];
+  return Art ? <Art width={width} /> : null;
 }
 
-const art = StyleSheet.create({
-  box: { width: ART_W, height: ART_H, alignSelf: 'center' },
-  plate: { position: 'absolute', left: 0, right: 0, backgroundColor: colors.plate, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border },
-  shelf: { position: 'absolute', left: 0, right: 0, backgroundColor: colors.cardActive, borderRadius: radius.sm },
-  tag: { position: 'absolute', right: 8, top: 4, color: colors.faint, fontSize: 9, fontWeight: '700' },
-  slot: { position: 'absolute', height: BRICK_H, borderRadius: 5, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.primaryText },
-  ghost: { position: 'absolute', height: BRICK_H, borderRadius: 5, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong },
+const styles = StyleSheet.create({
+  art: { height: ART_H, overflow: 'hidden', backgroundColor: colors.plate },
   finger: {
-    position: 'absolute', width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.55)',
-    borderWidth: 2, borderColor: colors.white,
+    position: 'absolute', width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: colors.knobOn, backgroundColor: colors.litLine, boxShadow: glow.grip,
   },
-  pill: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.primary, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 5 },
-  pillText: { color: colors.white, fontSize: 11, fontWeight: '800' },
-  tray: { position: 'absolute', left: 184, top: 46, alignItems: 'center', gap: 4 },
-  trayText: { color: colors.muted, fontSize: 10, fontWeight: '700' },
-  caption: { position: 'absolute', left: 0, right: 0, textAlign: 'center', color: colors.muted, fontSize: 11, fontWeight: '700' },
-  chip: { width: CHIP_W - 4, marginRight: 4, paddingVertical: 6, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, alignItems: 'center' },
-  chipText: { color: colors.muted, fontSize: 10, fontWeight: '700' },
-  chipOn: { position: 'absolute', left: 0, top: 0, width: CHIP_W - 4, height: 26, borderRadius: radius.pill, borderWidth: 2, borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  save: { position: 'absolute', left: 92, top: 70, width: 80, paddingVertical: 7, borderRadius: radius.md, backgroundColor: colors.primary, alignItems: 'center' },
-  saveText: { color: colors.white, fontSize: 12, fontWeight: '800' },
-  barTrack: { position: 'absolute', left: 32, top: 112, width: 200, height: 6, borderRadius: 3, backgroundColor: colors.border, overflow: 'hidden' },
-  barFill: { width: 200, height: 6, backgroundColor: colors.primary },
-  phone: {
-    position: 'absolute', left: 62, top: 4, width: 140, height: 142, borderRadius: 18, borderWidth: 2, borderColor: colors.borderStrong,
-    backgroundColor: colors.plate, padding: 10, overflow: 'hidden',
+  label: { position: 'absolute', top: (SHELF_TOP + 1.851 + SHELF_LABEL) * U, width: 156 },
+  name: { color: colors.text, fontSize: 15, lineHeight: 21 },
+  add: { alignSelf: 'flex-start', marginTop: 4, borderBottomWidth: 1, borderBottomColor: colors.underline },
+  addText: { color: colors.primaryText, fontSize: 14, lineHeight: 20 },
+  inBox: { position: 'absolute', left: 0, top: 25 },
+  inBoxText: { color: colors.muted, fontSize: 14, lineHeight: 20 },
+  boxName: { position: 'absolute', left: 1.25 * U, bottom: 12, color: colors.faint, fontSize: 13, lineHeight: 18 },
+  time: { justifyContent: 'center', paddingHorizontal: 30 },
+  howLong: display(22),
+  times: { flexDirection: 'row', alignSelf: 'flex-start', gap: 26, marginTop: 10, paddingBottom: 18 },
+  timeWord: { color: colors.muted, fontSize: 16, lineHeight: 22 },
+  timeDot: { position: 'absolute', left: -3, bottom: 6 },
+  saveRow: { flexDirection: 'row', alignItems: 'center', gap: 20, marginTop: 18 },
+  save: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 17, borderRadius: 9, backgroundColor: colors.opalTop, boxShadow: glow.button },
+  saveText: { color: colors.opalInk, fontSize: 15, lineHeight: 20, fontWeight: '600' },
+  bar: { height: 4, borderRadius: 2, backgroundColor: colors.track, overflow: 'hidden' },
+  barOn: { height: 4, borderRadius: 2, backgroundColor: colors.primary, transformOrigin: 'left' },
+  building: { color: colors.muted, fontSize: 13, lineHeight: 18 },
+  photo: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
+  fades: { position: 'absolute', left: 30, bottom: 16 },
+  word: { color: colors.text, fontSize: 14, lineHeight: 20 },
+  bubble: {
+    position: 'absolute', left: 4.3 * U, top: 66, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: colors.hairStrong,
+    backgroundColor: colors.cardActive,
   },
-  clock: { color: colors.text, fontSize: 18, fontWeight: '300', textAlign: 'center', marginTop: 6 },
-  lockCard: { marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.cardActive, borderRadius: 10, padding: 8 },
-  lockTitle: { color: colors.text, fontSize: 11, fontWeight: '800' },
-  bar: { width: 4, height: 16, borderRadius: 2, backgroundColor: colors.primaryText },
-  sleepText: { marginTop: 10, color: colors.primaryText, fontSize: 9, fontWeight: '700', textAlign: 'center' },
-  dim: { backgroundColor: '#000' },
-  bubble: { position: 'absolute', left: 78, top: 6, backgroundColor: colors.cardActive, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.borderStrong, paddingHorizontal: 10, paddingVertical: 6 },
-  bubbleText: { color: colors.text, fontSize: 11, fontWeight: '800' },
-  layerTag: { position: 'absolute', left: 16, top: 104, color: colors.faint, fontSize: 9, fontWeight: '700' },
+  layered: { position: 'absolute', left: 0, width: 5.4 * U, top: 62 },
 });

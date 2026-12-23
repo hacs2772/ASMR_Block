@@ -1,5 +1,6 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
+import type { BenchArt } from '@/components/brand/Bench';
 import { fileNameOf } from './track';
 
 /**
@@ -14,6 +15,8 @@ export type SavedTrack = {
   title: string;
   subtitle: string;
   colors: string[];
+  /** 나무판 그림 (예전에 저장한 것에는 없음 → colors로) */
+  art?: BenchArt;
   duration: number;
   /** 얼마나 들을까요? (분) — 인터넷 없이 틀어도 밤새 반복되게. 예전에 저장한 것에는 없음 */
   listenMinutes?: number;

@@ -1,17 +1,16 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/AppText';
 import { playlistApi, tingleApi } from '@/api/endpoints';
 import type { TingleTestItem } from '@/api/types';
 import { usePlayer } from '@/audio/PlayerProvider';
 import { BlockLoader } from '@/components/BlockLoader';
-import { Brick } from '@/components/editor/Brick';
-import { Button, EmptyState, type IconName } from '@/components/ui';
+import { ResultBench, TestBench } from '@/components/tingle/TestBench';
+import { Button, EmptyState, LightBar, TextButton } from '@/components/ui';
 import { notify } from '@/lib/dialog';
 import { categoryName } from '@/lib/labels';
 import { shareLink, shareLinks } from '@/lib/share';
@@ -19,22 +18,7 @@ import {
   answerList, joinNames, okayCodes, parseResult, resultCodes, SCORE, TEST_SECONDS, testMinutes, typeName, type Answers,
 } from '@/lib/tingleTest';
 import { useAuth } from '@/store/auth';
-import { colors, fonts, plate, space } from '@/theme';
-
-const TOWER = [200, 160, 124];
-const iconOf = (it: TingleTestItem): IconName => (it.icon && it.icon in Ionicons.glyphMap ? (it.icon as IconName) : 'musical-note');
-
-/** 결과 블록 탑: 첫째(가장 팅글 오는) 트리거가 맨 아래 가장 넓게 (공유 카드 그림과 같은 모양) */
-function BrickTower({ items, small }: { items: TingleTestItem[]; small?: boolean }) {
-  const scale = small ? 0.5 : 1;
-  return (
-    <View style={{ flexDirection: 'column-reverse', alignItems: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {items.map((it, i) => (
-        <Brick key={it.code} color={it.color} width={Math.round(TOWER[i] * scale)} height={Math.round(46 * scale)} icon={iconOf(it)} title="" />
-      ))}
-    </View>
-  );
-}
+import { colors, display, space } from '@/theme';
 
 /**
  * 팅글 찾기 테스트 (V26, 웹 /tingle-test와 같음): 트리거 묶음마다 블록 하나를 10초씩 들어 보고
@@ -147,46 +131,34 @@ export default function TingleTestScreen() {
 
   const share = () => void shareLink(t('tingleTest.shareTitle', { type }), shareLinks.tingle(codes), t('tingleTest.shareText', { names }));
 
-  const header = <Stack.Screen options={{ title: t('tingleTest.title') }} />;
-  if (query.isLoading) return <View style={styles.screen}>{header}<BlockLoader style={{ marginTop: 60 }} /></View>;
+  const header = <Stack.Screen options={{ title: '' }} />;
+  if (query.isLoading) return <View style={styles.screen}>{header}<BlockLoader style={{ marginTop: 60 }} label={t('tingleTest.loading')} /></View>;
   if (query.isError) {
-    return <View style={styles.screen}>{header}<EmptyState icon="alert-circle-outline" title={t('tingleTest.failed')} message={(query.error as Error).message} /></View>;
+    return <View style={styles.screen}>{header}<EmptyState title={t('tingleTest.failed')} message={(query.error as Error).message} style={styles.inset} /></View>;
   }
 
   // ---------- 듣는 중 ----------
   if (step >= 0 && step < total) {
     const item = list[step];
     return (
-      <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <ScrollView style={styles.screen} contentContainerStyle={styles.content} testID="tingle-step">
         {header}
-        <View style={styles.card} testID="tingle-step">
-          <View style={styles.stepHead}>
-            <Text style={styles.count} testID="tingle-count">{t('tingleTest.step', { n: step + 1, total })}</Text>
-            <View style={styles.dots}>
-              {list.map((it, i) => (
-                <View key={it.code} style={[styles.dot, i < step ? { backgroundColor: it.color } : i === step ? styles.dotNow : null]} />
-              ))}
-            </View>
-            <Pressable onPress={() => finish(answers)} hitSlop={8} accessibilityRole="button" testID="tingle-stop">
-              <Text style={styles.link}>{t('tingleTest.stop')}</Text>
-            </Pressable>
+        <View style={[styles.inset, styles.stepHead]}>
+          <Text style={styles.count} testID="tingle-count">{t('tingleTest.step', { n: step + 1, total })}</Text>
+          <TextButton title={t('tingleTest.stop')} onPress={() => finish(answers)} color={colors.muted} testID="tingle-stop" />
+        </View>
+        <TestBench items={list} step={step} answers={answers} playing={status.playing} />
+        <View style={[styles.inset, { marginTop: 26 }]}>
+          <Text style={[styles.title, styles.middle]} accessibilityRole="header" testID="tingle-name">{nameOf(item.code)}</Text>
+          <Text style={[styles.by, styles.middle]} numberOfLines={1}>{item.block.title}, @{item.block.uploader.nickname}</Text>
+          <View style={styles.progress}>
+            <LightBar ratio={progress} style={{ flex: 1 }} />
+            <TextButton title={t('tingleTest.replay')} onPress={() => play(step)} color={colors.muted} />
           </View>
-
-          <View style={styles.center}>
-            <Brick color={item.color} width={220} height={70} icon={iconOf(item)} title="" />
-            <Text style={styles.name} testID="tingle-name">{nameOf(item.code)}</Text>
-            <Text style={styles.by} numberOfLines={1}>{item.block.title} · @{item.block.uploader.nickname}</Text>
-            <View style={styles.track}><View style={[styles.bar, { width: `${progress * 100}%` }]} /></View>
-            <Pressable onPress={() => play(step)} hitSlop={8} accessibilityRole="button" style={styles.replay}>
-              <Ionicons name="refresh" size={14} color={colors.muted} />
-              <Text style={styles.link}>{t('tingleTest.replay')}</Text>
-            </Pressable>
-          </View>
-
           <View style={styles.answers}>
-            <Button title={t('tingleTest.yes')} onPress={() => answer(SCORE.YES)} style={styles.answer} compact testID="tingle-yes" />
-            <Button title={t('tingleTest.okay')} variant="secondary" onPress={() => answer(SCORE.OKAY)} style={styles.answer} compact testID="tingle-okay" />
-            <Button title={t('tingleTest.no')} variant="secondary" onPress={() => answer(SCORE.NO)} style={styles.answer} compact testID="tingle-no" />
+            <Button title={t('tingleTest.yes')} onPress={() => answer(SCORE.YES)} style={styles.answer} testID="tingle-yes" />
+            <Button title={t('tingleTest.okay')} variant="secondary" onPress={() => answer(SCORE.OKAY)} style={styles.answer} testID="tingle-okay" />
+            <Button title={t('tingleTest.no')} variant="secondary" onPress={() => answer(SCORE.NO)} style={styles.answer} testID="tingle-no" />
           </View>
         </View>
       </ScrollView>
@@ -200,30 +172,28 @@ export default function TingleTestScreen() {
       <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
         {header}
         {codes.length ? (
-          <View style={[styles.card, styles.center]} testID="tingle-result">
-            <BrickTower items={codes.map((c) => byCode[c])} />
-            <Text style={styles.type} testID="tingle-type">{type}</Text>
-            <Text style={styles.lead} testID="tingle-likes">{t('tingleTest.likes', { names })}</Text>
-            {okay.length > 0 ? <Text style={styles.small}>{t('tingleTest.alsoOkay', { names: joinNames(okay.map(nameOf)) })}</Text> : null}
-            <View style={styles.buttons}>
-              <Button title={busy ? t('tingleTest.building') : t('tingleTest.listen')} icon="play" onPress={() => void listen()} loading={busy}
-                testID="tingle-listen" />
-              <Button title={t('tingleTest.share')} icon="share-social-outline" variant="secondary" onPress={share} testID="tingle-share" />
+          <View testID="tingle-result">
+            <View style={styles.inset}>
+              <Text style={styles.title} accessibilityRole="header" testID="tingle-type">{type}</Text>
+              <Text style={styles.lead} testID="tingle-likes">{t('tingleTest.likes', { names })}</Text>
             </View>
-            <Pressable onPress={start} hitSlop={8} accessibilityRole="button" style={styles.replay} testID="tingle-retry">
-              <Ionicons name="refresh" size={14} color={colors.muted} />
-              <Text style={styles.link}>{t('tingleTest.retry')}</Text>
-            </Pressable>
-            <Text style={styles.small} testID="tingle-saved">{saved ? t('tingleTest.saved') : !signedIn ? t('tingleTest.guestNote') : ''}</Text>
+            <View style={{ marginTop: 14 }}><ResultBench items={codes.map((c) => byCode[c])} /></View>
+            <View style={[styles.inset, { marginTop: 26 }]}>
+              <Button title={busy ? t('tingleTest.building') : t('tingleTest.listen')} onPress={() => void listen()} loading={busy} testID="tingle-listen" />
+              <View style={styles.links}>
+                <TextButton title={t('tingleTest.share')} onPress={share} testID="tingle-share" />
+                <TextButton title={t('tingleTest.retry')} onPress={start} testID="tingle-retry" />
+              </View>
+              {okay.length > 0 ? <Text style={styles.small}>{t('tingleTest.alsoOkay', { names: joinNames(okay.map(nameOf)) })}</Text> : null}
+              <Text style={[styles.small, { marginTop: 2 }]} testID="tingle-saved">{saved ? t('tingleTest.saved') : !signedIn ? t('tingleTest.guestNote') : ''}</Text>
+            </View>
           </View>
         ) : (
-          <View style={[styles.card, styles.center]} testID="tingle-none">
-            <Text style={styles.type}>{t('tingleTest.noneTitle')}</Text>
+          <View style={styles.inset} testID="tingle-none">
+            <Text style={styles.title} accessibilityRole="header">{t('tingleTest.noneTitle')}</Text>
             <Text style={styles.lead}>{t('tingleTest.noneLead')}</Text>
-            <View style={styles.buttons}>
-              <Button title={t('tingleTest.toShop')} onPress={() => router.navigate('/explore')} />
-              <Button title={t('tingleTest.retry')} icon="refresh" variant="secondary" onPress={start} testID="tingle-retry" />
-            </View>
+            <Button title={t('tingleTest.toShop')} onPress={() => router.navigate('/explore')} style={{ marginTop: 26 }} />
+            <TextButton title={t('tingleTest.retry')} onPress={start} style={{ marginTop: 8 }} testID="tingle-retry" />
           </View>
         )}
       </ScrollView>
@@ -236,32 +206,24 @@ export default function TingleTestScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       {header}
       {friendItems.length > 0 ? (
-        <View style={[styles.card, styles.friend]} testID="tingle-friend">
-          <BrickTower items={friendItems} small />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={styles.friendTitle}>{t('tingleTest.friendTitle', { names: joinNames(friendItems.map((i) => nameOf(i.code))) })}</Text>
-            <Text style={styles.small}>{t('tingleTest.friendLead')}</Text>
+        <View style={{ marginBottom: 40 }} testID="tingle-friend">
+          <View style={styles.inset}>
+            <Text style={styles.friend}>{t('tingleTest.friendTitle', { names: joinNames(friendItems.map((i) => nameOf(i.code))) })}</Text>
+            <Text style={styles.lead}>{t('tingleTest.friendLead')}</Text>
           </View>
+          <View style={{ marginTop: 12 }}><ResultBench items={friendItems} /></View>
         </View>
       ) : null}
-      <View style={styles.card} testID="tingle-intro">
-        <Text style={styles.title}>{t('tingleTest.title')}</Text>
-        <Text style={styles.lead}>{t('tingleTest.lead')}</Text>
-        {total > 0 ? (
-          <>
-            <View style={styles.mini} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              {list.map((it) => <Brick key={it.code} color={it.color} width={40} height={24} icon={iconOf(it)} title="" />)}
-            </View>
-            <Text style={styles.small}>{t('tingleTest.meta', { n: total, min: testMinutes(total) })}</Text>
-            <View style={styles.replay}>
-              <Ionicons name="headset-outline" size={14} color={colors.faint} />
-              <Text style={styles.small}>{t('tingleTest.headphones')}</Text>
-            </View>
-          </>
-        ) : (
-          <Text style={styles.small}>{t('tingleTest.empty')}</Text>
-        )}
-        <Button title={t('tingleTest.start')} icon="play" onPress={start} disabled={total === 0} style={{ marginTop: space.sm }} testID="tingle-start" />
+      <View testID="tingle-intro">
+        <View style={styles.inset}>
+          <Text style={friendItems.length ? styles.friend : styles.title} accessibilityRole="header">{t('tingleTest.title')}</Text>
+          <Text style={styles.lead}>{total > 0 ? t('tingleTest.lead') : t('tingleTest.empty')}</Text>
+        </View>
+        {total > 0 && !friendItems.length ? <View style={{ marginTop: 14 }}><TestBench items={list} step={-1} answers={answers} playing={false} /></View> : null}
+        <View style={[styles.inset, { marginTop: 26 }]}>
+          <Button title={t('tingleTest.start')} onPress={start} disabled={total === 0} testID="tingle-start" />
+          {total > 0 ? <Text style={styles.small}>{t('tingleTest.meta', { n: total, min: testMinutes(total) })}{'\n'}{t('tingleTest.headphones')}</Text> : null}
+        </View>
       </View>
     </ScrollView>
   );
@@ -269,28 +231,18 @@ export default function TingleTestScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: space.lg, gap: space.md, paddingBottom: 48 },
-  card: { ...plate, padding: space.lg, gap: space.sm },
-  center: { alignItems: 'center' },
-  title: { color: colors.text, fontSize: 28, fontFamily: fonts.display },
-  lead: { color: colors.muted, fontSize: 14, lineHeight: 21, textAlign: 'left' },
-  small: { color: colors.faint, fontSize: 12, lineHeight: 17 },
-  link: { color: colors.muted, fontSize: 12, textDecorationLine: 'underline' },
-  mini: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: space.sm, marginBottom: space.xs },
-  stepHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  count: { color: colors.muted, fontSize: 13, fontWeight: '700' },
-  dots: { flex: 1, flexDirection: 'row', gap: 3 },
-  dot: { flex: 1, height: 5, borderRadius: 3, backgroundColor: colors.border },
-  dotNow: { backgroundColor: colors.primary },
-  name: { color: colors.text, fontSize: 28, fontFamily: fonts.display, marginTop: space.md },
-  by: { color: colors.faint, fontSize: 12, maxWidth: '100%' },
-  track: { alignSelf: 'stretch', marginHorizontal: space.xl, height: 5, borderRadius: 3, backgroundColor: colors.border, marginTop: space.md },
-  bar: { height: 5, borderRadius: 3, backgroundColor: colors.primary },
-  replay: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: space.xs },
-  answers: { flexDirection: 'row', gap: 6, marginTop: space.lg },
-  answer: { flex: 1 },
-  type: { color: colors.text, fontSize: 30, fontFamily: fonts.display, marginTop: space.md, textAlign: 'center' },
-  buttons: { alignSelf: 'stretch', gap: space.sm, marginTop: space.md },
-  friend: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  friendTitle: { color: colors.text, fontSize: 15, fontWeight: '800' },
+  content: { paddingTop: 12, paddingBottom: 48 },
+  inset: { marginHorizontal: space.page },
+  title: display(32),
+  friend: display(24),
+  middle: { textAlign: 'center' },
+  lead: { color: colors.muted, fontSize: 16, lineHeight: 25, marginTop: 12 },
+  small: { color: colors.faint, fontSize: 14, lineHeight: 22, marginTop: 16 },
+  stepHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
+  count: { color: colors.muted, fontSize: 15, lineHeight: 22 },
+  by: { color: colors.faint, fontSize: 15, lineHeight: 22, marginTop: 6 },
+  progress: { flexDirection: 'row', alignItems: 'center', gap: 20, marginTop: 20 },
+  answers: { flexDirection: 'row', gap: 8, marginTop: 18 },
+  answer: { flex: 1, paddingHorizontal: 6 },
+  links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 28, marginTop: 10 },
 });

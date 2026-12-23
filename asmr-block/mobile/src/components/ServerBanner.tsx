@@ -1,8 +1,9 @@
 import { useEffect, type ReactNode } from 'react';
-import { ActivityIndicator, AppState, Pressable, StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/AppText';
+import { Button } from '@/components/ui';
 import { retryServerNow, useServerStatus } from '@/lib/serverStatus';
 import { colors, space } from '@/theme';
 
@@ -27,15 +28,13 @@ export function ServerBannerFrame({ children }: { children: ReactNode }) {
   return (
     <View style={styles.frame}>
       {trouble ? (
-        <View style={[styles.bar, { paddingTop: insets.top + 6 }]} testID="server-banner"
+        <View style={[styles.bar, { paddingTop: insets.top + 8 }]} testID="server-banner"
           accessibilityRole="alert" accessibilityLiveRegion="polite">
+          <View style={styles.dot} />
           <Text style={styles.text} testID={`server-${trouble}`}>
             {t(trouble === 'maintenance' ? 'server.maintenance' : 'server.offline')}
           </Text>
-          <Pressable onPress={() => void retryServerNow()} disabled={checking} accessibilityRole="button"
-            style={styles.retry} testID="server-retry">
-            {checking ? <ActivityIndicator size="small" color={colors.text} /> : <Text style={styles.retryText}>{t('server.retry')}</Text>}
-          </Pressable>
+          <Button title={t('server.retry')} variant="secondary" compact onPress={() => void retryServerNow()} loading={checking} testID="server-retry" />
         </View>
       ) : null}
       <SafeAreaInsetsContext.Provider value={trouble ? { ...insets, top: 0 } : insets}>
@@ -47,11 +46,7 @@ export function ServerBannerFrame({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   frame: { flex: 1 },
-  bar: {
-    flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingBottom: 6, paddingHorizontal: space.lg,
-    backgroundColor: colors.card, borderBottomWidth: 1.5, borderBottomColor: colors.warn,
-  },
-  text: { flex: 1, color: colors.text, fontSize: 14, fontWeight: '700' },
-  retry: { minHeight: 36, minWidth: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: space.sm },
-  retryText: { color: colors.primaryText, fontSize: 14, fontWeight: '800' },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 8, paddingHorizontal: space.page, backgroundColor: colors.cardActive },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.warn },
+  text: { flex: 1, color: colors.text, fontSize: 15, lineHeight: 21 },
 });

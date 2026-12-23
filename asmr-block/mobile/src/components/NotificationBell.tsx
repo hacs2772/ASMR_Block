@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { notificationApi } from '@/api/endpoints';
 import { useAuth } from '@/store/auth';
-import { colors } from '@/theme';
+import { colors, glow } from '@/theme';
 import { useTranslation } from 'react-i18next';
 
 export const NOTIFICATION_SUMMARY_KEY = ['notifications', 'summary'] as const;
@@ -31,7 +31,7 @@ export function NotificationBell() {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={unread > 0 ? t('common.notifNew', { count: unread }) : t('common.notifications')} hitSlop={8}
       onPress={() => router.push('/notifications')} style={styles.btn} testID="open-notifications">
-      <Ionicons name={unread > 0 ? 'notifications' : 'notifications-outline'} size={23} color={unread > 0 ? colors.primaryText : colors.muted} />
+      <Ionicons name="notifications-outline" size={22} color={unread > 0 ? colors.text : colors.muted} />
       {unread > 0 ? (
         <View style={styles.badge} testID="notif-count"><Text style={styles.badgeText}>{unread > 99 ? '99+' : unread}</Text></View>
       ) : null}
@@ -40,10 +40,10 @@ export function NotificationBell() {
 }
 
 const styles = StyleSheet.create({
-  btn: { padding: 2 },
+  btn: { padding: 6 },
   badge: {
-    position: 'absolute', right: -4, top: -2, minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 4,
-    backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center',
+    position: 'absolute', right: 0, top: 0, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5,
+    backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', boxShadow: glow.dot,
   },
-  badgeText: { color: colors.white, fontSize: 10, fontWeight: '800' },
+  badgeText: { color: colors.opalInk, fontSize: 12, lineHeight: 16, fontWeight: '700' },
 });

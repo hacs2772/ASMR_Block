@@ -67,11 +67,11 @@ describe('번역 사전', () => {
     expect(bad).toEqual([]);
   });
 
-  it('웹과 같은 부분(트리거·스티커·말소리·시간·언어)은 글자까지 같음', () => {
+  it('웹과 같은 부분(트리거·말소리·시간·언어)은 글자까지 같음', () => {
     const web = (lang: string) => JSON.parse(readFileSync(join(__dirname, `../../frontend/src/locales/${lang}.json`), 'utf8'));
     const webKo = web('ko');
     const webEn = web('en');
-    for (const section of ['cat', 'catDesc', 'stickers', 'talk', 'time', 'lang', 'cprofile', 'blockSound']) {
+    for (const section of ['cat', 'catDesc', 'talk', 'time', 'lang', 'cprofile', 'blockSound']) {
       expect([section, (ko as Dict)[section]]).toEqual([section, webKo[section]]);
       expect([section, (en as Dict)[section]]).toEqual([section, webEn[section]]);
     }
@@ -84,7 +84,6 @@ const SRC = join(__dirname, '..', 'src');
 const ALLOWED = [
   /^locales\//,
   /^lib\/(recording|guide)\.ts$/, // 웹과 글자까지 같은지 검사하는 한국어 원문 (영어는 *.en.ts)
-  /^lib\/stickers\.ts$/, // 기본 스티커 16개 (서버 V8·웹과 같은 이름, 화면 이름은 stickerName → 사전)
 ];
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

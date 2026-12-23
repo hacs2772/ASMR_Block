@@ -22,7 +22,14 @@ export function tiltFor(dx: number): number {
   return Math.max(-MAX_TILT_DEG, Math.min(MAX_TILT_DEG, Math.round(deg * 10) / 10));
 }
 
-/** 블록함 높이 단계: 작게 · 중간 · 크게 (화면 높이 기준, 크게여도 바닥판 첫째 줄은 보이게) */
+/** 판 가장자리에 들고 있을 때 넘어가는 빠르기(한 번에 몇 px): 끝에 가까울수록 빠르게, 가운데면 0. x = 판 왼쪽 끝에서 몇 px */
+export function edgeSpeed(x: number, width: number, near = 46): number {
+  if (x > width - near) return Math.min(12, (x - (width - near)) / 4);
+  if (x < near) return -Math.min(12, (near - x) / 4);
+  return 0;
+}
+
+/** 블록함 높이 단계: 작게 · 중간 · 크게 (화면 높이 기준, 크게여도 나무판은 보이게) */
 export function boxSnapPoints(screenHeight: number): number[] {
   const small = 220;
   const medium = Math.max(small + 60, Math.round(screenHeight * 0.42));

@@ -1,13 +1,14 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
+import { IconButton, Toggle } from '@/components/ui';
 import { useTranslation } from 'react-i18next';
 import { BEDTIME_PREF, BEDTIME_STEP, formatBedtime, parseBedtime, serializeBedtime, shiftBedtime, type Bedtime } from '@/lib/bedtime';
 import { applyBedtime, bedtimeSupported } from '@/lib/bedtimeNotice';
 import { confirm } from '@/lib/dialog';
 import { getPref, setPref } from '@/lib/prefs';
-import { colors, fonts, plate, radius, space } from '@/theme';
+import { colors, display } from '@/theme';
+import { Setting } from './Setting';
 
 /**
  * 내 정보 "잘 시간 알림" (앱만): 켜면 매일 고른 시각에 "잘 시간이에요" 알림, 누르면 최근 조합을 바로 틀어 줌.
@@ -65,42 +66,21 @@ export function BedtimeReminder() {
   };
 
   return (
-    <View style={styles.card} testID="bedtime">
-      <View style={styles.head}>
-        <Ionicons name="moon" size={18} color={colors.primaryText} />
-        <View style={{ flex: 1 }}>
-          <Text style={styles.title}>{t('bedtime.title')}</Text>
-          <Text style={styles.hint}>{t('bedtime.hint')}</Text>
-        </View>
-        <Switch value={value.on} onValueChange={(v) => void toggle(v)} disabled={busy}
-          trackColor={{ true: colors.primary, false: colors.border }} thumbColor={colors.white}
-          accessibilityLabel={t('bedtime.title')} testID="bedtime-switch" />
+    <Setting title={t('bedtime.title')} hint={t('bedtime.hint')} testID="bedtime"
+      right={<Toggle value={value.on} onChange={(v) => void toggle(v)} disabled={busy} label={t('bedtime.title')} testID="bedtime-switch" />}>
+      <View style={[styles.time, !value.on && { opacity: 0.5 }]}>
+        <Text style={styles.clock} testID="bedtime-time">{formatBedtime(value.hour, value.minute)}</Text>
+        <IconButton icon="remove" label={t('bedtime.earlier', { min: BEDTIME_STEP })} onPress={() => shift(-BEDTIME_STEP)} style={styles.step} testID="bedtime-earlier" />
+        <IconButton icon="add" label={t('bedtime.later', { min: BEDTIME_STEP })} onPress={() => shift(BEDTIME_STEP)} style={styles.step} testID="bedtime-later" />
       </View>
-      <View style={[styles.timeRow, !value.on && { opacity: 0.5 }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('bedtime.earlier', { min: BEDTIME_STEP })} hitSlop={8}
-          onPress={() => shift(-BEDTIME_STEP)} style={styles.step} testID="bedtime-earlier">
-          <Ionicons name="remove" size={18} color={colors.text} />
-        </Pressable>
-        <Text style={styles.time} testID="bedtime-time">{formatBedtime(value.hour, value.minute)}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('bedtime.later', { min: BEDTIME_STEP })} hitSlop={8}
-          onPress={() => shift(BEDTIME_STEP)} style={styles.step} testID="bedtime-later">
-          <Ionicons name="add" size={18} color={colors.text} />
-        </Pressable>
-      </View>
-      {value.on ? <Text style={styles.hint}>{t('bedtime.onNote', { time: formatBedtime(value.hour, value.minute) })}</Text> : null}
-    </View>
+      {value.on ? <Text style={styles.note}>{t('bedtime.onNote', { time: formatBedtime(value.hour, value.minute) })}</Text> : null}
+    </Setting>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { ...plate, padding: space.lg, gap: space.md },
-  head: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  title: { color: colors.text, fontSize: 15, fontWeight: '800' },
-  hint: { color: colors.muted, fontSize: 12, lineHeight: 17 },
-  timeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.lg },
-  step: {
-    width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg,
-  },
-  time: { color: colors.text, fontSize: 26, fontFamily: fonts.display, minWidth: 130, textAlign: 'center' },
+  time: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  clock: { ...display(34, 1.25), flex: 1 },
+  step: { width: 44, height: 44, borderRadius: 10, borderWidth: 1, borderColor: colors.hairStrong, backgroundColor: colors.wash },
+  note: { color: colors.muted, fontSize: 15, lineHeight: 22, marginTop: 10 },
 });

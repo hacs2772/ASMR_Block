@@ -1,29 +1,21 @@
 import { create } from 'zustand';
 import type { Block, BlockDesign, Category, ItemRequest, PlaylistDetail, PlaylistSaveRequest, TrackItem } from '@/api/types';
+import { comboLayout, studAt, studsOf, timeAtStud, type Placed } from '@/lib/glass';
 import { minutesLabel } from '@/lib/labels';
 import i18n from '@/locales';
 
 /**
- * 블록 편집기 상태 — 옆으로 누운 레고 블록이 왼쪽 → 오른쪽으로 흐름
+ * 블록 편집기 상태: 나무판 위에 옆으로 끼운 블록이 왼쪽 → 오른쪽으로 흐름 (웹 lib/editorLogic.js와 같은 규칙)
  * - 첫째 줄(main): 블록이 빈틈없이 딸깍 이어짐. 같은 블록을 몇 번 복제해도 추가 비용 없음
- * - 둘째 줄(mix, 선택): 첫째 줄과 따로 흐름. 원하는 시각(start, 5초 단위)에 놓고 사이사이는 빈칸
+ * - 둘째 줄(mix, 선택): 첫째 줄 블록 위 돌기에 얹음. 사이사이는 빈칸, 겹침 금지
  * - 얼마나 들을까요(listenMinutes): 한 바퀴(두 줄 전체)를 그 시간 동안 이어서 반복 재생
- * - 블록 길이 = 소리 길이 (1분 = PX_PER_MINUTE)
+ * - 블록 길이 = 소리 길이 (1분 = 돌기 한 칸, 짧아도 한 칸). 자리는 모두 돌기 칸으로 셈 (lib/glass.ts)
  * - 편집기에는 내 블록함에 담은 블록만 나옴
  */
 export type RowKey = 'main' | 'mix';
 
 export const MAX_TOTAL_SECONDS = 10 * 60 * 60;
-export const MAX_ITEMS = 200;
 export const MAX_REPEAT = 200;
-export const PX_PER_MINUTE = 18;
-export const PX_PER_SECOND = PX_PER_MINUTE / 60;
-/** 아주 짧은 블록도 손가락으로 누를 수 있게 */
-export const MIN_BRICK_WIDTH = 30;
-/** 둘째 줄은 5초 단위로 놓임 */
-export const SNAP_SECONDS = 5;
-/** 첫째 줄 블록 경계·옆 블록 끝에서 이만큼(px) 가까우면 착 붙음 */
-export const MAGNET_PX = 8;
 export const NUDGE_SECONDS = 10;
 /** 얼마나 들을까요? 고르기 (0 = 한 바퀴만). 이름은 listenOptionLabel */
 export const LISTEN_OPTIONS = [{ minutes: 0 }, { minutes: 30 }, { minutes: 60 }, { minutes: 180 }, { minutes: 480 }] as const;
@@ -38,7 +30,7 @@ export type EditorBlock = {
   category: Category | null;
   /** 내 블록함에 있는지 (없는 블록이 있으면 저장할 수 없음) */
   owned: boolean;
-  /** 블록 겉면(사진·스티커)과 영상 */
+  /** 블록 겉면 사진과 영상 */
   design?: BlockDesign | null;
 };
 
@@ -87,27 +79,25 @@ export type EditorState = {
   main: { volume: number; items: MainItem[] };
   mix: { enabled: boolean; volume: number; items: MixItem[] };
   selected: Selection;
-  /** 둘째 줄 빈 곳을 눌러 정한 "여기에 넣기" 시각(초) */
+  /** 블록 위 빈 곳을 눌러 정한 "여기에 얹기" 시각(초) */
   mixTarget: number | null;
+  /** 방금 새로 끼운 블록 (이 블록만 위에서 딸깍 내려앉음) */
+  added: string | null;
   isModified: boolean;
 };
 
 // ===================== 순수 계산 (테스트 대상) =====================
 
-/** 블록 길이(초) → 화면 폭(px) */
-export const brickWidth = (seconds: number) => Math.max(MIN_BRICK_WIDTH, Math.round(seconds * PX_PER_SECOND));
+/** 나무판 위 자리: x·n = 왼쪽에서 몇 칸째·몇 칸짜리, start·length = 몇 초부터·몇 초 동안 */
+export type Place = { key: string; x: number; n: number; start: number; length: number };
 
-/** 첫째 줄 각 블록의 시작 시각(초)과 화면 위치(px) */
-export function mainLayout(items: MainItem[]) {
-  let time = 0;
-  let x = 0;
-  return items.map((item) => {
-    const entry = { key: item.key, start: time, length: item.block.duration, x, width: brickWidth(item.block.duration) };
-    time += entry.length;
-    x += entry.width;
-    return entry;
-  });
+export function boardLayout(mainItems: MainItem[], mixItems: MixItem[] = []): { main: Place[]; mix: Place[]; studs: number } {
+  const slim = (i: MainItem & { start?: number }) => ({ key: i.key, duration: i.block.duration, startSeconds: i.start });
+  const { main, mix, studs } = comboLayout(mainItems.map(slim), mixItems.map(slim));
+  const place = (b: Placed<{ key: string; duration: number }>): Place => ({ key: b.item.key, x: b.x, n: b.n, start: b.start, length: b.length });
+  return { main: main.map(place), mix: mix.map(place), studs };
 }
+export const mainLayout = (items: MainItem[]) => boardLayout(items).main;
 
 export const mainLength = (items: MainItem[]) => items.reduce((t, i) => t + i.block.duration, 0);
 
@@ -137,25 +127,28 @@ export function findFreeStart(items: MixItem[], length: number, desired: number,
 }
 
 /**
- * 둘째 줄에 놓을 시각: 첫째 줄 블록 경계나 옆 블록 끝 근처면 거기에 착, 아니면 5초 단위.
- * 그다음 겹치지 않는 가장 가까운 빈자리로.
+ * 둘째 줄에 놓을 시각: 블록 왼쪽 끝이 닿은 돌기에 착. 옆 블록에 붙여 놓으면 소리도 빈틈없이 이어지게 그 블록이 끝나는 시각,
+ * 겹치면 가장 가까운 빈자리. stud = 왼쪽에서 몇 칸째 (소수)
  */
-export function snapMixStart(raw: number, length: number, mainItems: MainItem[], mixItems: MixItem[], excludeKey?: string): number {
-  const magnet = MAGNET_PX / PX_PER_SECOND;
-  const edges = [...mainLayout(mainItems).map((l) => l.start), mainLength(mainItems)];
-  mixItems.forEach((i) => {
-    if (i.key !== excludeKey) edges.push(i.start + i.block.duration, i.start - length);
-  });
-  const nearest = edges.reduce<number | null>(
-    (best, e) => (Math.abs(e - raw) <= magnet && (best === null || Math.abs(e - raw) < Math.abs(best - raw)) ? e : best), null);
-  const snapped = nearest ?? Math.round(raw / SNAP_SECONDS) * SNAP_SECONDS;
-  return findFreeStart(mixItems, length, Math.max(0, snapped), excludeKey);
+export function snapMixStart(stud: number, length: number, mainItems: MainItem[], mixItems: MixItem[], excludeKey?: string): number {
+  const others = mixItems.filter((i) => i.key !== excludeKey);
+  const { main, mix } = boardLayout(mainItems, others);
+  const at = Math.max(0, Math.round(stud));
+  const before = mix.find((b) => b.x + b.n === at);
+  const after = mix.find((b) => b.x === at + studsOf(length));
+  const start = before ? before.start + before.length : after ? after.start - length : timeAtStud(main, at);
+  return findFreeStart(others, length, start);
+}
+/** 첫째 줄 기준으로 그 돌기가 몇 초인지 (블록 위 빈 곳을 눌러 "여기에 얹기") */
+export const timeOfStud = (items: MainItem[], stud: number) => Math.max(0, Math.round(timeAtStud(mainLayout(items), Math.max(0, Math.round(stud)))));
+
+/** 첫째 줄 stud칸째에 놓으면 몇 번째 자리인지 (블록 가운데보다 오른쪽이면 그 뒤) */
+export function insertIndexAt(items: MainItem[], stud: number, excludeKey?: string): number {
+  return mainLayout(items.filter((i) => i.key !== excludeKey)).filter((l) => l.x + l.n / 2 < stud).length;
 }
 
-/** 첫째 줄 x(px) 위치에 놓으면 몇 번째 자리에 들어갈지 (블록 가운데보다 오른쪽이면 그 뒤) */
-export function insertIndexAtX(items: MainItem[], x: number, excludeKey?: string): number {
-  return mainLayout(items.filter((i) => i.key !== excludeKey)).filter((l) => l.x + l.width / 2 < x).length;
-}
+/** t초가 왼쪽에서 몇 칸째인지 (전체 듣기 불빛 자리) */
+export const studAtTime = (items: MainItem[], t: number) => studAt(mainLayout(items), t);
 
 /** 이어진 같은 블록(소리 위치·크기도 같을 때)은 반복 1개로 묶어서 보냄 (복제를 많이 해도 200개 제한에 덜 걸리게) */
 export function compressRuns(items: MainItem[]): ItemRequest[] {
@@ -187,16 +180,6 @@ export function toSaveRequest(state: EditorState): PlaylistSaveRequest {
   };
 }
 
-/** "얼마나 들을까요?" 설명 문구 */
-export function listenNote(cycleSeconds: number, listenMinutes: number): string {
-  if (cycleSeconds <= 0) return i18n.t('editor.noteEmpty');
-  const cycle = formatLength(cycleSeconds);
-  if (listenMinutes <= 0) return i18n.t('editor.noteOnce', { cycle });
-  const listen = formatLength(listenMinutes * 60);
-  if (cycleSeconds >= listenMinutes * 60) return i18n.t('editor.noteFade', { listen });
-  return i18n.t('editor.noteLoop', { cycle, listen, count: Math.ceil((listenMinutes * 60) / cycleSeconds) });
-}
-
 /** 초 → "34분", "1시간 5분", "2분 30초" (영어 "34 min", "1 hr 5 min", "2 min 30 sec") */
 export function formatLength(seconds: number): string {
   const s = Math.round(seconds);
@@ -221,9 +204,10 @@ const initialState = (): EditorState => ({
   isCopy: false,
   listenMinutes: 0,
   main: { volume: 1, items: [] },
-  mix: { enabled: false, volume: 0.5, items: [] },
+  mix: { enabled: true, volume: 0.5, items: [] },
   selected: null,
   mixTarget: null,
+  added: null,
   isModified: false,
 });
 
@@ -254,6 +238,10 @@ type Actions = {
   addMix: (block: EditorBlock, start: number) => string;
   moveMain: (key: string, index: number) => void;
   moveMix: (key: string, start: number) => void;
+  /** 첫째 줄 블록을 다른 블록 위에 얹기 (소리 위치·크기는 그대로) */
+  mainToMix: (key: string, start: number) => void;
+  /** 얹어 둔 블록을 첫째 줄로 내리기 */
+  mixToMain: (key: string, index: number) => void;
   /** 복제: 첫째 줄은 바로 옆에, 둘째 줄은 바로 뒤 빈자리에 */
   duplicate: (key: string) => void;
   /** 둘째 줄 블록을 delta초 옮김. 막히면 false */
@@ -264,9 +252,6 @@ type Actions = {
   select: (selection: Selection) => void;
   setMixTarget: (seconds: number | null) => void;
   setMixVolume: (volume: number) => void;
-  showMix: () => void;
-  /** 둘째 줄 숨기기 (블록은 남겨 두어 다시 보이면 그대로) */
-  hideMix: () => void;
   markSaved: (playlistId: number) => void;
 };
 
@@ -291,7 +276,7 @@ export const useEditor = create<Store>((set, get) => ({
       isCopy: p.collect?.sourcePlaylistId != null,
       listenMinutes: p.listenMinutes ?? 0,
       main: { volume: p.main?.volume ?? 1, items: main },
-      mix: { enabled: mix.length > 0, volume: p.mix?.volume ?? 0.5, items: mix },
+      mix: { enabled: true, volume: p.mix?.volume ?? 0.5, items: mix },
     });
   },
 
@@ -304,7 +289,7 @@ export const useEditor = create<Store>((set, get) => ({
     set((s) => {
       const items = [...s.main.items];
       items.splice(index ?? items.length, 0, { key, block });
-      return { main: { ...s.main, items }, isModified: true };
+      return { main: { ...s.main, items }, added: key, isModified: true };
     });
     return key;
   },
@@ -312,8 +297,9 @@ export const useEditor = create<Store>((set, get) => ({
   addMix: (block, start) => {
     const key = newKey();
     set((s) => ({
-      mix: { ...s.mix, enabled: true, items: sortMix([...s.mix.items, { key, block, start: findFreeStart(s.mix.items, block.duration, start) }]) },
+      mix: { ...s.mix, items: sortMix([...s.mix.items, { key, block, start: findFreeStart(s.mix.items, block.duration, start) }]) },
       mixTarget: null,
+      added: key,
       isModified: true,
     }));
     return key;
@@ -337,6 +323,26 @@ export const useEditor = create<Store>((set, get) => ({
       return { mix: { ...s.mix, items: sortMix(s.mix.items.map((i) => (i.key === key ? { ...i, start: placed } : i))) }, isModified: true };
     }),
 
+  mainToMix: (key, start) =>
+    set((s) => {
+      const item = s.main.items.find((i) => i.key === key);
+      if (!item) return {};
+      return {
+        main: { ...s.main, items: s.main.items.filter((i) => i.key !== key) },
+        mix: { ...s.mix, items: sortMix([...s.mix.items, { ...item, start: findFreeStart(s.mix.items, item.block.duration, start) }]) },
+        isModified: true,
+      };
+    }),
+
+  mixToMain: (key, index) =>
+    set((s) => {
+      const found = s.mix.items.find((i) => i.key === key);
+      if (!found) return {};
+      const items = [...s.main.items];
+      items.splice(Math.max(0, Math.min(index, items.length)), 0, { key, block: found.block, ...soundFields(found) });
+      return { main: { ...s.main, items }, mix: { ...s.mix, items: s.mix.items.filter((i) => i.key !== key) }, isModified: true };
+    }),
+
   duplicate: (key) =>
     set((s) => {
       const index = s.main.items.findIndex((i) => i.key === key);
@@ -344,12 +350,12 @@ export const useEditor = create<Store>((set, get) => ({
         const copy = { ...s.main.items[index], key: newKey() };
         const items = [...s.main.items];
         items.splice(index + 1, 0, copy);
-        return { main: { ...s.main, items }, selected: { row: 'main', key: copy.key }, isModified: true };
+        return { main: { ...s.main, items }, selected: { row: 'main', key: copy.key }, added: copy.key, isModified: true };
       }
       const item = s.mix.items.find((i) => i.key === key);
       if (!item) return {};
       const copy = { ...item, key: newKey(), start: findFreeStart(s.mix.items, item.block.duration, item.start + item.block.duration) };
-      return { mix: { ...s.mix, items: sortMix([...s.mix.items, copy]) }, selected: { row: 'mix', key: copy.key }, isModified: true };
+      return { mix: { ...s.mix, items: sortMix([...s.mix.items, copy]) }, selected: { row: 'mix', key: copy.key }, added: copy.key, isModified: true };
     }),
 
   setSound: (key, sound) =>
@@ -385,15 +391,6 @@ export const useEditor = create<Store>((set, get) => ({
   setMixVolume: (volume) =>
     set((s) => ({ mix: { ...s.mix, volume: Math.round(Math.min(1, Math.max(0, volume)) * 100) / 100 }, isModified: true })),
 
-  showMix: () => set((s) => ({ mix: { ...s.mix, enabled: true }, isModified: s.isModified || s.mix.items.length > 0 })),
-  hideMix: () =>
-    set((s) => ({
-      mix: { ...s.mix, enabled: false },
-      selected: s.selected?.row === 'mix' ? null : s.selected,
-      mixTarget: null,
-      isModified: s.isModified || s.mix.items.length > 0,
-    })),
-
   markSaved: (playlistId) => set({ playlistId, isModified: false }),
 }));
 
@@ -409,16 +406,6 @@ export function previewAt(state: Pick<EditorState, 'main' | 'mix'>, t: number) {
   const m = state.mix.enabled ? state.mix.items.find((x) => t >= x.start && t < x.start + x.block.duration) : undefined;
   const mix = m ? { key: m.key, block: m.block, offset: t - m.start, volume: volumeOf(m) } : null;
   return { main, mix };
-}
-
-/** t초가 바닥판에서 몇 px인지 (첫째 줄 블록 폭 기준 - 아주 짧은 블록은 폭이 넓혀져 있어서) */
-export function xAtTime(items: MainItem[], t: number): number {
-  const layout = mainLayout(items);
-  for (const l of layout) {
-    if (t < l.start + l.length) return l.x + ((t - l.start) / l.length) * l.width;
-  }
-  const last = layout[layout.length - 1];
-  return last ? last.x + last.width + (t - (last.start + last.length)) * PX_PER_SECOND : t * PX_PER_SECOND;
 }
 
 /** 조합 이름을 안 적었을 때 자동 이름: "숲속 바람 외 3개" */

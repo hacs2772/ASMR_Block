@@ -1,18 +1,14 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { Text } from '@/components/AppText';
-import { Brick } from '@/components/editor/Brick';
-import { Button } from '@/components/ui';
-import { RECORDING_CHECKLIST, RECORDING_DONTS, RECORDING_SECTIONS, type RecordingSection } from '@/lib/recording';
-import { colors, plate, radius, space, triggerColor, fonts } from '@/theme';
+import { GlassBlock, snapUnit } from '@/components/brand/GlassBlock';
+import { Button, CheckRow } from '@/components/ui';
+import { RECORDING_CHECKLIST, RECORDING_DONTS, RECORDING_SECTIONS } from '@/lib/recording';
+import { colors, display, space } from '@/theme';
 import { useTranslation } from 'react-i18next';
 import { RECORDING_CHECKLIST_EN, RECORDING_DONTS_EN, RECORDING_SECTIONS_EN } from '@/lib/recording.en';
-
-const SECTION_ICON: Record<RecordingSection['key'], keyof typeof Ionicons.glyphMap> = {
-  what: 'locate', room: 'moon', mic: 'phone-portrait-outline', record: 'mic', check: 'headset',
-};
 
 /** 지금 언어의 녹음 가이드 내용 (영어는 lib/recording.en.ts) */
 function useRecording() {
@@ -28,44 +24,43 @@ export default function RecordingGuideScreen() {
   const { sections, donts } = useRecording();
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Text style={styles.headline}>{t('rec.headline')}</Text>
+      <Text style={styles.headline} accessibilityRole="header">{t('rec.headline')}</Text>
       <Text style={styles.lead}>{t('rec.lead')}</Text>
 
       <Checklist />
 
-      {sections.map((s, i) => (
-        <View key={s.key} style={styles.card} testID={`rec-section-${s.key}`}>
-          <View style={styles.cardHead}>
-            <View style={styles.cardIcon}><Ionicons name={SECTION_ICON[s.key]} size={17} color={colors.primaryText} /></View>
-            <Text style={styles.cardTitle}><Text style={{ color: colors.primaryText }}>{i + 1} </Text>{s.title}</Text>
-          </View>
+      {sections.map((s) => (
+        <View key={s.key} style={styles.section} testID={`rec-section-${s.key}`}>
+          <Text style={styles.title} accessibilityRole="header">{s.title}</Text>
           {s.key === 'mic' ? <MicDistance /> : null}
-          {s.points.map((p) => (
-            <View key={p} style={styles.point}>
-              <View style={styles.dot} />
-              <Text style={styles.pointText}>{p}</Text>
-            </View>
-          ))}
+          <Points list={s.points} />
         </View>
       ))}
 
-      <View style={[styles.card, styles.donts]} testID="rec-donts">
-        <View style={styles.cardHead}>
-          <Ionicons name="ban" size={18} color={colors.warn} />
-          <Text style={styles.cardTitle}>{t('rec.dontsTitle')}</Text>
-        </View>
-        {donts.map((d) => (
-          <View key={d} style={styles.point}>
-            <View style={[styles.dot, { backgroundColor: colors.warn }]} />
-            <Text style={[styles.pointText, { color: colors.text }]}>{d}</Text>
-          </View>
-        ))}
+      <View style={styles.section} testID="rec-donts">
+        <Text style={styles.title} accessibilityRole="header">{t('rec.dontsTitle')}</Text>
+        <Points list={donts} />
         <Text style={styles.note}>{t('rec.dontsNote')}</Text>
       </View>
 
-      <Text style={styles.end}>{t('rec.endBody')}</Text>
-      <Button title={t('rec.go')} icon="cloud-upload-outline" onPress={() => router.navigate('/upload')} testID="rec-go-sell" />
+      <View style={styles.section}>
+        <Text style={styles.end}>{t('rec.endBody')}</Text>
+        <Button title={t('rec.go')} onPress={() => router.navigate('/upload')} style={{ marginTop: 20 }} testID="rec-go-sell" />
+      </View>
     </ScrollView>
+  );
+}
+
+function Points({ list }: { list: string[] }) {
+  return (
+    <View style={styles.points}>
+      {list.map((p) => (
+        <View key={p} style={styles.point}>
+          <View style={styles.dot} />
+          <Text style={styles.pointText}>{p}</Text>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -77,52 +72,54 @@ function Checklist() {
   const count = checklist.filter((c) => done[c.key]).length;
   const all = count === checklist.length;
   return (
-    <View style={styles.card} testID="rec-checklist">
-      <View style={[styles.cardHead, { justifyContent: 'space-between' }]}>
-        <Text style={styles.cardTitle}>{t('rec.checkTitle')}</Text>
+    <View style={styles.section} testID="rec-checklist">
+      <View style={styles.checkHead}>
+        <Text style={[styles.title, { flexShrink: 1 }]} accessibilityRole="header">{t('rec.checkTitle')}</Text>
         <Text style={[styles.count, all && { color: colors.primaryText }]} testID="rec-check-count">
           {all ? t('rec.ready') : `${count}/${checklist.length}`}
         </Text>
       </View>
-      {checklist.map((c) => {
-        const on = !!done[c.key];
-        return (
-          <Pressable key={c.key} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
-            onPress={() => setDone((d) => ({ ...d, [c.key]: !d[c.key] }))}
-            style={[styles.check, on && styles.checkOn]} testID={`rec-check-${c.key}`}>
-            <View style={[styles.box, on && styles.boxOn]}>
-              {on ? <Ionicons name="checkmark" size={14} color={colors.white} /> : null}
-            </View>
-            <Text style={[styles.checkText, on && styles.checkTextOn]}>{c.text}</Text>
-          </Pressable>
-        );
-      })}
-      {all ? <Text style={styles.ready}>{t('rec.readyMsg')}</Text> : null}
+      <View style={{ marginTop: 6 }}>
+        {checklist.map((c) => (
+          <CheckRow key={c.key} label={c.text} checked={!!done[c.key]} onChange={() => setDone((d) => ({ ...d, [c.key]: !d[c.key] }))} testID={`rec-check-${c.key}`} />
+        ))}
+      </View>
+      {all ? <Text style={styles.ready} accessibilityLiveRegion="polite">{t('rec.readyMsg')}</Text> : null}
     </View>
   );
 }
 
-/** 좁으면 "·"에서만 줄바꿈 (영어 "15–20 cm"가 갈라지지 않게 — 띄어쓰기·대시 뒤에 줄바꿈 금지 글자) */
+/** 좁으면 "·"에서만 줄바꿈 (영어 "15–20 cm"가 갈라지지 않게: 띄어쓰기·대시 뒤에 줄바꿈 금지 글자) */
 const keepTogether = (text: string) => text.split(' · ').map((part) => part.replace(/ /g, '\u00A0').replace(/–/g, '–\u2060')).join(' · ');
 
-/** 휴대폰 마이크와 소리 사이 "한 뼘" 그림 */
+/** 휴대폰 마이크와 소리 사이 "한 뼘": 책에 기대 놓은 휴대폰(가는 선), 치수선, 켜진 블록 (웹 녹음 가이드와 같은 그림) */
 function MicDistance() {
   const { t } = useTranslation();
+  const { width } = useWindowDimensions();
+  const u = snapUnit(width < 360 ? 28 : 33);
+  const h = 122;
   return (
-    <View style={styles.diagram} accessibilityLabel={t('rec.diagramA11y')}>
-      <View style={styles.phoneWrap}>
-        <View style={styles.phone}><View style={styles.mic} /></View>
-        <Text style={styles.micLabel}>{t('rec.mic')}</Text>
-      </View>
-      <View style={styles.ruler}>
-        <Text style={styles.rulerText}>{keepTogether(t('rec.distance'))}</Text>
-        <View style={styles.rulerLine}>
-          <View style={styles.tick} /><View style={styles.line} /><View style={styles.tick} />
+    <View style={{ marginTop: 20, marginBottom: 6 }} accessible accessibilityLabel={t('rec.diagramA11y')}>
+      <View style={styles.art}>
+        {/* 그림의 왼쪽 빈 곳(책 앞)은 잘라 내고, 바닥선에 맞춤 */}
+        <Svg width={h * 0.72} height={h} viewBox="40 18 86 120" fill="none">
+          <G stroke={colors.faint} strokeWidth={1.5} strokeLinejoin="round"><Path d="M46 138V80h22v58M51 89h12M51 95h12" /></G>
+          <G transform="rotate(-19 96 138)" strokeWidth={1.5} strokeLinejoin="round">
+            <Rect x={86} y={24} width={12} height={114} rx={4} stroke={colors.text} />
+            <Path d="M98 34v92" stroke={colors.faint} />
+          </G>
+          <Circle cx={101} cy={137} r={9} fill={colors.primary} opacity={0.2} />
+          <Circle cx={101} cy={137} r={3.2} fill={colors.primary} />
+        </Svg>
+        <View style={styles.ruler}>
+          <Text style={styles.rulerText}>{keepTogether(t('rec.distance'))}</Text>
+          <View style={styles.rulerLine}><View style={styles.tick} /><View style={styles.line} /><View style={styles.tick} /></View>
         </View>
+        <GlassBlock category={{ code: 'tap.tapping', groupCode: 'tap' }} n={2} u={u} on={0.85} style={{ marginLeft: 0.7 * u, marginRight: 8 }} />
       </View>
-      <View style={{ alignItems: 'center' }}>
-        <Brick color={triggerColor.tap} width={84} height={34} icon="finger-print" title={t('rec.tap')} minutes={3} />
-        <Text style={styles.micLabel}>{t('rec.source')}</Text>
+      <View style={styles.names}>
+        <Text style={[styles.name, { marginLeft: h * 0.44 }]}>{t('rec.mic')}</Text>
+        <Text style={styles.name}>{t('rec.source')}</Text>
       </View>
     </View>
   );
@@ -130,44 +127,26 @@ function MicDistance() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: space.lg, paddingBottom: 40, gap: space.md },
-  headline: { color: colors.text, fontSize: 24, fontFamily: fonts.display },
-  lead: { color: colors.muted, fontSize: 15, lineHeight: 22 },
-  card: { ...plate, padding: space.md, gap: space.sm },
-  donts: { borderColor: 'rgba(233, 188, 85, 0.4)' },
-  cardHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: 2 },
-  cardIcon: { width: 32, height: 32, borderRadius: 9, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  cardTitle: { color: colors.text, fontSize: 18, flexShrink: 1, fontFamily: fonts.display },
-  count: { color: colors.faint, fontSize: 13, fontWeight: '700' },
-  point: { flexDirection: 'row', gap: 9, alignItems: 'flex-start' },
-  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.primary, marginTop: 8 },
-  pointText: { color: colors.muted, fontSize: 14, lineHeight: 21, flex: 1 },
-  note: { color: colors.muted, fontSize: 13, lineHeight: 19, marginTop: 4 },
-  end: { color: colors.muted, fontSize: 13, lineHeight: 19, textAlign: 'center', marginTop: space.sm },
-  check: {
-    flexDirection: 'row', alignItems: 'center', gap: space.sm, borderWidth: 1, borderColor: colors.border,
-    borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: 11,
-  },
-  checkOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  box: { width: 20, height: 20, borderRadius: 5, borderWidth: 2, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
-  boxOn: { borderColor: colors.primary, backgroundColor: colors.primary },
-  checkText: { color: colors.muted, fontSize: 14, lineHeight: 20, flex: 1 },
-  checkTextOn: { color: colors.text },
-  ready: { color: colors.primaryText, fontSize: 13, fontWeight: '700', marginTop: 2 },
-  diagram: {
-    flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: space.sm,
-    backgroundColor: colors.plate, borderRadius: radius.md, paddingHorizontal: space.md, paddingTop: space.lg, paddingBottom: space.md, marginVertical: 4,
-  },
-  phoneWrap: { alignItems: 'center' },
-  phone: {
-    width: 42, height: 80, borderRadius: 12, borderWidth: 2, borderColor: colors.borderStrong, backgroundColor: colors.bg,
-    alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 6,
-  },
-  mic: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.primary },
-  micLabel: { color: colors.muted, fontSize: 11, fontWeight: '700', marginTop: 6 },
-  ruler: { flex: 1, maxWidth: 140, alignItems: 'center', marginBottom: 26 },
-  rulerText: { color: colors.text, fontSize: 11, fontWeight: '700', marginBottom: 4 },
-  rulerLine: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
-  tick: { width: 1, height: 10, backgroundColor: colors.muted },
+  content: { paddingHorizontal: space.page, paddingTop: 12, paddingBottom: 56 },
+  headline: display(30),
+  lead: { color: colors.muted, fontSize: 16, lineHeight: 25, marginTop: 12 },
+  section: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 26, marginTop: 34 },
+  title: display(22),
+  points: { gap: 11, marginTop: 14 },
+  point: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: colors.faint, marginTop: 11 },
+  pointText: { color: colors.muted, fontSize: 16, lineHeight: 26, flex: 1 },
+  note: { color: colors.faint, fontSize: 15, lineHeight: 23, marginTop: 18 },
+  end: { color: colors.muted, fontSize: 16, lineHeight: 25 },
+  checkHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 14 },
+  count: { color: colors.faint, fontSize: 15, lineHeight: 22 },
+  ready: { color: colors.primaryText, fontSize: 15, lineHeight: 23, marginTop: 10 },
+  art: { flexDirection: 'row', alignItems: 'flex-end', borderBottomWidth: 1, borderBottomColor: colors.borderStrong },
+  ruler: { flex: 1, minWidth: 60, marginLeft: -4, marginRight: 4, marginBottom: 30 },
+  rulerText: { color: colors.text, fontSize: 14, lineHeight: 19, textAlign: 'center', marginBottom: 8 },
+  rulerLine: { flexDirection: 'row', alignItems: 'center' },
+  tick: { width: 1, height: 11, backgroundColor: colors.muted },
   line: { flex: 1, height: 1, backgroundColor: colors.muted },
+  names: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 9 },
+  name: { color: colors.muted, fontSize: 14, lineHeight: 20 },
 });

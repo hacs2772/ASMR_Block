@@ -16,7 +16,7 @@ export function useFeelTags(): Tag[] {
   return query.data ?? [];
 }
 
-/** 소리 느낌 태그 고르기 (올리기·고치기): 작은 블록 칩, 3개까지 (다 고르면 나머지는 흐리게) */
+/** 소리 느낌 태그 고르기 (올리기·고치기): 작은 칩, 3개까지 (다 고르면 나머지는 흐리게) */
 export function FeelTagPicker({ value, onChange }: { value: number[]; onChange: (ids: number[]) => void }) {
   const tags = useFeelTags();
   const full = value.length >= MAX_FEEL_TAGS;
@@ -41,8 +41,8 @@ export function FeelTagLine({ tags }: { tags: Tag[] | undefined }) {
   const { t } = useTranslation();
   if (!tags?.length) return null;
   return (
-    <Text style={styles.line} numberOfLines={1} accessibilityLabel={t('feel.label')} testID="block-tags">
-      {tags.slice(0, MAX_FEEL_TAGS).map((tag) => `#${tag.name}`).join('  ')}
+    <Text style={styles.line} numberOfLines={2} accessibilityLabel={t('feel.label')} testID="block-tags">
+      {tags.slice(0, MAX_FEEL_TAGS).map((tag) => `#${tag.name.replace(/ /g, '\u00A0')}`).join(' ')}
     </Text>
   );
 }
@@ -50,5 +50,5 @@ export function FeelTagLine({ tags }: { tags: Tag[] | undefined }) {
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   dim: { opacity: 0.4 },
-  line: { color: colors.faint, fontSize: 11, marginTop: 1 },
+  line: { color: colors.faint, fontSize: 14, lineHeight: 21 },
 });

@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Platform } from 'react-native';
 import { playlistApi } from '@/api/endpoints';
 import { useAuth } from '@/store/auth';
+import type { BenchArt } from '@/components/brand/Bench';
 import { setPlayerLoop, setPlayerVolume } from './playerControls';
 import { isAtEnd, sleepTimerVolume, timerState } from './sleepTimer';
 
@@ -13,6 +14,8 @@ export type NowPlaying = {
   title: string;
   subtitle: string;
   colors: string[];
+  /** 미니 플레이어·플레이어에 그릴 나무판 (첫째 줄·둘째 줄) */
+  art?: BenchArt;
   uri: string;
   duration: number;
   isLocal: boolean;
@@ -28,6 +31,8 @@ type PlayerContextValue = {
   pause: () => void;
   seekBy: (seconds: number) => void;
   seekTo: (seconds: number) => void;
+  /** 그 자리부터 재생 (멈춰 있었어도) */
+  playFrom: (seconds: number) => void;
   stop: () => void;
   loop: boolean;
   setLoop: (loop: boolean) => void;
@@ -167,6 +172,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const pause = useCallback(() => player.pause(), [player]);
   const toggle = useCallback(() => (player.playing ? player.pause() : resume()), [player, resume]);
   const seekTo = useCallback((seconds: number) => void player.seekTo(Math.max(0, seconds)), [player]);
+  // toggle을 쓰면 막 틀기 시작한 순간(상태가 아직 안 왔을 때)에 눌렀을 때 도로 멈추고, 끝까지 들은 뒤엔 맨 처음으로 가 버림
+  const playFrom = useCallback((seconds: number) => {
+    void player.seekTo(Math.max(0, seconds));
+    player.play();
+  }, [player]);
   const seekBy = useCallback(
     (seconds: number) => void player.seekTo(Math.max(0, Math.min(player.duration || Infinity, player.currentTime + seconds))),
     [player],
@@ -231,10 +241,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<PlayerContextValue>(
     () => ({
-      nowPlaying, status, play, toggle, pause, seekBy, seekTo, stop,
+      nowPlaying, status, play, toggle, pause, seekBy, seekTo, playFrom, stop,
       loop, setLoop, sleepEndsAt, sleepRemainingMs, startSleepTimer, cancelSleepTimer,
     }),
-    [nowPlaying, status, play, toggle, pause, seekBy, seekTo, stop, loop, setLoop, sleepEndsAt, sleepRemainingMs, startSleepTimer, cancelSleepTimer],
+    [nowPlaying, status, play, toggle, pause, seekBy, seekTo, playFrom, stop, loop, setLoop, sleepEndsAt, sleepRemainingMs, startSleepTimer, cancelSleepTimer],
   );
 
   return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>;

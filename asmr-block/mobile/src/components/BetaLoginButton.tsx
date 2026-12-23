@@ -1,14 +1,20 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from '@/components/AppText';
 import { authApi } from '@/api/endpoints';
 import { LegalNote } from '@/components/LegalNote';
+import { Button } from '@/components/ui';
 import { notify } from '@/lib/dialog';
 import { useAuth } from '@/store/auth';
-import { colors, radius, space } from '@/theme';
+import { colors } from '@/theme';
 import { useTranslation } from 'react-i18next';
+
+/** 지금 "베타로 바로 시작"이 열려 있는지 (열려 있으면 그게 주요 버튼, 로그인은 얇은 선 버튼) */
+export function useBetaOpen() {
+  const status = useQuery({ queryKey: ['beta-status'], queryFn: authApi.betaStatus, staleTime: 10 * 60_000, retry: false });
+  return !!status.data?.quickLogin;
+}
 
 /**
  * 베타 기간에만 보이는 "베타로 바로 시작" (가입 없이 손님 계정으로 바로 로그인, 무료 블록 몇 개를 미리 담아 줌).
@@ -16,10 +22,10 @@ import { useTranslation } from 'react-i18next';
  */
 export function BetaLoginButton({ onDone, style }: { onDone?: () => void; style?: StyleProp<ViewStyle> }) {
   const { t } = useTranslation();
-  const status = useQuery({ queryKey: ['beta-status'], queryFn: authApi.betaStatus, staleTime: 10 * 60_000, retry: false });
+  const open = useBetaOpen();
   const betaLogin = useAuth((s) => s.betaLogin);
   const [busy, setBusy] = useState(false);
-  if (!status.data?.quickLogin) return null;
+  if (!open) return null;
 
   const start = async () => {
     setBusy(true);
@@ -35,11 +41,7 @@ export function BetaLoginButton({ onDone, style }: { onDone?: () => void; style?
 
   return (
     <View style={[styles.wrap, style]}>
-      <Pressable accessibilityRole="button" onPress={start} disabled={busy} style={({ pressed }) => [styles.btn, pressed && { opacity: 0.85 }]}
-        testID="beta-login">
-        {busy ? <ActivityIndicator color={colors.primaryText} /> : <Ionicons name="flash" size={18} color={colors.primaryText} />}
-        <Text style={styles.text}>{t('beta.button')} <Text style={styles.sub}>{t('beta.noSignup')}</Text></Text>
-      </Pressable>
+      <Button title={t('beta.button')} onPress={() => void start()} loading={busy} testID="beta-login" />
       <Text style={styles.note}>{t('beta.note')}</Text>
       <LegalNote kind="beta" />
     </View>
@@ -47,12 +49,6 @@ export function BetaLoginButton({ onDone, style }: { onDone?: () => void; style?
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 6, alignSelf: 'stretch' },
-  btn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14,
-    borderRadius: radius.md, borderWidth: 2, borderColor: colors.primary, backgroundColor: colors.primarySoft,
-  },
-  text: { color: colors.primaryText, fontSize: 16, fontWeight: '800' },
-  sub: { fontSize: 12, fontWeight: '600' },
-  note: { color: colors.faint, fontSize: 11, textAlign: 'center', paddingHorizontal: space.sm },
+  wrap: { alignSelf: 'stretch' },
+  note: { color: colors.muted, fontSize: 14, lineHeight: 21, marginTop: 12 },
 });

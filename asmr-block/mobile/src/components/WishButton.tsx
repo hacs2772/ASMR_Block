@@ -12,7 +12,7 @@ import { colors } from '@/theme';
  * 블록 찜하기 하트 (V25): 나중에 사거나 담으려고. 내 블록함에 들어오면 서버가 찜에서 뺌.
  * 찜 목록 쿼리 키 ['wishlist'] (웹 components/block/WishButton.jsx와 같음)
  */
-export function WishButton({ block, size = 14 }: { block: Block; size?: number }) {
+export function WishButton({ block, size = 17 }: { block: Block; size?: number }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   // 누른 뒤의 값 (누르기 전에는 서버가 준 값)
@@ -35,9 +35,9 @@ export function WishButton({ block, size = 14 }: { block: Block; size?: number }
   };
 
   return (
-    <Pressable onPress={() => void toggle()} disabled={busy} hitSlop={10} accessibilityRole="button" accessibilityState={{ selected: wished }}
+    <Pressable onPress={() => void toggle()} disabled={busy} hitSlop={5} accessibilityRole="button" accessibilityState={{ selected: wished }}
       accessibilityLabel={wished ? t('wish.remove', { title: block.title }) : t('wish.add', { title: block.title })}
-      testID={`wish-${block.id}`} style={{ padding: 2 }}>
+      testID={`wish-${block.id}`} style={{ width: 28, height: 40, alignItems: 'center', justifyContent: 'center' }}>
       <Ionicons name={wished ? 'heart' : 'heart-outline'} size={size} color={wished ? colors.primaryText : colors.faint} />
     </Pressable>
   );

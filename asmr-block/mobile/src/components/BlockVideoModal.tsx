@@ -1,8 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
-import { colors, radius, space } from '@/theme';
+import { colors, space } from '@/theme';
+import { Sheet } from './Sheet';
 import { useTranslation } from 'react-i18next';
 
 type Props = {
@@ -12,7 +12,7 @@ type Props = {
   onClose: () => void;
 };
 
-/** 블록 영상 보기 (상점 카드 "영상 보기"): 영상은 소리 없이 되풀이, 소리는 카드의 듣기(블록 음원)로 같이 */
+/** 블록 영상 보기 (이름표의 "영상 보기"): 영상은 소리 없이 되풀이, 소리는 블록 듣기로 같이 */
 export function BlockVideoModal({ title, videoUrl, visible, onClose }: Props) {
   const { t } = useTranslation();
   const player = useVideoPlayer(visible ? videoUrl : null, (p) => {
@@ -22,31 +22,19 @@ export function BlockVideoModal({ title, videoUrl, visible, onClose }: Props) {
     p.play();
   });
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.close')}>
-        <Pressable style={styles.card} onPress={() => {}}>
-          <VideoView player={player} style={styles.video} contentFit="cover" nativeControls={false} />
-          <View style={styles.row}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.title} numberOfLines={1}>{title}</Text>
-              <Text style={styles.sub}>{t('videoModal.note')}</Text>
-            </View>
-            <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.close')} style={styles.close}>
-              <Ionicons name="close" size={20} color={colors.text} />
-            </Pressable>
-          </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+    <Sheet visible={visible} onClose={onClose} bare testID="block-video">
+      <VideoView player={player} style={styles.video} contentFit="cover" nativeControls={false} />
+      <View style={styles.words}>
+        <Text style={styles.title} numberOfLines={2}>{title}</Text>
+        <Text style={styles.sub}>{t('videoModal.note')}</Text>
+      </View>
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.8)', justifyContent: 'center', padding: space.lg },
-  card: { backgroundColor: colors.card, borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: colors.border },
-  video: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#000' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md },
-  title: { color: colors.text, fontSize: 15, fontWeight: '700' },
-  sub: { color: colors.muted, fontSize: 12, marginTop: 2 },
-  close: { padding: 6 },
+  video: { width: '100%', aspectRatio: 16 / 9, backgroundColor: colors.black },
+  words: { paddingHorizontal: space.page, paddingTop: 18, paddingBottom: 22 },
+  title: { color: colors.text, fontSize: 17, lineHeight: 24, fontWeight: '500' },
+  sub: { color: colors.muted, fontSize: 15, lineHeight: 22, marginTop: 3 },
 });

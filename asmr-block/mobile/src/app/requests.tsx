@@ -1,18 +1,19 @@
 import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { useTranslation } from 'react-i18next';
 import { catalogApi, requestApi } from '@/api/endpoints';
 import type { Page, SoundRequest, SoundRequestSort } from '@/api/types';
 import { BlockLoader } from '@/components/BlockLoader';
 import { RequestCard } from '@/components/request/RequestCard';
-import { Button, Chip, EmptyState } from '@/components/ui';
+import { BetaLoginButton, useBetaOpen } from '@/components/BetaLoginButton';
+import { Button, Chip, ChipRow, EmptyState, Field, TextTabs } from '@/components/ui';
 import { notify } from '@/lib/dialog';
 import { categoryLabel } from '@/lib/labels';
 import { useAuth } from '@/store/auth';
-import { colors, plate, radius, space } from '@/theme';
+import { colors, space } from '@/theme';
 
 const SORTS: SoundRequestSort[] = ['popular', 'latest', 'answered'];
 const MAX_TEXT = 60;
@@ -24,6 +25,7 @@ const MAX_TEXT = 60;
 export default function RequestsScreen() {
   const { t } = useTranslation();
   const signedIn = useAuth((s) => s.status === 'signedIn');
+  const beta = useBetaOpen();
   const queryClient = useQueryClient();
   const [sort, setSort] = useState<SoundRequestSort>('popular');
   const [text, setText] = useState('');
@@ -64,40 +66,31 @@ export default function RequestsScreen() {
   };
 
   const header = (
-    <View style={{ gap: space.md }}>
-      <Text style={styles.lead}>{t('requests.lead')}</Text>
+    <View>
+      <Text style={[styles.lead, styles.inset]}>{t('requests.lead')}</Text>
       {signedIn ? (
         <View style={styles.form}>
-          <TextInput style={styles.input} value={text} onChangeText={setText} maxLength={MAX_TEXT}
-            placeholder={t('requests.placeholder')} placeholderTextColor={colors.faint} accessibilityLabel={t('requests.inputLabel')}
+          <Field style={styles.inset} value={text} onChangeText={setText} maxLength={MAX_TEXT} placeholder={t('requests.placeholder')} accessibilityLabel={t('requests.inputLabel')}
             returnKeyType="send" onSubmitEditing={() => void post()} testID="request-input" />
-          <Text style={styles.small}>{t('requests.trigger')}</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+          <ChipRow style={{ marginTop: 14 }}>
             {(categories.data ?? []).map((g) => (
               <Chip key={g.id} label={categoryLabel(g)} color={g.color} small active={groupId === g.id}
                 onPress={() => setGroupId(groupId === g.id ? null : g.id)} testID={`request-group-${g.code}`} />
             ))}
-          </ScrollView>
-          <View style={styles.formFoot}>
-            <Text style={[styles.small, { flex: 1 }]}>{t('requests.rules')}</Text>
-            <Button title={t('requests.submit')} compact onPress={() => void post()} loading={posting}
-              disabled={text.trim().length < 2} testID="request-submit" />
+          </ChipRow>
+          <View style={styles.inset}>
+            <Button title={t('requests.submit')} onPress={() => void post()} loading={posting} disabled={text.trim().length < 2} style={{ marginTop: 16 }} testID="request-submit" />
+            <Text style={styles.small}>{t('requests.rules')}</Text>
           </View>
         </View>
       ) : (
-        <View style={styles.form}>
-          <Text style={styles.small}>{t('requests.loginToPost')}</Text>
-          <Button title={t('requests.login')} variant="secondary" compact onPress={() => router.push('/login')} style={{ alignSelf: 'flex-start' }} />
+        <View style={[styles.form, styles.inset]}>
+          <Text style={styles.login}>{t('requests.loginToPost')}</Text>
+          <BetaLoginButton style={{ marginTop: 16 }} />
+          <Button title={t('requests.login')} variant={beta ? 'secondary' : 'primary'} onPress={() => router.push('/login')} style={{ marginTop: 14 }} />
         </View>
       )}
-      <View style={styles.sorts} accessibilityRole="tablist">
-        {SORTS.map((s) => (
-          <Pressable key={s} accessibilityRole="tab" accessibilityState={{ selected: sort === s }} onPress={() => setSort(s)}
-            hitSlop={6} testID={`requests-sort-${s}`}>
-            <Text style={[styles.sort, sort === s && styles.sortOn]}>{t(`requests.sort.${s}`)}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <TextTabs style={styles.sorts} value={sort} onChange={setSort} items={SORTS.map((key) => ({ key, label: t(`requests.sort.${key}`), testID: `requests-sort-${key}` }))} />
     </View>
   );
 
@@ -109,19 +102,17 @@ export default function RequestsScreen() {
       data={items}
       keyExtractor={(r) => String(r.id)}
       ListHeaderComponent={header}
-      ListHeaderComponentStyle={{ marginBottom: space.md }}
       renderItem={({ item }) => (
         <RequestCard request={item}
           onChange={(next) => patch((rs) => rs.map((r) => (r.id === next.id ? next : r)))}
           onDelete={(id) => patch((rs) => rs.filter((r) => r.id !== id))} />
       )}
-      ItemSeparatorComponent={() => <View style={{ height: space.sm }} />}
       onEndReached={() => { if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage(); }}
       onEndReachedThreshold={0.4}
       refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => void list.refetch()} tintColor={colors.muted} />}
-      ListEmptyComponent={list.isLoading ? <BlockLoader style={{ marginTop: space.lg }} />
-        : list.isError ? <EmptyState icon="cloud-offline-outline" title={t('errors.offline')} message={(list.error as Error).message} />
-          : <EmptyState icon="chatbubble-ellipses-outline" title={sort === 'answered' ? t('requests.emptyAnswered') : t('requests.empty')} />}
+      ListEmptyComponent={list.isLoading ? <BlockLoader style={{ marginTop: space.xl }} />
+        : list.isError ? <EmptyState title={t('errors.offline')} message={(list.error as Error).message} style={styles.inset} />
+          : <Text style={[styles.inset, styles.empty]}>{sort === 'answered' ? t('requests.emptyAnswered') : t('requests.empty')}</Text>}
       ListFooterComponent={list.isFetchingNextPage ? <BlockLoader size="small" style={{ marginTop: space.md }} /> : undefined}
     />
   );
@@ -129,17 +120,12 @@ export default function RequestsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: space.lg, paddingBottom: 40 },
-  lead: { color: colors.muted, fontSize: 13, lineHeight: 19 },
-  form: { ...plate, padding: space.md, gap: space.sm },
-  input: {
-    backgroundColor: colors.bg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border,
-    color: colors.text, fontSize: 15, paddingHorizontal: space.md, paddingVertical: 10,
-  },
-  small: { color: colors.faint, fontSize: 12, lineHeight: 17 },
-  chips: { gap: 6 },
-  formFoot: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  sorts: { flexDirection: 'row', gap: space.lg },
-  sort: { color: colors.faint, fontSize: 13, fontWeight: '700' },
-  sortOn: { color: colors.primaryText, textDecorationLine: 'underline' },
+  content: { paddingTop: 10, paddingBottom: 48 },
+  inset: { marginHorizontal: space.page },
+  lead: { color: colors.muted, fontSize: 16, lineHeight: 25 },
+  form: { marginTop: 24 },
+  login: { color: colors.muted, fontSize: 15, lineHeight: 23 },
+  small: { color: colors.faint, fontSize: 14, lineHeight: 21, marginTop: 12 },
+  sorts: { marginTop: 30, marginBottom: 4 },
+  empty: { color: colors.muted, fontSize: 15, lineHeight: 23, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 20 },
 });

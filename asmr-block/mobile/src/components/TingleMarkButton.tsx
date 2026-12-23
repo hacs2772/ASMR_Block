@@ -1,14 +1,14 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/AppText';
 import { tingleApi } from '@/api/endpoints';
 import type { PlaylistDetail } from '@/api/types';
-import { Chip } from '@/components/ui';
+import { LitDot } from '@/components/ui';
 import { notify } from '@/lib/dialog';
 import { blocksPlayingAt } from '@/lib/tingleTest';
 import { useAuth } from '@/store/auth';
-import { colors } from '@/theme';
+import { colors, radius } from '@/theme';
 
 /**
  * 플레이어 "팅글 왔어요": 지금 나오는 블록(첫째 줄 + 둘째 줄)에 표시 (V26, 웹 TingleMarkButton과 같음).
@@ -57,14 +57,23 @@ export function TingleMarkButton({ playlist, seconds }: { playlist: PlaylistDeta
   };
 
   return (
-    <View style={styles.wrap}>
-      <Chip label={t('tingleMark.button')} active={on} onPress={() => void press()} testID="tingle-mark" />
-      <Text style={styles.hint}>{t('tingleMark.hint')}</Text>
-    </View>
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: on, busy }} accessibilityLabel={t('tingleMark.button')} accessibilityHint={t('tingleMark.hint')}
+      onPress={() => void press()} testID="tingle-mark" style={({ pressed }) => [styles.mark, on && styles.on, pressed && { opacity: 0.8 }]}>
+      <LitDot size={7} lit={on} color={on ? colors.primary : colors.borderStrong} />
+      <View style={{ flex: 1 }}>
+        <Text style={styles.title}>{t('tingleMark.button')}</Text>
+        <Text style={styles.hint}>{t('tingleMark.hint')}</Text>
+      </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
-  hint: { color: colors.faint, fontSize: 12 },
+  mark: {
+    flexDirection: 'row', alignItems: 'center', gap: 14, borderWidth: 1, borderColor: colors.hairStrong, borderRadius: radius.lg,
+    paddingHorizontal: 18, paddingVertical: 12, minHeight: 64,
+  },
+  on: { borderColor: colors.litLineStrong, backgroundColor: colors.primarySoft },
+  title: { color: colors.text, fontSize: 16, lineHeight: 22, fontWeight: '500' },
+  hint: { color: colors.muted, fontSize: 14, lineHeight: 20 },
 });

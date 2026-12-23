@@ -1,42 +1,29 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { FlatList, Linking, Pressable, RefreshControl, StyleSheet, Switch, View } from 'react-native';
+import { FlatList, Linking, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { notificationApi } from '@/api/endpoints';
-import type { NotificationItem, NotificationSettings, NotificationType } from '@/api/types';
+import type { NotificationItem, NotificationSettings } from '@/api/types';
 import { BlockLoader } from '@/components/BlockLoader';
 import { NOTIFICATION_SUMMARY_KEY, useNotificationSummary } from '@/components/NotificationBell';
-import { EmptyState } from '@/components/ui';
+import { EmptyState, LitDot, SettingRow, Toggle } from '@/components/ui';
 import { confirm, notify } from '@/lib/dialog';
 import { ago } from '@/lib/time';
 import { LoginNeeded } from '@/components/LoginNeeded';
 import { useAuth } from '@/store/auth';
-import { colors, plate, radius, space } from '@/theme';
+import { colors, display, space } from '@/theme';
 import { useTranslation } from 'react-i18next';
 import { notificationText } from '@/lib/notifications';
 import { notificationRoute } from '@/lib/push';
 import { disablePush, enablePush, getPushPref, pushSupport } from '@/lib/pushNotice';
 
-const ICON: Record<NotificationType, { name: keyof typeof Ionicons.glyphMap; color: string }> = {
-  BLOCK_APPROVED: { name: 'checkmark-circle', color: colors.success },
-  BLOCK_REJECTED: { name: 'return-down-back', color: colors.warn },
-  BLOCK_COLLECTED: { name: 'cube', color: colors.primaryText },
-  COMBO_COLLECTED: { name: 'layers', color: colors.primaryText },
-  REQUEST_ANSWERED: { name: 'chatbubble-ellipses', color: colors.primaryText },
-  NEW_BLOCK: { name: 'person-add', color: colors.primaryText },
-  COIN_WELCOME: { name: 'gift', color: colors.success },
-  COIN_INVITED: { name: 'gift', color: colors.success },
-  COIN_INVITE_FRIEND: { name: 'gift', color: colors.success },
-  COIN_REFUNDED: { name: 'return-down-back', color: colors.warn },
-  COIN_PASS: { name: 'ticket', color: colors.success },
-};
-const FALLBACK_ICON = { name: 'notifications' as const, color: colors.muted };
+/** 종류별 끄기 (끄면 아예 만들지 않음). 이름·설명 = 사전 notif.{key} · notif.{key}Hint. 받은 코인 알림은 끌 수 없음 */
+const KINDS = ['review', 'collect', 'request', 'follow'] as const;
 
 /**
- * 알림 화면 (머리 오른쪽 종): 검수 결과(승인·돌려보냄) · 내 블록·조합을 담은 소식.
- * 열면 모두 읽음으로. 맨 위에서 종류별로 끌 수 있음 (끄면 아예 만들지 않음)
+ * 알림 화면 (머리 오른쪽 종): 검수 결과(승인·돌려보냄) · 내 블록·조합을 담은 소식 · 요청한 소리 · 새 블록 · 코인.
+ * 맨 위 = 휴대폰으로도 받기, 맨 아래 = 종류별 끄기 (웹 알림 창과 같은 순서). 열면 모두 읽음으로
  */
 export default function NotificationsScreen() {
   const { t, i18n } = useTranslation();
@@ -73,7 +60,7 @@ export default function NotificationsScreen() {
   if (guest) return <LoginNeeded />;
 
   const s = summary.data?.settings;
-  const allOff = s ? !s.review && !s.collect && !s.request && !s.follow : false;
+  const allOff = s ? KINDS.every((k) => !s[k]) : false;
   return (
     <FlatList
       style={styles.screen}
@@ -81,41 +68,31 @@ export default function NotificationsScreen() {
       data={list.data?.content ?? []}
       keyExtractor={(n) => String(n.id)}
       refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => void list.refetch()} tintColor={colors.muted} />}
-      ListHeaderComponent={s ? (
+      ListHeaderComponent={s ? <PhoneRow /> : undefined}
+      renderItem={({ item: n }) => (
+        <Pressable accessibilityRole="button" onPress={() => open(n)} disabled={!n.target}
+          style={({ pressed }) => [styles.item, pressed && { opacity: 0.6 }]} testID={`notif-${n.id}`}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.message, n.read && { color: colors.muted }]}>{notificationText(n)}</Text>
+            {n.note ? <Text style={styles.note}>{t('notif.reason', { note: n.note })}</Text> : null}
+            <Text style={styles.time}>{ago(n.at, undefined, i18n.language)}</Text>
+          </View>
+          {!n.read ? <View style={styles.dot} accessible accessibilityRole="image" accessibilityLabel={t('notif.new')}><LitDot /></View> : null}
+        </Pressable>
+      )}
+      ListEmptyComponent={list.isLoading ? <BlockLoader style={{ marginTop: space.xl }} /> : (
+        <EmptyState title={allOff ? t('notif.offAll') : t('notif.emptyTitle')} message={allOff ? undefined : t('notif.emptyBody')} />
+      )}
+      ListFooterComponent={s ? (
         <View style={styles.settings} testID="notif-settings">
-          <PhoneRow />
-          <View style={styles.divider} />
-          <Text style={styles.settingsTitle}>{allOff ? t('notif.offAll') : t('notif.settingsTitle')}</Text>
-          <SettingRow title={t('notif.review')} hint={t('notif.reviewHint')} value={s.review}
-            onChange={(v) => settings.mutate({ ...s, review: v })} testID="notif-toggle-review" />
-          <SettingRow title={t('notif.collect')} hint={t('notif.collectHint')} value={s.collect}
-            onChange={(v) => settings.mutate({ ...s, collect: v })} testID="notif-toggle-collect" />
-          <SettingRow title={t('notif.request')} hint={t('notif.requestHint')} value={s.request}
-            onChange={(v) => settings.mutate({ ...s, request: v })} testID="notif-toggle-request" />
-          <SettingRow title={t('notif.follow')} hint={t('notif.followHint')} value={s.follow}
-            onChange={(v) => settings.mutate({ ...s, follow: v })} testID="notif-toggle-follow" />
+          <Text style={styles.settingsTitle} accessibilityRole="header">{t('notif.settingsTitle')}</Text>
+          {KINDS.map((k) => (
+            <SettingRow key={k} title={t(`notif.${k}`)} hint={t(`notif.${k}Hint`)}>
+              <Toggle value={s[k]} onChange={(v) => settings.mutate({ ...s, [k]: v })} label={t('notif.switchA11y', { title: t(`notif.${k}`) })} testID={`notif-toggle-${k}`} />
+            </SettingRow>
+          ))}
         </View>
       ) : undefined}
-      renderItem={({ item: n }) => {
-        const icon = ICON[n.type] ?? FALLBACK_ICON;
-        return (
-          <Pressable accessibilityRole="button" onPress={() => open(n)} disabled={!n.target}
-            style={({ pressed }) => [styles.item, !n.read && styles.unread, pressed && { opacity: 0.8 }]} testID={`notif-${n.id}`}>
-            <Ionicons name={icon.name} size={19} color={icon.color} style={{ marginTop: 1 }} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.message}>{notificationText(n)}</Text>
-              {n.note ? <Text style={styles.note}>{t('notif.reason', { note: n.note })}</Text> : null}
-              <Text style={styles.time}>{ago(n.at, undefined, i18n.language)}</Text>
-            </View>
-            {!n.read ? <View style={styles.dot} accessibilityLabel={t('notif.new')} /> : null}
-          </Pressable>
-        );
-      }}
-      ItemSeparatorComponent={() => <View style={{ height: space.sm }} />}
-      ListEmptyComponent={list.isLoading ? <BlockLoader style={{ marginTop: space.lg }} /> : (
-        <EmptyState icon="notifications-outline" title={t('notif.emptyTitle')}
-          message={t('notif.emptyBody')} />
-      )}
     />
   );
 }
@@ -153,45 +130,22 @@ function PhoneRow() {
     }
   };
 
-  const hint = support === 'ok' ? t('push.hint') : t('push.unsupported');
   return (
-    <SettingRow title={t('push.title')} hint={hint} value={on} disabled={support !== 'ok' || busy}
-      onChange={(v) => void change(v)} testID="notif-toggle-phone" />
-  );
-}
-
-function SettingRow({ title, hint, value, onChange, testID, disabled }: {
-  title: string; hint: string; value: boolean; onChange: (v: boolean) => void; testID: string; disabled?: boolean;
-}) {
-  const { t } = useTranslation();
-  return (
-    <View style={styles.row}>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.rowTitle}>{title}</Text>
-        <Text style={styles.rowHint}>{hint}</Text>
-      </View>
-      <Switch value={value} onValueChange={onChange} disabled={disabled} trackColor={{ true: colors.primary, false: colors.border }} thumbColor={colors.white}
-        accessibilityLabel={t('notif.switchA11y', { title })} testID={testID} />
-    </View>
+    <SettingRow title={t('push.title')} hint={support === 'ok' ? t('push.hint') : t('push.unsupported')} style={styles.phone}>
+      <Toggle value={on} onChange={(v) => void change(v)} disabled={support !== 'ok' || busy} label={t('notif.switchA11y', { title: t('push.title') })} testID="notif-toggle-phone" />
+    </SettingRow>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: space.lg, paddingBottom: 40 },
-  settings: { ...plate, padding: space.md, gap: space.sm, marginBottom: space.lg },
-  settingsTitle: { color: colors.muted, fontSize: 12, fontWeight: '700' },
-  divider: { height: 1, backgroundColor: colors.border, marginVertical: space.xs },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  rowTitle: { color: colors.text, fontSize: 14, fontWeight: '700' },
-  rowHint: { color: colors.faint, fontSize: 12, marginTop: 1 },
-  item: {
-    flexDirection: 'row', gap: space.md, backgroundColor: colors.card, borderRadius: radius.md,
-    borderWidth: 1, borderColor: colors.border, padding: space.md,
-  },
-  unread: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-  message: { color: colors.text, fontSize: 14, lineHeight: 20 },
-  note: { color: colors.muted, fontSize: 12, lineHeight: 18, marginTop: 3 },
-  time: { color: colors.faint, fontSize: 11, marginTop: 4 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary, marginTop: 6 },
+  content: { paddingHorizontal: space.page, paddingBottom: 48 },
+  phone: { borderTopWidth: 0, paddingBottom: 18 },
+  item: { flexDirection: 'row', gap: 16, borderTopWidth: 1, borderTopColor: colors.border, paddingVertical: 16 },
+  message: { color: colors.text, fontSize: 16, lineHeight: 23 },
+  note: { color: colors.muted, fontSize: 15, lineHeight: 22, marginTop: 4 },
+  time: { color: colors.faint, fontSize: 14, lineHeight: 20, marginTop: 3 },
+  dot: { paddingTop: 9 },
+  settings: { borderTopWidth: 1, borderTopColor: colors.border, marginTop: 28, paddingTop: 30 },
+  settingsTitle: { ...display(22), paddingBottom: 14 },
 });

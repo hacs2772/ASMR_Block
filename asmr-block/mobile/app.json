@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#0A0A0F",
+    "backgroundColor": "#0F0C0A",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.asmrblock.app",
@@ -18,7 +18,7 @@
     "android": {
       "package": "com.asmrblock.app",
       "adaptiveIcon": {
-        "backgroundColor": "#0A0A0F",
+        "backgroundColor": "#0F0C0A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -54,10 +54,10 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 240,
           "resizeMode": "contain",
-          "backgroundColor": "#0A0A0F",
+          "backgroundColor": "#0F0C0A",
           "dark": {
             "image": "./assets/splash-icon.png",
-            "backgroundColor": "#0A0A0F"
+            "backgroundColor": "#0F0C0A"
           }
         }
       ],

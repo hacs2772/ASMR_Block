@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -6,9 +5,10 @@ import { Text } from '@/components/AppText';
 import { useTranslation } from 'react-i18next';
 import { sellerApi } from '@/api/endpoints';
 import type { CreatorMyStats } from '@/api/types';
+import { Figures } from '@/components/ui';
 import { barsOf, dayLabel, ticksOf, tipOf, type StatsMetric } from '@/lib/creatorStats';
 import { localeOf } from '@/locales';
-import { colors, plate, radius, space } from '@/theme';
+import { colors } from '@/theme';
 
 /**
  * 블록 판매 탭 "내 블록 통계" (웹 components/sell/CreatorStats.jsx와 같은 내용).
@@ -25,46 +25,21 @@ export function CreatorStats() {
   const num = (n: number) => n.toLocaleString(localeOf());
   const total = metric === 'plays' ? s.plays14d : s.collects14d;
   return (
-    <View style={styles.card} testID="creator-stats">
-      <View style={styles.head}>
-        <Text style={styles.title}>{t('cstats.title')}</Text>
-      </View>
-      <Text style={styles.listed} testID="cstats-listed">{t('cstats.listed', { listed: num(s.listedBlocks), pending: num(s.pendingBlocks) })}</Text>
-      <View style={styles.grid}>
-        <Tile label={t('cstats.collectors')} value={t('cstats.people', { n: num(s.collectors) })} testID="cstats-collectors" />
-        <Tile label={t('cstats.combos')} value={t('cstats.count', { n: num(s.usedInCombos) })} testID="cstats-combos" />
-        <Tile label={t('cstats.collects')} value={t('cstats.people', { n: num(s.collects14d) })}
-          active={metric === 'collects'} onPress={() => setMetric('collects')} testID="cstats-collects" />
-        <Tile label={t('cstats.plays')} value={t('cstats.times', { n: num(s.plays14d) })}
-          active={metric === 'plays'} onPress={() => setMetric('plays')} testID="cstats-plays" />
-      </View>
-      <Text style={styles.listed} testID="cstats-more">{t('cstats.more', { followers: num(s.followers ?? 0), tingles: num(s.tingles ?? 0) })}</Text>
+    <View style={styles.box} testID="creator-stats">
+      <Text style={styles.title}>{t('cstats.title')}</Text>
+      <Text style={styles.line} testID="cstats-listed">{t('cstats.listed', { listed: num(s.listedBlocks), pending: num(s.pendingBlocks) })}</Text>
+      <Figures style={{ marginTop: 20 }} items={[
+        { key: 'collectors', label: t('cstats.collectors'), value: t('cstats.people', { n: num(s.collectors) }), testID: 'cstats-collectors' },
+        { key: 'combos', label: t('cstats.combos'), value: t('cstats.count', { n: num(s.usedInCombos) }), testID: 'cstats-combos' },
+        { key: 'collects', label: t('cstats.collects'), value: t('cstats.people', { n: num(s.collects14d) }), active: metric === 'collects', onPress: () => setMetric('collects'), testID: 'cstats-collects' },
+        { key: 'plays', label: t('cstats.plays'), value: t('cstats.times', { n: num(s.plays14d) }), active: metric === 'plays', onPress: () => setMetric('plays'), testID: 'cstats-plays' },
+      ]} />
+      <Text style={[styles.line, { marginTop: 16 }]} testID="cstats-more">{t('cstats.more', { followers: num(s.followers ?? 0), tingles: num(s.tingles ?? 0) })}</Text>
       <Text style={styles.chartTitle} testID="cstats-chart-title">{t(metric === 'plays' ? 'cstats.chartPlays' : 'cstats.chartCollects')}</Text>
-      {total === 0 ? <Text style={styles.empty} testID="cstats-empty">{t('cstats.empty')}</Text>
+      {total === 0 ? <Text style={[styles.line, { marginTop: 6 }]} testID="cstats-empty">{t('cstats.empty')}</Text>
         : <Chart key={metric} days={s.days} metric={metric} />}
       <Text style={styles.note}>{t('cstats.note')}</Text>
     </View>
-  );
-}
-
-function Tile({ label, value, active, onPress, testID }: {
-  label: string; value: string; active?: boolean; onPress?: () => void; testID: string;
-}) {
-  const body = (
-    <>
-      <View style={styles.tileLabelRow}>
-        {onPress ? <Ionicons name="bar-chart" size={10} color={active ? colors.primaryText : colors.muted} /> : null}
-        <Text style={styles.tileLabel} numberOfLines={1}>{label}</Text>
-      </View>
-      <Text style={styles.tileValue} numberOfLines={1} testID={testID}>{value}</Text>
-    </>
-  );
-  if (!onPress) return <View style={styles.tile}>{body}</View>;
-  return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: !!active }} onPress={onPress}
-      style={[styles.tile, active && styles.tileOn]} testID={`${testID}-tile`}>
-      {body}
-    </Pressable>
   );
 }
 
@@ -82,11 +57,10 @@ function Chart({ days, metric }: { days: CreatorMyStats['days']; metric: StatsMe
       <View style={styles.plot} testID="cstats-chart">
         {days.map((d, i) => {
           const h = b.heights[i];
-          const dim = picked !== null && picked !== i;
           return (
             <Pressable key={d.date} style={styles.column} onPress={() => setPicked(picked === i ? null : i)}
               accessibilityRole="button" accessibilityLabel={tipOf(d.date, metric, b.values[i])} testID={`cstats-bar-${i}`}>
-              {h > 0 ? <View style={[styles.bar, { height: `${h * 100}%` }, dim && { opacity: 0.45 }]} /> : null}
+              {h > 0 ? <View style={[styles.bar, { height: `${h * 100}%`, opacity: picked === null ? 0.9 : picked === i ? 1 : 0.4 }]} /> : null}
               {picked === null && i === b.maxIndex ? (
                 <View pointerEvents="none" style={[styles.maxWrap, { bottom: `${h * 100}%` }]}>
                   <Text style={styles.maxLabel}>{b.values[i].toLocaleString(localeOf())}</Text>
@@ -100,7 +74,7 @@ function Chart({ days, metric }: { days: CreatorMyStats['days']; metric: StatsMe
         {ticksOf(n).map((i) => (
           <View key={i} style={[styles.tick, i === 0 ? { left: 0, alignItems: 'flex-start' }
             : i === n - 1 ? { right: 0, alignItems: 'flex-end' }
-              : { left: `${((i + 0.5) / n) * 100}%`, marginLeft: -40, alignItems: 'center' }]}>
+              : { left: `${((i + 0.5) / n) * 100}%`, marginLeft: -50, alignItems: 'center' }]}>
             <Text style={styles.tickLabel} numberOfLines={1}>{i === n - 1 ? t('cstats.today') : dayLabel(days[i].date)}</Text>
           </View>
         ))}
@@ -110,29 +84,20 @@ function Chart({ days, metric }: { days: CreatorMyStats['days']; metric: StatsMe
 }
 
 const styles = StyleSheet.create({
-  card: { ...plate, padding: space.md, gap: space.sm },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  title: { color: colors.text, fontSize: 15, fontWeight: '700' },
-  listed: { color: colors.muted, fontSize: 12, marginTop: -4 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  tile: { flexBasis: '47%', flexGrow: 1, backgroundColor: colors.bg, borderRadius: radius.md, paddingHorizontal: space.sm, paddingVertical: 8, borderWidth: 1, borderColor: 'transparent' },
-  tileOn: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-  tileLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  tileLabel: { color: colors.muted, fontSize: 11, flexShrink: 1 },
-  tileValue: { color: colors.text, fontSize: 15, fontWeight: '800' },
-  chartTitle: { color: colors.text, fontSize: 13, fontWeight: '700', marginTop: 4 },
-  empty: { color: colors.muted, fontSize: 13, lineHeight: 19, backgroundColor: colors.bg, borderRadius: radius.md, padding: space.md },
-  readout: { color: colors.text, fontSize: 12, fontWeight: '700', minHeight: 16 },
+  box: { marginTop: 30 },
+  title: { color: colors.text, fontSize: 18, lineHeight: 25, fontWeight: '500' },
+  line: { color: colors.muted, fontSize: 15, lineHeight: 22 },
+  chartTitle: { color: colors.text, fontSize: 16, lineHeight: 22, fontWeight: '500', marginTop: 28 },
+  readout: { color: colors.muted, fontSize: 14, lineHeight: 20, minHeight: 20, marginTop: 2 },
   plot: {
-    height: 104, paddingTop: 18, flexDirection: 'row', alignItems: 'flex-end', gap: 2,
-    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border,
+    height: 128, paddingTop: 24, flexDirection: 'row', alignItems: 'flex-end', gap: 4, borderBottomWidth: 1, borderBottomColor: colors.borderStrong,
   },
   column: { flex: 1, height: '100%', justifyContent: 'flex-end', alignItems: 'center' },
-  bar: { width: '100%', maxWidth: 24, backgroundColor: colors.primary, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-  maxWrap: { position: 'absolute', left: -20, right: -20, alignItems: 'center', marginBottom: 2 },
-  maxLabel: { color: colors.text, fontSize: 11, fontWeight: '700' },
-  ticks: { height: 16, marginTop: 4 },
-  tick: { position: 'absolute', top: 0, width: 80 },
-  tickLabel: { color: colors.muted, fontSize: 11 },
-  note: { color: colors.faint, fontSize: 11, lineHeight: 16 },
+  bar: { width: '100%', maxWidth: 24, backgroundColor: colors.primary, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
+  maxWrap: { position: 'absolute', left: -20, right: -20, alignItems: 'center', marginBottom: 3 },
+  maxLabel: { color: colors.text, fontSize: 14, lineHeight: 18 },
+  ticks: { height: 20, marginTop: 7 },
+  tick: { position: 'absolute', top: 0, width: 100 },
+  tickLabel: { color: colors.faint, fontSize: 13, lineHeight: 18 },
+  note: { color: colors.faint, fontSize: 14, lineHeight: 21, marginTop: 14 },
 });

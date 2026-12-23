@@ -2,16 +2,17 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, Platform, StyleSheet, TextInput, View } from 'react-native';
+import { Image, Platform, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { userApi } from '@/api/endpoints';
 import type { User } from '@/api/types';
 import { Text } from '@/components/AppText';
-import { Button } from '@/components/ui';
+import { Button, Field, Label, TextButton } from '@/components/ui';
 import { BIO_MAX, LINK_ICONS, linkSlots, typedLinkKind } from '@/lib/creatorLinks';
 import { notify } from '@/lib/dialog';
 import { useAuth } from '@/store/auth';
-import { colors, plate, radius, space } from '@/theme';
+import { colors, display } from '@/theme';
+import { Setting } from './Setting';
 
 /**
  * 내 정보: 크리에이터 소개 꾸미기 (V28) — 프로필 사진 · 한 줄 소개 · 링크 3개 → 크리에이터 페이지.
@@ -71,69 +72,49 @@ export function CreatorProfileCard({ user }: { user: User }) {
   };
 
   return (
-    <View style={styles.card} testID="creator-profile">
-      <Text style={styles.title}>{t('cprofile.title')}</Text>
-      <Text style={styles.note}>{t('cprofile.hint')}</Text>
-
+    <Setting title={t('cprofile.title')} hint={t('cprofile.hint')} testID="creator-profile">
       <View style={styles.photoRow}>
         {user.avatarUrl ? (
           <Image source={{ uri: user.avatarUrl }} style={styles.avatar} accessibilityLabel={t('cprofile.avatarAlt', { nickname: user.nickname })}
             testID="cprofile-avatar" />
         ) : (
-          <Ionicons name="person-circle" size={64} color={colors.faint} />
+          <View style={[styles.avatar, styles.noAvatar]}><Text style={styles.initial}>{user.nickname.slice(0, 1)}</Text></View>
         )}
         <View style={styles.photoButtons}>
-          <Button title={t('cprofile.changePhoto')} icon="camera-outline" variant="secondary" compact onPress={() => void pickPhoto()}
-            loading={photoBusy} testID="cprofile-photo" />
-          {user.avatarUrl ? (
-            <Button title={t('cprofile.removePhoto')} icon="trash-outline" variant="ghost" compact onPress={() => void removePhoto()}
-              disabled={photoBusy} testID="cprofile-photo-remove" />
-          ) : null}
+          <Button title={t('cprofile.changePhoto')} variant="secondary" compact onPress={() => void pickPhoto()} loading={photoBusy} testID="cprofile-photo" />
+          {user.avatarUrl ? <TextButton title={t('cprofile.removePhoto')} onPress={() => void removePhoto()} disabled={photoBusy} testID="cprofile-photo-remove" /> : null}
         </View>
       </View>
 
-      <View style={styles.labelRow}>
-        <Text style={styles.label}>{t('cprofile.bio')}</Text>
-        <Text style={styles.count}>{bio.length}/{BIO_MAX}</Text>
-      </View>
-      <TextInput style={styles.input} value={bio} onChangeText={setBio} maxLength={BIO_MAX}
-        placeholder={t('cprofile.bioPlaceholder')} placeholderTextColor={colors.faint} accessibilityLabel={t('cprofile.bio')}
-        testID="cprofile-bio" />
+      <Label hint={`${bio.length}/${BIO_MAX}`} style={{ marginTop: 28 }}>{t('cprofile.bio')}</Label>
+      <Field value={bio} onChangeText={setBio} maxLength={BIO_MAX} placeholder={t('cprofile.bioPlaceholder')} accessibilityLabel={t('cprofile.bio')} testID="cprofile-bio" />
 
-      <Text style={[styles.label, { marginTop: space.sm }]}>{t('cprofile.links')}</Text>
-      {links.map((value, i) => (
-        <View key={i} style={styles.linkRow}>
-          <Ionicons name={LINK_ICONS[typedLinkKind(value)]} size={18} color={colors.muted} />
-          <TextInput style={styles.input} value={value} keyboardType="url" autoCapitalize="none" autoCorrect={false}
-            onChangeText={(v) => setLinks((l) => l.map((x, j) => (j === i ? v : x)))}
-            placeholder={t('cprofile.linkPlaceholder')} placeholderTextColor={colors.faint}
-            accessibilityLabel={`${t('cprofile.links')} ${i + 1}`} testID={`cprofile-link-${i}`} />
-        </View>
-      ))}
+      <Label style={{ marginTop: 28 }}>{t('cprofile.links')}</Label>
+      <View style={{ gap: 10 }}>
+        {links.map((value, i) => (
+          <View key={i} style={{ justifyContent: 'center' }}>
+            <Field style={{ paddingLeft: 46 }} value={value} keyboardType="url" autoCapitalize="none" autoCorrect={false}
+              onChangeText={(v) => setLinks((l) => l.map((x, j) => (j === i ? v : x)))}
+              placeholder={t('cprofile.linkPlaceholder')} accessibilityLabel={`${t('cprofile.links')} ${i + 1}`} testID={`cprofile-link-${i}`} />
+            <View style={styles.linkIcon}><Ionicons name={LINK_ICONS[typedLinkKind(value)]} size={18} color={colors.muted} /></View>
+          </View>
+        ))}
+      </View>
 
       <View style={styles.actions}>
         <Button title={t('cprofile.save')} onPress={() => void save()} loading={saving} testID="cprofile-save" />
-        <Button title={t('cprofile.view')} variant="ghost" compact
-          onPress={() => router.push({ pathname: '/creator/[id]', params: { id: String(user.id) } })} />
+        <TextButton title={t('cprofile.view')} role="link" onPress={() => router.push({ pathname: '/creator/[id]', params: { id: String(user.id) } })} />
       </View>
-    </View>
+    </Setting>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { ...plate, padding: space.lg, gap: space.sm },
-  title: { color: colors.text, fontSize: 15, fontWeight: '800' },
-  note: { color: colors.muted, fontSize: 12, lineHeight: 17 },
-  photoRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.xs },
-  photoButtons: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  avatar: { width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: colors.border },
-  labelRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space.sm },
-  label: { color: colors.text, fontSize: 13, fontWeight: '700' },
-  count: { color: colors.faint, fontSize: 12 },
-  linkRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  input: {
-    flex: 1, minWidth: 0, backgroundColor: colors.bg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border,
-    color: colors.text, fontSize: 14, paddingHorizontal: space.md, paddingVertical: 10,
-  },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, marginTop: space.sm },
+  photoRow: { flexDirection: 'row', alignItems: 'center', gap: 20 },
+  photoButtons: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 20 },
+  avatar: { width: 72, height: 72, borderRadius: 36 },
+  noAvatar: { borderWidth: 1, borderColor: colors.hairStrong, alignItems: 'center', justifyContent: 'center' },
+  initial: { ...display(28), color: colors.muted },
+  linkIcon: { position: 'absolute', left: 15, pointerEvents: 'none' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 24, rowGap: 6, marginTop: 28 },
 });

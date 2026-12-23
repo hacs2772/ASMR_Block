@@ -14,7 +14,7 @@ export type Category = {
   parentName: string | null;
 };
 /**
- * 블록 겉면과 영상 (C안): coverUrl 사진 → 없으면 stickers(최대 3개) + pattern → 둘 다 없으면 트리거 아이콘.
+ * 블록 겉면과 영상: coverUrl 사진 → 없으면 그 소리에 어울리는 기본 사진 (lib/glass.ts photoOf). stickers·pattern은 서버에 남아 있지만 화면에서는 안 씀.
  * hasVideo: 같이 보는 영상이 있는지, videoUrl: 480p·소리 없음 (유료는 내 것일 때만)
  */
 export type BlockDesign = {
@@ -23,16 +23,6 @@ export type BlockDesign = {
   pattern: 'dots' | 'lines' | 'none';
   hasVideo: boolean;
   videoUrl: string | null;
-};
-/** 블록 겉면 스티커 그림 (svg 글자 또는 imageUrl PNG). active=false면 숨긴 스티커: 새로 고를 수는 없지만 이미 붙인 블록에는 그림 */
-export type Sticker = {
-  code: string;
-  name: string;
-  /** 관리자가 적은 영어 이름 (V15, 없으면 사전 → name) */
-  nameEn?: string | null;
-  svg: string | null;
-  imageUrl: string | null;
-  active: boolean;
 };
 /** 메뉴 트리: 대분류(트리거 묶음) + 소분류 */
 export type CategoryGroup = {
@@ -321,6 +311,12 @@ export type PlaylistDetail = {
   updatedAt: string;
 };
 
+/** 목록에 그릴 나무판의 블록 하나 (분류·겉면 사진·길이만) */
+export type PreviewBlock = {
+  code: string | null; groupCode: string | null; color: string | null; coverUrl: string | null;
+  duration: number; repeat: number; startSeconds: number | null;
+};
+
 export type PlaylistSummary = {
   id: number;
   title: string;
@@ -333,6 +329,8 @@ export type PlaylistSummary = {
   blockCount: number;
   hasMix: boolean;
   previewColors: string[];
+  /** 앞쪽 블록들 (나무판 그림용) */
+  preview: { main: PreviewBlock[]; mix: PreviewBlock[] };
   /** 요즘 뜨는 조합에서만: 최근 재생 수 */
   recentPlays: number | null;
   collect: CollectInfo;

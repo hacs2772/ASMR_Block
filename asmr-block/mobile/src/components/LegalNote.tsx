@@ -18,6 +18,6 @@ export function LegalNote({ kind = 'signup', extra }: { kind?: 'signup' | 'beta'
 }
 
 const styles = StyleSheet.create({
-  note: { color: colors.faint, fontSize: 11, lineHeight: 16, textAlign: 'center' },
+  note: { color: colors.faint, fontSize: 14, lineHeight: 21 },
   link: { color: colors.muted, textDecorationLine: 'underline' },
 });

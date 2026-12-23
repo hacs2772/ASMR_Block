@@ -1,21 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { sellerApi } from '@/api/endpoints';
 import type { MyUpload, TalkType, UploadEditRequest } from '@/api/types';
 import { BlockLoader } from '@/components/BlockLoader';
-import { Button, Chip, EmptyState } from '@/components/ui';
+import { Button, EmptyState, Field, Label, SettingRow, TextTabs, Toggle } from '@/components/ui';
 import { EnglishFields, type EnglishText } from '@/components/upload/EnglishFields';
+import { FeelTagPicker, MAX_FEEL_TAGS } from '@/components/upload/FeelTags';
+import { PRICE_STEPS, TALKS } from '@/components/upload/UploadForm';
 import { notify } from '@/lib/dialog';
 import { talkLabel } from '@/lib/labels';
-import { colors, radius, space } from '@/theme';
+import { colors, space } from '@/theme';
 import { useTranslation } from 'react-i18next';
-import { FeelTagPicker } from '@/components/upload/FeelTags';
-
-const TALKS: TalkType[] = ['NONE', 'WHISPER', 'TALK'];
-const PRICE_STEPS = [0, 10, 20, 30, 50, 100];
 
 /**
  * 내가 올린 블록 고치기 (웹 EditUpload와 같은 칸): 이름·한 줄 소개·녹음한 곳·말소리·가격 + 영어 칸 + 상점에 보이기.
@@ -27,7 +25,7 @@ export default function EditUploadScreen() {
   const mine = useQuery({ queryKey: ['my-uploads'], queryFn: sellerApi.mine });
   const upload = mine.data?.content.find((u) => String(u.id) === id);
   if (mine.isLoading) return <View style={styles.screen}><BlockLoader style={{ marginTop: 60 }} /></View>;
-  if (!upload) return <View style={styles.screen}><EmptyState icon="cube-outline" title={t('upload.editMissing')} /></View>;
+  if (!upload) return <View style={styles.screen}><EmptyState title={t('upload.editMissing')} /></View>;
   return <EditForm upload={upload} key={upload.id} />;
 }
 
@@ -69,56 +67,40 @@ function EditForm({ upload }: { upload: MyUpload }) {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       {rejected ? <Text style={styles.warn}>{t('upload.editRejectedHint')}</Text> : null}
-      <Text style={styles.label}>{t('upload.name')}</Text>
-      <TextInput style={styles.input} value={title} onChangeText={setTitle} maxLength={100} accessibilityLabel={t('upload.name')} testID="edit-title" />
-      <Text style={styles.label}>{t('upload.place')}</Text>
-      <TextInput style={styles.input} value={place} onChangeText={setPlace} maxLength={60} placeholder={t('upload.placePh')}
-        placeholderTextColor={colors.faint} accessibilityLabel={t('upload.place')} />
-      <Text style={styles.label}>{t('upload.note')}</Text>
-      <TextInput style={styles.input} value={note} onChangeText={setNote} maxLength={80} placeholder={t('upload.notePh')}
-        placeholderTextColor={colors.faint} accessibilityLabel={t('upload.note')} />
+      <Label>{t('upload.name')}</Label>
+      <Field value={title} onChangeText={setTitle} maxLength={100} accessibilityLabel={t('upload.name')} testID="edit-title" />
+      <Label hint={t('upload.optional')} style={styles.label}>{t('upload.place')}</Label>
+      <Field value={place} onChangeText={setPlace} maxLength={60} placeholder={t('upload.placePh')} accessibilityLabel={t('upload.place')} />
+      <Label hint={t('upload.optional')} style={styles.label}>{t('upload.note')}</Label>
+      <Field value={note} onChangeText={setNote} maxLength={80} placeholder={t('upload.notePh')} accessibilityLabel={t('upload.note')} />
 
-      <Text style={styles.label}>{t('upload.talk')}</Text>
-      <View style={styles.chips}>
-        {TALKS.map((k) => <Chip key={k} label={talkLabel(k)} small active={talkType === k} onPress={() => setTalkType(k)} />)}
-      </View>
-      <Text style={styles.label}>{t('feel.label')}</Text>
+      <Label style={[styles.label, { marginBottom: 0 }]}>{t('upload.talk')}</Label>
+      <TextTabs wrap edge={0} value={talkType} onChange={setTalkType} items={TALKS.map((k) => ({ key: k, label: talkLabel(k) }))} />
+
+      <Label hint={t('feel.hint', { count: MAX_FEEL_TAGS })} style={styles.label}>{t('feel.label')}</Label>
       <FeelTagPicker value={tagIds} onChange={setTagIds} />
 
-      <Text style={styles.label}>{t('upload.price')}</Text>
-      <View style={styles.chips}>
-        {prices.map((p) => (
-          <Chip key={p} label={p === 0 ? t('common.free') : t('common.coins', { count: p })} small active={price === p}
-            onPress={() => setPrice(p)} testID={`edit-price-${p}`} />
-        ))}
-      </View>
+      <Label style={[styles.label, { marginBottom: 0 }]}>{t('upload.price')}</Label>
+      <TextTabs wrap edge={0} value={String(price)} onChange={(p) => setPrice(Number(p))}
+        items={prices.map((p) => ({ key: String(p), label: p === 0 ? t('common.free') : t('common.coins', { count: p }), testID: `edit-price-${p}` }))} />
 
-      <EnglishFields value={english} onChange={setEnglish} initiallyOpen={!!(upload.titleEn || upload.descriptionEn || upload.recordedPlaceEn)} />
+      <EnglishFields value={english} onChange={setEnglish} initiallyOpen={!!(upload.titleEn || upload.descriptionEn || upload.recordedPlaceEn)} style={{ marginTop: 26 }} />
 
       {upload.status === 'APPROVED' ? (
-        <View style={styles.switchRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.switchTitle}>{t('upload.listed')}</Text>
-            <Text style={styles.hint}>{t('upload.listedHint')}</Text>
-          </View>
-          <Switch value={listed} onValueChange={setListed} trackColor={{ true: colors.primary, false: colors.border }} testID="edit-listed" />
-        </View>
+        <SettingRow title={t('upload.listed')} hint={t('upload.listedHint')} style={{ borderTopWidth: 0, marginTop: 10 }}>
+          <Toggle value={listed} onChange={setListed} label={t('upload.listed')} testID="edit-listed" />
+        </SettingRow>
       ) : null}
 
-      <Button title={rejected ? t('upload.editResubmit') : t('upload.editSave')} icon="checkmark" loading={save.isPending}
-        disabled={!title.trim()} onPress={() => save.mutate()} style={{ marginTop: space.md }} testID="edit-save" />
+      <Button title={rejected ? t('upload.editResubmit') : t('upload.editSave')} loading={save.isPending}
+        disabled={!title.trim()} onPress={() => save.mutate()} style={{ marginTop: 24 }} testID="edit-save" />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: space.lg, paddingBottom: space.xl, gap: space.sm },
-  label: { color: colors.text, fontSize: 14, fontWeight: '700', marginTop: space.sm },
-  input: { color: colors.text, fontSize: 15, padding: space.md, borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  hint: { color: colors.faint, fontSize: 12, lineHeight: 17 },
-  warn: { color: colors.warn, fontSize: 13, lineHeight: 19, backgroundColor: colors.card, borderRadius: radius.md, padding: space.md },
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.md },
-  switchTitle: { color: colors.text, fontSize: 14, fontWeight: '700' },
+  content: { paddingHorizontal: space.page, paddingTop: 18, paddingBottom: 48 },
+  label: { marginTop: 30 },
+  warn: { color: colors.warn, fontSize: 15, lineHeight: 22, marginBottom: 24 },
 });

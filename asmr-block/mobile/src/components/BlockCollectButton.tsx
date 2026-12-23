@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { Text } from '@/components/AppText';
 import { ApiError } from '@/api/client';
 import { coinApi, libraryApi } from '@/api/endpoints';
@@ -8,8 +8,8 @@ import type { Block } from '@/api/types';
 import { askToBuy } from '@/components/coin/askToBuy';
 import { notify } from '@/lib/dialog';
 import { useAuth } from '@/store/auth';
-import { MiniBrick } from '@/components/ui';
-import { colors, radius, tones } from '@/theme';
+import { TextButton } from '@/components/ui';
+import { colors } from '@/theme';
 import { useTranslation } from 'react-i18next';
 
 /** 담기 버튼: 담기(무료) / 담음 / 빼기(내 블록함의 무료 블록) / 코인으로 사기(유료, 확인 창) */
@@ -51,33 +51,19 @@ export function BlockCollectButton({ block, inLibraryView = false }: { block: Bl
 
   if (block.owned) {
     if (inLibraryView && block.price === 0) {
-      return (
-        <Pressable accessibilityRole="button" accessibilityLabel={t('block.removeA11y', { title: block.title })} onPress={() => remove.mutate()}
-          disabled={remove.isPending} style={[styles.pill, styles.pillGhost]} testID={`remove-${block.id}`}>
-          <Text style={styles.pillGhostText}>{t('block.remove')}</Text>
-        </Pressable>
-      );
+      return <TextButton title={t('block.remove')} color={colors.muted} accessibilityLabel={t('block.removeA11y', { title: block.title })}
+        onPress={() => remove.mutate()} loading={remove.isPending} testID={`remove-${block.id}`} />;
     }
-    return (
-      <MiniBrick tone={tones.chip} icon="checkmark" label={block.price > 0 ? t('block.mine') : t('block.inBox')}
-        accessibilityLabel={block.price > 0 ? t('block.mine') : t('block.added')} />
-    );
+    return <Text style={styles.owned}>{block.price > 0 ? t('block.mine') : t('block.inBox')}</Text>;
   }
   if (block.price > 0) {
-    return (
-      <MiniBrick icon="wallet" label={t('coin.buyShort', { count: block.price })} loading={buy.isPending}
-        accessibilityLabel={t('coin.buyA11y', { title: block.title, count: block.price })}
-        onPress={() => (signedIn ? buy.mutate() : router.push('/login'))} testID={`buy-${block.id}`} />
-    );
+    return <TextButton title={t('coin.buyShort', { count: block.price })} accessibilityLabel={t('coin.buyA11y', { title: block.title, count: block.price })}
+      onPress={() => (signedIn ? buy.mutate() : router.push('/login'))} loading={buy.isPending} testID={`buy-${block.id}`} />;
   }
-  return (
-    <MiniBrick icon="cube" label={t('block.add')} loading={add.isPending} accessibilityLabel={t('block.addA11y', { title: block.title })}
-      onPress={() => (signedIn ? add.mutate() : router.push('/login'))} testID={`collect-${block.id}`} />
-  );
+  return <TextButton title={t('block.add')} accessibilityLabel={t('block.addA11y', { title: block.title })}
+    onPress={() => (signedIn ? add.mutate() : router.push('/login'))} loading={add.isPending} testID={`collect-${block.id}`} />;
 }
 
 const styles = StyleSheet.create({
-  pill: { flexDirection: 'row', gap: 4, minWidth: 48, height: 28, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
-  pillGhost: { borderWidth: 1, borderColor: colors.border },
-  pillGhostText: { color: colors.muted, fontWeight: '600', fontSize: 12 },
+  owned: { color: colors.faint, fontSize: 15, lineHeight: 44 },
 });

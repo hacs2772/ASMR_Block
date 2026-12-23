@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useFocusEffect } from 'expo-router';
@@ -8,10 +7,12 @@ import { Text } from '@/components/AppText';
 import { GestureDetector, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
 import { usePlayer } from '@/audio/PlayerProvider';
 import { seekVideo } from '@/audio/playerControls';
+import { Button, TextButton } from '@/components/ui';
 import { formatDuration } from '@/lib/format';
 import { clock, FADE_SECONDS, fitPeaks, moveHandle, nearestHandle, timeAt, type Handle, type TrimRange } from '@/lib/trim';
-import { colors, radius, space } from '@/theme';
-import { Trans, useTranslation } from 'react-i18next';
+import { colors, glow, radius } from '@/theme';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useTranslation } from 'react-i18next';
 
 type Props = {
   uri: string;
@@ -44,8 +45,9 @@ function TrimVideo({ uri, time, playing }: { uri: string; time: number; playing:
   return <VideoView player={player} style={styles.video} contentFit="contain" nativeControls={false} />;
 }
 
-const TRACK_H = 76;
-const HANDLE_W = 30;
+const TRACK_H = 92;
+/** 손잡이를 잡는 폭 (보이는 손잡이는 14) */
+const HANDLE_W = 44;
 
 /** 손잡이·구간 끌기 (제스처 콜백은 ref로 최신 값을 읽음) */
 function useDragGesture(mode: Handle, live: RefObject<Live>) {
@@ -127,30 +129,29 @@ export function Trimmer({ uri, duration, peaks, range, onChange: setRange, min, 
   const barW = bars.length ? Math.max(1.5, (width / bars.length) * 0.62) : 2;
 
   return (
-    <View style={styles.box} testID="trimmer">
+    <View testID="trimmer">
       <View style={styles.header}>
         <Text style={styles.title}>{t('trim.title')}</Text>
         <Text style={styles.meta}>
-          <Trans i18nKey="trim.picked" values={{ picked: formatDuration(Math.round(range.end - range.start)), total: formatDuration(Math.round(duration)) }}
-            components={{ len: <Text style={styles.length} testID="trim-length" /> }} />
+          <Text style={styles.length} testID="trim-length">{formatDuration(Math.round(range.end - range.start))}</Text>
+          {' / '}{t('trim.total', { time: formatDuration(Math.round(duration)) })}
         </Text>
       </View>
 
       {video && <TrimVideo uri={uri} time={playing ? status.currentTime : scrub} playing={playing} />}
+      {/* 파형: 고른 부분에만 불이 켜짐 */}
       <View style={styles.track} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         <GestureDetector gesture={tap}>
           <View style={styles.bars} collapsable={false} testID="trim-track">
             {bars.map((p, i) => {
               const sec = ((i + 0.5) / bars.length) * duration;
               const on = sec >= range.start && sec <= range.end;
-              return <View key={i} style={{ width: barW, height: Math.max(3, p * (TRACK_H - 14)), borderRadius: 1, backgroundColor: on ? colors.primary : colors.borderStrong }} />;
+              return <View key={i} style={{ width: barW, height: Math.max(3, p * (TRACK_H - 16)), backgroundColor: on ? colors.primary : colors.borderStrong }} />;
             })}
           </View>
         </GestureDetector>
         {width > 0 && (
           <>
-            <View pointerEvents="none" style={[styles.dim, { left: 0, width: x(range.start) }]} />
-            <View pointerEvents="none" style={[styles.dim, { left: x(range.end), right: 0 }]} />
             <GestureDetector gesture={movePan}>
               <View collapsable={false} style={[styles.region, { left: x(range.start), width: x(range.end) - x(range.start) }]} testID="trim-region" />
             </GestureDetector>
@@ -162,7 +163,7 @@ export function Trimmer({ uri, duration, peaks, range, onChange: setRange, min, 
                   accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]} onAccessibilityAction={onA11y(which)}
                   testID={`trim-handle-${which}`}>
                   <View style={styles.handleLine} />
-                  <View style={styles.grip} />
+                  <LinearGradient colors={[colors.opalTop, colors.opalBottom]} style={styles.grip} />
                 </View>
               </GestureDetector>
             ))}
@@ -176,13 +177,8 @@ export function Trimmer({ uri, duration, peaks, range, onChange: setRange, min, 
         <Nudge label={t('trim.end')} value={range.end} onStep={(s) => step('end', s)} testID="trim-end" />
       </View>
       <View style={styles.actions}>
-        <Pressable accessibilityRole="button" onPress={playing ? stop : () => play(range.start)} style={[styles.action, styles.actionLine]} testID="trim-play">
-          <Ionicons name={playing ? 'pause' : 'play'} size={15} color={colors.text} />
-          <Text style={styles.actionText}>{playing ? t('trim.pause') : t('trim.playPart')}</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => play(Math.max(range.start, range.end - 5))} style={styles.action}>
-          <Text style={[styles.actionText, { color: colors.muted }]}>{t('trim.playEnd')}</Text>
-        </Pressable>
+        <Button compact variant="secondary" title={t(playing ? 'trim.pause' : 'trim.playPart')} onPress={playing ? stop : () => play(range.start)} testID="trim-play" />
+        <TextButton title={t('trim.playEnd')} onPress={() => play(Math.max(range.start, range.end - 5))} />
       </View>
       <Text style={styles.hint}>
         {t('trim.help')}{video ? ` ${t('trim.helpVideo')}` : ''} {t('trim.helpFade', { seconds: FADE_SECONDS })}
@@ -191,15 +187,17 @@ export function Trimmer({ uri, duration, peaks, range, onChange: setRange, min, 
   );
 }
 
+/** 시작·끝을 1초씩 */
 function Nudge({ label, value, onStep, testID }: { label: string; value: number; onStep: (s: number) => void; testID: string }) {
   const { t } = useTranslation();
   return (
     <View style={styles.nudge}>
-      <Pressable accessibilityRole="button" accessibilityLabel={t('trim.back1', { label })} onPress={() => onStep(-1)} style={styles.nudgeBtn} hitSlop={4}>
+      <Text style={styles.nudgeLabel}>{label}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('trim.back1', { label })} onPress={() => onStep(-1)} style={styles.nudgeBtn}>
         <Text style={styles.nudgeText}>{t('trim.minus1')}</Text>
       </Pressable>
-      <Text style={styles.nudgeValue} testID={testID}>{label} <Text style={{ color: colors.text, fontWeight: '800' }}>{clock(value)}</Text></Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={t('trim.fwd1', { label })} onPress={() => onStep(1)} style={styles.nudgeBtn} hitSlop={4}>
+      <Text style={styles.nudgeValue} testID={testID}>{clock(value)}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('trim.fwd1', { label })} onPress={() => onStep(1)} style={styles.nudgeBtn}>
         <Text style={styles.nudgeText}>{t('trim.plus1')}</Text>
       </Pressable>
     </View>
@@ -207,28 +205,25 @@ function Nudge({ label, value, onStep, testID }: { label: string; value: number;
 }
 
 const styles = StyleSheet.create({
-  box: { backgroundColor: colors.cardActive, borderRadius: radius.md, padding: space.md, gap: space.sm, marginTop: space.sm },
-  header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 4 },
-  title: { color: colors.text, fontSize: 14, fontWeight: '800' },
-  meta: { color: colors.muted, fontSize: 12 },
-  length: { color: colors.primaryText, fontWeight: '800' },
-  video: { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.sm, backgroundColor: '#000' },
-  track: { height: TRACK_H, marginHorizontal: HANDLE_W / 2 - 4, borderRadius: radius.sm, backgroundColor: colors.plate },
-  bars: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 },
-  dim: { position: 'absolute', top: 0, bottom: 0, backgroundColor: 'rgba(10,10,15,0.55)' },
-  region: { position: 'absolute', top: 0, bottom: 0, borderTopWidth: 2, borderBottomWidth: 2, borderColor: colors.primary },
-  handle: { position: 'absolute', top: -4, bottom: -4, width: HANDLE_W, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
-  handleLine: { position: 'absolute', top: 0, bottom: 0, width: 4, borderRadius: 2, backgroundColor: colors.primary },
-  grip: { width: 16, height: 36, borderRadius: 6, borderWidth: 2, borderColor: colors.white, backgroundColor: colors.primary },
-  head: { position: 'absolute', top: 0, bottom: 0, width: 2, backgroundColor: colors.white, zIndex: 3 },
-  nudges: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space.sm, marginTop: space.xs },
-  nudge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  nudgeBtn: { paddingHorizontal: 9, paddingVertical: 6, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.borderStrong },
-  nudgeText: { color: colors.text, fontSize: 12, fontWeight: '700' },
-  nudgeValue: { color: colors.muted, fontSize: 12, minWidth: 78, textAlign: 'center', fontVariant: ['tabular-nums'] },
-  actions: { flexDirection: 'row', gap: space.sm, marginTop: space.xs },
-  action: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.sm },
-  actionLine: { borderWidth: 1, borderColor: colors.borderStrong },
-  actionText: { color: colors.text, fontSize: 13, fontWeight: '700' },
-  hint: { color: colors.faint, fontSize: 11, lineHeight: 16 },
+  header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 16, marginBottom: 14 },
+  title: { color: colors.text, fontSize: 16, lineHeight: 22, fontWeight: '500' },
+  meta: { color: colors.muted, fontSize: 15, lineHeight: 21 },
+  length: { color: colors.text, fontVariant: ['tabular-nums'] },
+  video: { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.md, backgroundColor: colors.black, marginBottom: 16 },
+  // 손잡이가 화면 끝에 걸리지 않게 양옆을 조금 띄움
+  track: { height: TRACK_H, marginHorizontal: 7, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.hair },
+  bars: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  region: { position: 'absolute', top: 0, bottom: 0, backgroundColor: colors.primarySoft },
+  handle: { position: 'absolute', top: -1, bottom: -1, width: HANDLE_W, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
+  handleLine: { position: 'absolute', top: 0, bottom: 0, width: 2, backgroundColor: colors.head, boxShadow: glow.head },
+  grip: { width: 14, height: 38, borderRadius: 5, boxShadow: glow.grip },
+  head: { position: 'absolute', top: 0, bottom: 0, width: 1.5, backgroundColor: colors.paper, zIndex: 3 },
+  nudges: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 22, marginTop: 12 },
+  nudge: { flexDirection: 'row', alignItems: 'center' },
+  nudgeLabel: { color: colors.muted, fontSize: 15, lineHeight: 21, marginRight: 2 },
+  nudgeBtn: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  nudgeText: { color: colors.primaryText, fontSize: 15, lineHeight: 21 },
+  nudgeValue: { color: colors.text, fontSize: 15, lineHeight: 21, minWidth: 46, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 22, marginTop: 6 },
+  hint: { color: colors.faint, fontSize: 14, lineHeight: 21, marginTop: 10 },
 });

@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -6,10 +5,9 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { adsApi } from '@/api/endpoints';
 import { Text } from '@/components/AppText';
 import { AdMobBanner } from '@/components/ads/AdMobBanner';
-import type { IconName } from '@/components/ui';
 import { adsAvailable } from '@/lib/adMob';
 import { bannerChoice } from '@/lib/ads';
-import { colors, radius, space } from '@/theme';
+import { colors } from '@/theme';
 import { useTranslation } from 'react-i18next';
 
 /**
@@ -18,9 +16,9 @@ import { useTranslation } from 'react-i18next';
  * Expo Go·웹 미리보기·서버가 끈 동안(기본)은 우리 안내만 (docs/ads_guide.md)
  */
 /** title·body = 사전 키 (ads.*) */
-const HOUSE_ADS: { icon: IconName; title: string; body: string; href: Href; color: string }[] = [
-  { icon: 'mic', title: 'ads.sellTitle', body: 'ads.sellBody', href: '/upload', color: colors.primary },
-  { icon: 'gift', title: 'ads.freeTitle', body: 'ads.freeBody', href: '/explore', color: colors.success },
+const HOUSE_ADS: { title: string; body: string; href: Href }[] = [
+  { title: 'ads.sellTitle', body: 'ads.sellBody', href: '/upload' },
+  { title: 'ads.freeTitle', body: 'ads.freeBody', href: '/explore' },
 ];
 
 export function AdSlot({ index = 0 }: { index?: number }) {
@@ -40,32 +38,26 @@ export function AdSlot({ index = 0 }: { index?: number }) {
   );
 }
 
-/** 우리 서비스 안내 (판매해 보기 · 무료 블록) */
+/** 우리 서비스 안내 (판매해 보기 · 무료 블록): 얇은 선 사이 두 줄 */
 function HouseAd({ index }: { index: number }) {
   const { t } = useTranslation();
   const ad = HOUSE_ADS[index % HOUSE_ADS.length];
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={t('ads.a11y', { title: t(ad.title) })} onPress={() => router.push(ad.href)}
-      style={({ pressed }) => [styles.ad, { borderColor: ad.color + '55' }, pressed && { opacity: 0.85 }]} testID={`ad-${index}`}>
-      <View style={[styles.icon, { backgroundColor: ad.color + '26' }]}>
-        <Ionicons name={ad.icon} size={20} color={ad.color} />
+      style={({ pressed }) => [styles.ad, pressed && { opacity: 0.7 }]} testID={`ad-${index}`}>
+      <View style={styles.head}>
+        <Text style={styles.title}>{t(ad.title)}</Text>
+        <Text style={styles.label}>{t('ads.label')}</Text>
       </View>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.title} numberOfLines={1}>{t(ad.title)}</Text>
-        <Text style={styles.body} numberOfLines={1}>{t(ad.body)}</Text>
-      </View>
-      <Text style={styles.label}>{t('ads.label')}</Text>
+      <Text style={styles.body}>{t(ad.body)}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  ad: {
-    flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md,
-    backgroundColor: colors.card, borderWidth: 1, marginVertical: space.md,
-  },
-  icon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  title: { color: colors.text, fontSize: 14, fontWeight: '700' },
-  body: { color: colors.muted, fontSize: 12, marginTop: 2 },
-  label: { position: 'absolute', top: 6, right: 8, color: colors.faint, fontSize: 9, fontWeight: '700' },
+  ad: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, paddingVertical: 18 },
+  head: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  title: { flex: 1, color: colors.text, fontSize: 16, lineHeight: 23, fontWeight: '500' },
+  label: { color: colors.faint, fontSize: 13, lineHeight: 23 },
+  body: { color: colors.muted, fontSize: 15, lineHeight: 22, marginTop: 2 },
 });

@@ -1,30 +1,36 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BetaLoginButton } from '@/components/BetaLoginButton';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { ScrollView, StyleSheet, Switch, TextInput, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/AppText';
 import { BlockLoader } from '@/components/BlockLoader';
 import { libraryApi, playlistApi } from '@/api/endpoints';
+import { useMixPreview } from '@/audio/useMixPreview';
+import { snapUnit } from '@/components/brand/GlassBlock';
 import { ActionPanel } from '@/components/editor/ActionPanel';
-import { BlockBox, useBlockBoxSize } from '@/components/editor/BlockBox';
-import { Board } from '@/components/editor/Board';
+import { BlockBox } from '@/components/editor/BlockBox';
+import { Board, BOARD_HEIGHT } from '@/components/editor/Board';
 import { board, useDrag } from '@/components/editor/drag';
 import { DragGhost } from '@/components/editor/DragGhost';
+import { LayerVolume, ListenRow } from '@/components/editor/EditorCards';
 import { EditorGuide } from '@/components/guide/GuideHost';
-import { ListenRow } from '@/components/editor/EditorCards';
-import { useMixPreview } from '@/audio/useMixPreview';
-import { Button, EmptyState } from '@/components/ui';
+import { LoginNeeded } from '@/components/LoginNeeded';
+import { Button, EmptyState, IconButton, PlayButton, SettingRow, TextButton, Toggle } from '@/components/ui';
 import { confirm, notify } from '@/lib/dialog';
 import { useAuth } from '@/store/auth';
 import {
-  autoTitle, cycleLength, editorBlockOf, formatLength, LISTEN_OPTIONS, listenOptionLabel, mainLayout, MAX_TOTAL_SECONDS, toSaveRequest, useEditor,
+  autoTitle, cycleLength, editorBlockOf, formatLength, listenOptionLabel, mainLayout, MAX_TOTAL_SECONDS, toSaveRequest, useEditor,
 } from '@/store/editor';
-import { colors, radius, space } from '@/theme';
+import { colors, fonts, space } from '@/theme';
 import { useTranslation } from 'react-i18next';
 import i18n from '@/locales';
 
-/** 블록 편집기. id가 "new"면 새로 만들기 */
+/** 나무판 말고 한 화면에 늘 보여야 하는 것들의 높이: 이름 줄 · 듣기 줄 · 고른 블록 도구 · 작은 블록함 */
+const OTHERS = 66 + 66 + 92 + 220;
+const leave = () => (router.canGoBack() ? router.back() : router.replace('/library'));
+
+/** 조합 만들기: 나무판에 블록을 끼우고(첫째 줄) 그 위에 얹음(둘째 줄) → 얼마나 들을까요 → 저장. id가 "new"면 새로 만들기 */
 export default function EditorScreen() {
   const { t } = useTranslation();
   // start=17,19,20: 홈의 트리거 고르기에서 넘어오면 그 블록들로 첫째 줄을 채워 시작
@@ -36,16 +42,17 @@ export default function EditorScreen() {
   const dragging = useDrag((s) => s.source !== null);
   const rootRef = useRef<ComponentRef<typeof View>>(null);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const boardY = useRef(0);
-  // 블록함을 키우면 바닥판이 보이도록 편집 화면을 바닥판 위치까지 올림
+  const [origin, setOrigin] = useState({ x: 0, y: 0 });
+  const [naming, setNaming] = useState(false);
+  const mixPreview = useMixPreview();
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const u = snapUnit(Math.max(25, Math.min(width / 11.6, 44, (height - insets.top - OTHERS) / BOARD_HEIGHT)));
+  // 블록함을 키우면 나무판이 보이도록 맨 위로
   useEffect(() => {
-    board.revealBoard = () => scrollRef.current?.scrollTo({ y: Math.max(0, boardY.current - 8), animated: true });
+    board.revealBoard = () => scrollRef.current?.scrollTo({ y: 0, animated: true });
     return () => { board.revealBoard = () => {}; };
   }, []);
-  const [origin, setOrigin] = useState({ x: 0, y: 0 });
-  const mixPreview = useMixPreview();
-  const boxExpanded = useBlockBoxSize((s) => s.expanded);
-  const { height: screenH } = useWindowDimensions();
 
   const detail = useQuery({
     queryKey: ['playlist', playlistId],
@@ -53,11 +60,14 @@ export default function EditorScreen() {
     enabled: playlistId !== null && status === 'signedIn',
   });
 
+  // 저장 안 한 것이 있으면 나갔다 와도 이어서, 다 저장했으면 다음에 열 때 새로 (예전에는 저장한 조합이 "새 조합"에 그대로 남아 있었음)
+  useEffect(() => () => { if (!useEditor.getState().isModified) useEditor.setState({ sessionKey: null }); }, []);
+
   // 처음 열 때 한 번만 불러옴 (편집 중인 내용을 덮어쓰지 않도록)
   const sessionKey = editor.sessionKey;
   const routeKey = playlistId === null ? (start ? `new:${start}` : 'new') : String(playlistId);
   useEffect(() => {
-    if (sessionKey === routeKey) return;
+    if (sessionKey === routeKey || status !== 'signedIn') return;
     if (playlistId === null) {
       useEditor.getState().initNew();
       if (!start) return;
@@ -71,7 +81,7 @@ export default function EditorScreen() {
         })
         .catch(() => notify(i18n.t('editorScreen.libraryFailed')));
     } else if (detail.data) useEditor.getState().load(detail.data);
-  }, [sessionKey, routeKey, playlistId, detail.data, start, queryClient]);
+  }, [sessionKey, routeKey, playlistId, detail.data, start, status, queryClient]);
 
   const save = useMutation({
     mutationFn: () => {
@@ -96,7 +106,7 @@ export default function EditorScreen() {
     if (!state.title.trim()) state.setTitle(autoTitle(state));
     if (state.main.items.length === 0) return notify(t('editorScreen.needBlock'));
     if (cycleLength(state) > MAX_TOTAL_SECONDS) return notify(t('editorScreen.tooLong'));
-    const notOwned = [...state.main.items, ...(state.mix.enabled ? state.mix.items : [])].some((i) => !i.block.owned);
+    const notOwned = [...state.main.items, ...state.mix.items].some((i) => !i.block.owned);
     if (notOwned) return notify(t('editorScreen.notOwned'), t('editorScreen.notOwnedBody'));
     save.mutate();
   };
@@ -105,21 +115,21 @@ export default function EditorScreen() {
     if (!playlistId || !(await confirm(t('editorScreen.deleteTitle'), t('editorScreen.deleteBody'), t('editorScreen.delete'), true))) return;
     await playlistApi.remove(playlistId).catch((e) => notify(t('editorScreen.deleteFailed'), (e as Error).message));
     queryClient.invalidateQueries({ queryKey: ['playlists'] });
-    router.back();
+    useEditor.setState({ isModified: false });
+    leave();
   };
 
-  if (status !== 'signedIn') {
+  const bar = <Stack.Screen options={{ headerShown: false }} />;
+  if (status !== 'signedIn' || sessionKey !== routeKey) {
     return (
-      <EmptyState icon="lock-closed-outline" title={t('editorScreen.loginNeeded')}>
-        <BetaLoginButton style={{ marginTop: space.md }} />
-        <Button title={t('editorScreen.login')} onPress={() => router.push('/login')} style={{ alignSelf: 'stretch', marginTop: space.md }} />
-      </EmptyState>
+      <View style={[styles.screen, { paddingTop: insets.top + 6 }]}>
+        {bar}
+        <View style={styles.top}><IconButton icon="chevron-back" label={t('common.back')} onPress={leave} /></View>
+        {status !== 'signedIn' ? <LoginNeeded />
+          : detail.isError ? <EmptyState title={t('editorScreen.loadFailed')} message={(detail.error as Error).message} style={{ marginHorizontal: space.page }} />
+            : <BlockLoader style={{ marginTop: 60 }} label={t('editorScreen.loading')} />}
+      </View>
     );
-  }
-  if (sessionKey !== routeKey) {
-    return detail.isError
-      ? <EmptyState icon="alert-circle-outline" title={t('editorScreen.loadFailed')} message={(detail.error as Error).message} />
-      : <BlockLoader style={{ marginTop: 60 }} label={t('editorScreen.loading')} />;
   }
 
   /** 전체 듣기 시작 위치: 고른 블록이 있으면 거기서부터 */
@@ -132,62 +142,48 @@ export default function EditorScreen() {
   };
 
   const cycle = cycleLength(editor);
-  const listen = LISTEN_OPTIONS.find((o) => o.minutes === editor.listenMinutes);
-  const blockCount = editor.main.items.length + (editor.mix.enabled ? editor.mix.items.length : 0);
+  const count = editor.main.items.length + editor.mix.items.length;
+  const minutes = editor.listenMinutes;
+  const time = listenOptionLabel(minutes);
+  const listen = minutes === 0 ? t('editorScreen.once') : cycle >= minutes * 60 ? t('player.fadesIn', { time }) : t('editorScreen.listen', { time });
 
   return (
-    <View
-      ref={rootRef}
-      style={styles.screen}
-      collapsable={false}
-      onLayout={() => rootRef.current?.measureInWindow((x, y) => setOrigin({ x, y }))}
-    >
-      <Stack.Screen
-        options={{
-          title: playlistId ? t('editorScreen.editTitle') : t('editorScreen.newTitle'),
-          headerRight: () => <Button title={t('editorScreen.save')} onPress={handleSave} loading={save.isPending} compact testID="save" />,
-        }}
-      />
-      <ScrollView ref={scrollRef} contentContainerStyle={[styles.content, boxExpanded && { paddingBottom: screenH * 0.5 }]}
-        keyboardShouldPersistTaps="handled" scrollEnabled={!dragging}>
-        <View style={styles.titleRow}>
-          <View style={{ flex: 1 }}>
-            <TextInput
-              style={styles.titleInput}
-              value={editor.title}
-              onChangeText={editor.setTitle}
-              placeholder={t('editorScreen.namePh')}
-              placeholderTextColor={colors.faint}
-              maxLength={100}
-              accessibilityLabel={t('editorScreen.nameA11y')}
-              testID="title-input"
-            />
-            <Text style={styles.meta} numberOfLines={1} testID="editor-meta">
-              {t('editorScreen.meta', { length: formatLength(cycle), count: blockCount, listen: listen && listen.minutes > 0 ? t('editorScreen.repeat', { time: listenOptionLabel(listen.minutes) }) : t('editorScreen.onceOnly') })}
-            </Text>
-          </View>
-          {/* 담아 온 조합은 공개할 수 없음 (원래 조합을 공유) */}
-          {(!editor.isCopy || editor.isPublic) && (
-            <View style={styles.publicBox}>
-              <Text style={styles.publicLabel}>{t('editorScreen.public')}</Text>
-              <Switch value={editor.isPublic} onValueChange={editor.setIsPublic}
-                trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#fff" accessibilityLabel={t('editorScreen.public')} />
-            </View>
-          )}
+    <View ref={rootRef} style={styles.screen} collapsable={false} onLayout={() => rootRef.current?.measureInWindow((x, y) => setOrigin({ x, y }))}>
+      {bar}
+      <View style={[styles.top, { paddingTop: insets.top + 6 }]}>
+        <IconButton icon="chevron-back" label={t('common.back')} onPress={leave} />
+        <View style={[styles.name, naming && styles.naming]}>
+          <TextInput style={styles.nameInput} value={editor.title} onChangeText={editor.setTitle} onFocus={() => setNaming(true)} onBlur={() => setNaming(false)}
+            placeholder={playlistId ? t('editorScreen.nameA11y') : t('editorScreen.namePh')} placeholderTextColor={colors.faint} maxLength={100} returnKeyType="done"
+            accessibilityLabel={t('editorScreen.nameA11y')} testID="title-input" />
         </View>
+        <Button title={t('editorScreen.save')} onPress={handleSave} loading={save.isPending} compact testID="save" />
+      </View>
 
-        <ListenRow />
-        <View onLayout={(e) => { boardY.current = e.nativeEvent.layout.y; }}>
-          <Board playing={mixPreview.playing} onTogglePlay={() => mixPreview.toggle(startFrom())} />
+      <ScrollView ref={scrollRef} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" scrollEnabled={!dragging} showsVerticalScrollIndicator={false}>
+        <Board u={u} width={width} />
+        <View style={styles.play}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.loop}>{count ? t('editorScreen.loop', { length: formatLength(cycle) }) : t('editorScreen.emptyLoop')}</Text>
+            <Text style={styles.meta} testID="editor-meta">{count ? `${t('editorScreen.blocks', { count })}, ${listen}` : t('editorScreen.emptyMeta')}</Text>
+          </View>
+          <PlayButton playing={mixPreview.playing} disabled={!count} size={54} label={mixPreview.playing ? t('board.stop') : t('board.playAll')}
+            onPress={() => mixPreview.toggle(startFrom())} testID="play-all" />
         </View>
         <ActionPanel />
-
-        {playlistId !== null && (
-          <Button title={t('editorScreen.deleteThis')} variant="danger" onPress={handleDelete} style={{ marginTop: space.md }} />
+        <LayerVolume />
+        <View style={styles.settings}><ListenRow /></View>
+        {/* 담아 온 조합은 공개할 수 없음 (원래 조합을 공유) */}
+        {(!editor.isCopy || editor.isPublic) && (
+          <SettingRow title={t('editorScreen.public')} hint={t('editorScreen.publicHint')} style={styles.publicRow}>
+            <Toggle value={editor.isPublic} onChange={editor.setIsPublic} label={t('editorScreen.public')} testID="toggle-public" />
+          </SettingRow>
         )}
+        {playlistId !== null && <TextButton title={t('editorScreen.deleteThis')} color={colors.muted} onPress={() => void handleDelete()} style={styles.remove} />}
+        <View style={{ height: 24 }} />
       </ScrollView>
       <BlockBox />
-      <DragGhost origin={origin} />
+      <DragGhost origin={origin} u={u} />
       {/* 편집기를 처음 열면 한 번: 끌어서 쌓는 법 */}
       <EditorGuide />
     </View>
@@ -196,13 +192,14 @@ export default function EditorScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: space.md, paddingBottom: space.lg, gap: space.sm },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  titleInput: {
-    color: colors.text, fontSize: 17, fontWeight: '700', paddingVertical: 6, paddingHorizontal: space.md,
-    backgroundColor: colors.card, borderRadius: radius.md,
-  },
-  meta: { color: colors.muted, fontSize: 12, marginTop: 2, marginLeft: 4, fontVariant: ['tabular-nums'] },
-  publicBox: { alignItems: 'center' },
-  publicLabel: { color: colors.muted, fontSize: 11 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 10, paddingRight: space.page, paddingBottom: 6 },
+  name: { flex: 1, borderBottomWidth: 1, borderBottomColor: colors.hair, marginRight: 8 },
+  naming: { borderBottomColor: colors.litLineStrong },
+  nameInput: { color: colors.text, fontFamily: fonts.display, fontSize: 23, letterSpacing: -0.6, minHeight: 46, paddingVertical: 6, paddingHorizontal: 0 },
+  play: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: space.page, minHeight: 66 },
+  loop: { color: colors.text, fontSize: 17, lineHeight: 24 },
+  meta: { color: colors.muted, fontSize: 15, lineHeight: 21 },
+  settings: { marginTop: 10, borderTopWidth: 1, borderTopColor: colors.border },
+  publicRow: { marginHorizontal: space.page, marginTop: 6 },
+  remove: { marginLeft: space.page, marginTop: 4 },
 });

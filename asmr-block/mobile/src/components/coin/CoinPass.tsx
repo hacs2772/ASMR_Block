@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
@@ -6,7 +5,8 @@ import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { coinApi } from '@/api/endpoints';
 import { useCoinPacks } from '@/components/coin/ChargePacks';
-import { Button } from '@/components/ui';
+import { Setting } from '@/components/profile/Setting';
+import { Button, LitDot, TextButton } from '@/components/ui';
 import { notify } from '@/lib/dialog';
 import { passDate, passOpen, passView } from '@/lib/coins';
 import {
@@ -15,7 +15,7 @@ import {
 import { privacyUrl, termsUrl } from '@/lib/links';
 import { currentLang } from '@/locales';
 import { useAuth } from '@/store/auth';
-import { colors, fonts, plate, radius, space } from '@/theme';
+import { colors, display } from '@/theme';
 
 export const SUBSCRIPTION_KEY = ['wallet', 'subscription'] as const;
 
@@ -101,16 +101,12 @@ export function CoinPass() {
   }[view];
 
   return (
-    <View style={styles.card} testID="coin-pass">
-      <View style={styles.head}>
-        <Ionicons name="ticket" size={20} color={colors.primaryText} />
-        <Text style={styles.title}>{view === 'offer' ? t('pass.title') : t('pass.activeTitle')}</Text>
-        {view === 'offer' && price ? <Text style={styles.price}>{t('pass.price', { price })}</Text> : null}
-      </View>
+    <Setting title={view === 'offer' ? t('pass.title') : t('pass.activeTitle')} testID="coin-pass">
       {view === 'offer' ? (
         <>
           <Text style={styles.coins}>{t('pass.perMonth', { count: coins })}</Text>
-          <Button title={t('pass.subscribe')} onPress={() => void subscribe()} loading={busy} testID="pass-subscribe" />
+          {price ? <Text style={styles.line}>{t('pass.price', { price })}</Text> : null}
+          <Button title={t('pass.subscribe')} onPress={() => void subscribe()} loading={busy} style={{ marginTop: 18 }} testID="pass-subscribe" />
           <Text style={styles.note}>
             {t('pass.auto', { store: Platform.OS === 'ios' ? t('pass.storeIos') : t('pass.storeAndroid') })}{' '}
             <Trans i18nKey="pass.links" components={{
@@ -118,33 +114,30 @@ export function CoinPass() {
               privacy: <Text style={styles.link} onPress={() => void Linking.openURL(privacyUrl())} accessibilityRole="link" />,
             }} />
           </Text>
-          <Button variant="ghost" title={t('pass.restore')} onPress={() => void restore()} loading={restoring} disabled={busy}
-            style={styles.restore} testID="pass-restore" />
+          <TextButton title={t('pass.restore')} onPress={() => void restore()} loading={restoring} disabled={busy} testID="pass-restore" />
         </>
       ) : (
         <>
-          <Text style={[styles.status, view === 'problem' && styles.warn]} testID="pass-status">{status}</Text>
+          <View style={styles.statusRow}>
+            {view === 'active' ? <LitDot style={{ marginTop: 9 }} /> : null}
+            <Text style={[styles.status, view === 'problem' && { color: colors.warn }]} testID="pass-status">{status}</Text>
+          </View>
           {sameStore ? (
-            <Button compact variant="secondary" title={t('pass.manage')} onPress={() => void manageSubscriptions(sub.data?.productId ?? productId)}
-              testID="pass-manage" />
+            <TextButton title={t('pass.manage')} onPress={() => void manageSubscriptions(sub.data?.productId ?? productId)} style={{ marginTop: 6 }} testID="pass-manage" />
           ) : (
             <Text style={styles.note}>{t('pass.otherStore')}</Text>
           )}
         </>
       )}
-    </View>
+    </Setting>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { ...plate, padding: space.lg, gap: space.sm },
-  head: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  title: { flex: 1, color: colors.text, fontSize: 18, fontFamily: fonts.display },
-  price: { color: colors.muted, fontSize: 13 },
-  coins: { color: colors.text, fontSize: 15, fontWeight: '700' },
-  status: { color: colors.muted, fontSize: 13, lineHeight: 19, backgroundColor: colors.bg, borderRadius: radius.md, padding: space.sm },
-  warn: { color: colors.warn },
-  note: { color: colors.faint, fontSize: 12, lineHeight: 17 },
+  coins: display(24),
+  line: { color: colors.muted, fontSize: 15, lineHeight: 22, marginTop: 4 },
+  statusRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 11 },
+  status: { flex: 1, color: colors.text, fontSize: 16, lineHeight: 24 },
+  note: { color: colors.faint, fontSize: 14, lineHeight: 21, marginTop: 14 },
   link: { color: colors.muted, textDecorationLine: 'underline' },
-  restore: { alignSelf: 'flex-start' },
 });

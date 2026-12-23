@@ -1,14 +1,14 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { useTranslation } from 'react-i18next';
 import { inviteApi } from '@/api/endpoints';
-import { Button } from '@/components/ui';
+import { Button, Field, Label } from '@/components/ui';
 import { notify } from '@/lib/dialog';
 import { shareLink, shareLinks } from '@/lib/share';
-import { colors, plate, radius, space } from '@/theme';
+import { colors, display } from '@/theme';
+import { Setting } from './Setting';
 
 /**
  * 내 정보 "친구 초대" (V24): 내 초대 링크 보내기 · 초대한 친구 수, 환영 코인 안내,
@@ -43,68 +43,46 @@ export function InviteCard() {
   };
 
   return (
-    <View style={styles.card} testID="invite-card">
-      <View style={styles.head}>
-        <Ionicons name="gift" size={20} color={colors.primaryText} />
-        <Text style={styles.title}>{t('invite.title')}</Text>
-      </View>
-      <Text style={styles.lead}>{t('invite.lead', { bonus: invite.bonus })}</Text>
+    <Setting title={t('invite.title')} hint={t('invite.lead', { bonus: invite.bonus })} testID="invite-card">
       {/* 좁은 휴대폰에서는 코드가 잘리지 않게 버튼이 아래 줄로 */}
       <View style={styles.shareRow}>
         <Text style={styles.code} selectable numberOfLines={1} testID="invite-code">{invite.code}</Text>
-        <Button title={t('invite.share')} icon="share-social" compact onPress={send} testID="invite-share" />
+        <Button title={t('invite.share')} variant="secondary" onPress={send} testID="invite-share" />
       </View>
-      <Text style={styles.small} testID="invite-status">
+      <Text style={[styles.line, { marginTop: 14 }]} testID="invite-status">
         {t('invite.status', { invited: invite.invited, rewarded: invite.rewarded, max: invite.max })}
       </Text>
       {invite.welcomeBonus > 0 ? (
-        <Text style={styles.box} testID="welcome-hint">
+        <Text style={styles.line} testID="welcome-hint">
           {invite.welcomeReceived ? t('invite.welcomeDone') : t('invite.welcomeTodo', { bonus: invite.welcomeBonus })}
         </Text>
       ) : null}
       {invite.invitedBy ? (
-        <Text style={styles.small} testID="invited-by">
+        <Text style={styles.line} testID="invited-by">
           {t('invite.invitedBy', { nickname: invite.invitedBy.nickname ?? '' })}{' '}
           {invite.invitedBy.rewarded ? t('invite.invitedByDone') : t('invite.invitedByTodo')}
         </Text>
       ) : null}
       {invite.canRedeem ? (
-        <View style={styles.redeem}>
-          <Text style={styles.label}>{t('invite.enter')}</Text>
+        <View style={{ marginTop: 28 }}>
+          <Label>{t('invite.enter')}</Label>
           <View style={styles.codeRow}>
-            <TextInput style={styles.input} value={code} onChangeText={(v) => setCode(v.toUpperCase())} maxLength={20}
-              autoCapitalize="characters" autoCorrect={false} placeholder={t('invite.enterPh')} placeholderTextColor={colors.faint}
+            <Field style={{ flex: 1, minWidth: 0 }} value={code} onChangeText={(v) => setCode(v.toUpperCase())} maxLength={20}
+              autoCapitalize="characters" autoCorrect={false} placeholder={t('invite.enterPh')}
               accessibilityLabel={t('invite.enter')} returnKeyType="done" onSubmitEditing={() => void redeem()} testID="invite-input" />
-            <Button title={t('invite.enterBtn')} variant="secondary" compact onPress={() => void redeem()} loading={busy}
-              disabled={!code.trim()} testID="invite-redeem" />
+            <Button title={t('invite.enterBtn')} variant="secondary" onPress={() => void redeem()} loading={busy} disabled={!code.trim()} testID="invite-redeem" />
           </View>
           <Text style={styles.small}>{t('invite.enterHint', { days: invite.redeemDays })}</Text>
         </View>
       ) : null}
-    </View>
+    </Setting>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { ...plate, padding: space.lg, gap: space.sm },
-  head: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  title: { color: colors.text, fontSize: 15, fontWeight: '800' },
-  lead: { color: colors.muted, fontSize: 13, lineHeight: 19 },
-  codeRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  shareRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
-  code: {
-    flexGrow: 1, flexBasis: 150, color: colors.text, fontSize: 15, fontWeight: '800', letterSpacing: 2,
-    backgroundColor: colors.bg, borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: 10, overflow: 'hidden',
-  },
-  small: { color: colors.faint, fontSize: 12, lineHeight: 17 },
-  box: {
-    color: colors.muted, fontSize: 12, lineHeight: 17, backgroundColor: colors.bg, borderRadius: radius.md,
-    paddingHorizontal: space.md, paddingVertical: 10, overflow: 'hidden',
-  },
-  redeem: { gap: 6, marginTop: space.xs, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  label: { color: colors.muted, fontSize: 12, fontWeight: '700' },
-  input: {
-    flex: 1, minWidth: 0, backgroundColor: colors.bg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border,
-    color: colors.text, fontSize: 14, paddingHorizontal: space.md, paddingVertical: 10,
-  },
+  shareRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 22, rowGap: 14 },
+  code: { ...display(30, 1.3), letterSpacing: 3.4 },
+  line: { color: colors.muted, fontSize: 15, lineHeight: 23, marginTop: 2 },
+  codeRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  small: { color: colors.faint, fontSize: 14, lineHeight: 21, marginTop: 9 },
 });

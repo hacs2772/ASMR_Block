@@ -1,22 +1,21 @@
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useMemo, useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import type { PlaylistDetail } from '@/api/types';
 import { seekVideo } from '@/audio/playerControls';
+import { photoImages } from '@/components/brand/glassImages';
+import { photoOf } from '@/lib/glass';
 import { slotAt } from '@/lib/videoSlot';
-import { Brick } from '@/components/editor/Brick';
-import { useCategoryIcon } from '@/components/editor/useCategoryIcon';
-import { categoryFallbackColor, colors, radius } from '@/theme';
+import { colors, radius } from '@/theme';
 import { useTranslation } from 'react-i18next';
 
 /**
  * "영상도 같이 보기": 지금 나오는 블록의 영상을 소리 없이 (소리는 완성본).
- * 영상이 없는 블록이면 그 블록의 겉면(사진·스티커)을 크게. "진짜 그 장면이구나" 하는 용도라 가볍게
+ * 영상이 없는 블록이면 그 블록 사진을 크게. "진짜 그 장면이구나" 하는 용도라 가볍게 (웹 BlockVideoPanel과 같음)
  */
 export function BlockVideoPanel({ playlist, position, playing }: { playlist: PlaylistDetail; position: number; playing: boolean }) {
   const { t } = useTranslation();
-  const iconOf = useCategoryIcon();
   const cycle = Math.max(1, playlist.totalDuration);
   const at = position % cycle;
   const slot = useMemo(() => slotAt(playlist, at), [playlist, at]);
@@ -50,26 +49,23 @@ export function BlockVideoPanel({ playlist, position, playing }: { playlist: Pla
 
   if (!slot) return null;
   const { item } = slot;
+  const cover = item.design?.coverUrl;
   return (
     <View style={styles.panel} testID="video-panel">
-      {url ? (
-        <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} />
-      ) : (
-        <View style={styles.still}>
-          <Brick color={item.category?.color ?? categoryFallbackColor} width={220} height={74} icon={iconOf(item.category)}
-            title={item.title} minutes={item.duration / 60} design={item.design && { ...item.design, hasVideo: false }} />
-          <Text style={styles.stillText}>{item.design?.hasVideo ? t('videoPanel.locked') : t('videoPanel.soundOnly')}</Text>
-        </View>
-      )}
-      <View style={styles.caption}><Text style={styles.captionText} numberOfLines={1}>{t('videoPanel.now', { title: item.title })}{url ? ` · ${t('common.video')}` : ''}</Text></View>
+      {url ? <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} />
+        : <Image source={cover ? { uri: cover } : photoImages[photoOf(item.category)]} resizeMode="cover" fadeDuration={250} style={styles.still} />}
+      <View style={styles.caption}>
+        <Text style={styles.now} numberOfLines={1}>{t('videoPanel.now', { title: item.title })}</Text>
+        {!url && <Text style={styles.why}>{item.design?.hasVideo ? t('videoPanel.locked') : t('videoPanel.soundOnly')}</Text>}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  panel: { height: 200, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: '#000', marginBottom: 12, justifyContent: 'center' },
-  still: { alignItems: 'center', gap: 12 },
-  stillText: { color: colors.muted, fontSize: 13 },
-  caption: { position: 'absolute', left: 10, bottom: 10, backgroundColor: 'rgba(0,0,0,0.65)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, maxWidth: '80%' },
-  captionText: { color: colors.white, fontSize: 12, fontWeight: '700' },
+  panel: { aspectRatio: 16 / 9, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.plate },
+  still: { width: '100%', height: '100%', opacity: 0.62 },
+  caption: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.shade, paddingHorizontal: 14, paddingVertical: 9 },
+  now: { color: colors.text, fontSize: 15, lineHeight: 20 },
+  why: { color: colors.muted, fontSize: 14, lineHeight: 19 },
 });

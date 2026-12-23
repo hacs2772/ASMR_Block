@@ -1,37 +1,46 @@
-import { Ionicons } from '@expo/vector-icons';
-import Slider from '@react-native-community/slider';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Platform, ScrollView, Share, StyleSheet, Switch, View } from 'react-native';
+import { AppState, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path, Text as SvgText } from 'react-native-svg';
 import { Text } from '@/components/AppText';
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import { BetaLoginButton, useBetaOpen } from '@/components/BetaLoginButton';
 import { BlockLoader } from '@/components/BlockLoader';
 import { BlockVideoPanel } from '@/components/BlockVideoPanel';
+import { artOf } from '@/components/brand/Bench';
 import { CollectButton } from '@/components/CollectButton';
+import { useComboLine } from '@/components/ComboCard';
+import { headerEnd } from '@/components/HeaderActions';
+import { playingArt } from '@/components/MiniPlayer';
+import { PlayerBench } from '@/components/player/PlayerBench';
+import { SeekLine } from '@/components/player/SeekLine';
 import { ReportSheet } from '@/components/ReportSheet';
 import { TingleMarkButton } from '@/components/TingleMarkButton';
 import { playlistApi } from '@/api/endpoints';
 import type { PlaylistDetail, Render, Track } from '@/api/types';
 import { canDownload, listSaved, localUriOf, localUriOfSaved, removeTrack, saveTrack, type SavedTrack } from '@/audio/downloads';
 import { usePlayer, type NowPlaying } from '@/audio/PlayerProvider';
-import { formatRemaining, sleepOptionLabel, SLEEP_OPTIONS_MIN } from '@/audio/sleepTimer';
+import { sleepOptionLabel, SLEEP_OPTIONS_MIN } from '@/audio/sleepTimer';
 import { isLoadedTrack } from '@/audio/track';
-import { Button, Chip, EmptyState, IconButton } from '@/components/ui';
+import { Button, Chip, ChipRow, EmptyState, IconButton, LightBar, LitDot, PlayButton, SettingRow, TextButton, Toggle, type IconName } from '@/components/ui';
 import { confirm, notify } from '@/lib/dialog';
 import { shareLinks } from '@/lib/share';
 import { formatDuration, formatMinutes } from '@/lib/format';
 import { useAuth } from '@/store/auth';
-import { categoryFallbackColor, colors, plate, radius, space, fonts } from '@/theme';
+import { categoryFallbackColor, colors, display, space } from '@/theme';
 import { useTranslation } from 'react-i18next';
 
 const isWorking = (r?: Render) => r?.status === 'PENDING' || r?.status === 'PROCESSING';
-/** 트랙 블록 색 (반복은 최대 3개까지 펼쳐서) */
-const colorsOf = (track: Track | null) =>
-  (track?.items ?? []).flatMap((i) => Array.from({ length: Math.min(3, i.repeat) }, () => i.category?.color ?? categoryFallbackColor));
+/** 트랙 블록 색 (예전 판에서 저장한 것과 모양을 맞춤, 그림은 art) */
+const colorsOf = (track: Track | null) => (track?.items ?? []).map((i) => i.category?.color ?? categoryFallbackColor);
+/** 어떤 소리가 들었는지 한 줄 (같은 블록은 한 번만, 셋까지) */
+const namesOf = (p: PlaylistDetail) => [...new Set([...(p.main?.items ?? []), ...(p.mix?.items ?? [])].map((i) => i.title))];
 
-/** 전체 화면 플레이어: 완성본 만들기 → 재생, 수면 타이머, 오프라인 저장 */
+/**
+ * 듣는 화면: 위는 밤 협탁(내 블록이 끼워진 나무판, 지금 들리는 블록에만 불), 아래는 이름·재생 줄·큰 재생 버튼.
+ * 완성본 만들기 → 재생, 잠들기 타이머, 휴대폰에 저장
+ */
 export default function PlayerScreen() {
   const { t } = useTranslation();
   // notice = 만들고 바로 온 경우 어떻게 쌓았는지 한 줄 (오늘 밤 조합)
@@ -40,6 +49,10 @@ export default function PlayerScreen() {
   const queryClient = useQueryClient();
   const { status: authStatus, user } = useAuth();
   const player = usePlayer();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const line = useComboLine();
+  const [timerOpen, setTimerOpen] = useState(false);
   const [saved, setSaved] = useState<SavedTrack | null>(null);
   // 영상도 같이 보기: 기본은 꺼짐(소리만). 화면이 꺼지거나 앱을 벗어나면, 잠들기 타이머가 끝나 가면 저절로 꺼짐
   const [showVideo, setShowVideo] = useState(false);
@@ -84,6 +97,7 @@ export default function PlayerScreen() {
       title: p?.title ?? saved?.title ?? '',
       subtitle: p ? `${p.owner.nickname} · ASMR Block` : saved?.subtitle ?? 'ASMR Block',
       colors: p ? colorsOf(p.main) : saved?.colors ?? [],
+      art: p ? artOf(p) : saved?.art,
       uri: local ?? fileUrl,
       duration,
       isLocal: local !== null,
@@ -111,23 +125,23 @@ export default function PlayerScreen() {
     playLatest.current();
   }, [autoplay, ready]);
 
-  // 홈의 "바로 듣기": 완성본이 아직 없으면 바로 만들기 시작 (다 되면 위에서 자동 재생)
+  // 완성본이 아직 없으면 로그인한 사람은 바로 만들기 시작 (바로 듣기로 왔으면 다 되는 대로 위에서 자동 재생)
   const autoRequested = useRef(false);
   const requestLatest = useRef(request.mutate);
   useEffect(() => { requestLatest.current = request.mutate; });
   useEffect(() => {
-    if (autoplay !== '1' || autoRequested.current || authStatus !== 'signedIn' || saved) return;
+    if (autoRequested.current || authStatus !== 'signedIn' || saved) return;
     if (r?.status !== 'NOT_REQUESTED') return;
     autoRequested.current = true;
     requestLatest.current();
-  }, [autoplay, authStatus, r?.status, saved]);
+  }, [authStatus, r?.status, saved]);
 
   const download = useMutation({
     mutationFn: async () => {
       if (!p || !r?.fileUrl) throw new Error(t('player.noRender'));
       await saveTrack(r.fileUrl, {
         playlistId, title: p.title, subtitle: `${p.owner.nickname} · ASMR Block`,
-        colors: colorsOf(p.main), duration: r.duration ?? p.totalDuration, listenMinutes: p.listenMinutes,
+        colors: colorsOf(p.main), art: artOf(p), duration: r.duration ?? p.totalDuration, listenMinutes: p.listenMinutes,
       });
       setSaved((await listSaved()).find((track) => track.playlistId === playlistId) ?? null);
     },
@@ -139,22 +153,22 @@ export default function PlayerScreen() {
     setSaved(null);
   };
 
-  /** 위 블록 그림을 누르거나 끌면 그 시간으로 (재생 전이면 재생을 시작하고 그 자리로) */
-  const seekRatio = (ratio: number) => {
-    const total = isCurrent && player.status.duration > 0 ? player.status.duration : r?.duration ?? saved?.duration ?? 0;
-    if (total <= 0) return;
-    if (isCurrent) {
-      player.seekTo(ratio * total);
-      return;
-    }
+  /** 나무판의 블록을 누르거나 재생 줄을 끌면 그 시간으로 (멈춰 있었으면 거기서부터 재생) */
+  const seekTo = (seconds: number) => {
+    if (isCurrent) return player.playFrom(seconds);
     playOrToggle();
-    setTimeout(() => player.seekTo(ratio * total), 400);
+    setTimeout(() => player.seekTo(seconds), 400);
   };
 
   // ---------- 화면 ----------
-  if (offline !== '1' && detail.isLoading) return <BlockLoader style={{ marginTop: 80 }} />;
+  const beta = useBetaOpen();
+  if (offline !== '1' && detail.isLoading) return <BlockLoader style={{ marginTop: 160 }} />;
   if (offline !== '1' && detail.isError && !saved) {
-    return <EmptyState icon="alert-circle-outline" title={t('player.loadFailed')} message={(detail.error as Error).message} />;
+    return (
+      <EmptyState title={t('player.loadFailed')} message={(detail.error as Error).message} style={{ paddingTop: insets.top + 90 }}>
+        <TextButton title={t('player.toCombos')} onPress={() => { router.dismissTo('/combos'); }} role="link" />
+      </EmptyState>
+    );
   }
 
   const title = p?.title ?? saved?.title ?? '';
@@ -163,6 +177,14 @@ export default function PlayerScreen() {
   const status = player.status;
   const position = isCurrent ? status.currentTime : 0;
   const duration = isCurrent && status.duration > 0 ? status.duration : r?.duration ?? saved?.duration ?? p?.totalDuration ?? 0;
+  const playing = isCurrent && status.playing;
+  const working = isWorking(r) || request.isPending;
+  const mine = !!user && p?.owner.id === user.id;
+  const names = p ? namesOf(p) : [];
+  const left = isCurrent ? player.sleepRemainingMs : null;
+  const watching = videoOn && !!p && isCurrent;
+  // 위쪽 절반이 밤 협탁. 영상을 켜면 영상 자리를 내주고 낮게
+  const benchHeight = watching ? 230 : Math.round(Math.min(480, Math.max(320, height * 0.47)));
 
   /**
    * 공유하기: https://asmrblock.com/s/{id} → 카톡에 붙이면 조합 이름·블록 그림 미리보기 카드, 누르면 바로 듣기.
@@ -200,17 +222,15 @@ export default function PlayerScreen() {
   };
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: insets.bottom + 40 }} contentInsetAdjustmentBehavior="never">
       <Stack.Screen
         options={{
-          title: '',
+          title: '', headerTransparent: true, headerStyle: { backgroundColor: 'transparent' },
           headerRight: () => (
-            <View style={styles.headerActions}>
+            <View style={[styles.headerActions, headerEnd]}>
               {p && <IconButton icon="share-social-outline" label={t('player.share')} onPress={() => void share()} testID="share-combo" />}
-              {p && p.owner.id !== user?.id && (
-                <IconButton icon="flag-outline" label={t('player.report')} onPress={() => setReporting(true)} testID="report-combo" />
-              )}
-              {p && user && p.owner.id === user.id && (
+              {p && !mine && <IconButton icon="flag-outline" label={t('player.report')} onPress={() => setReporting(true)} testID="report-combo" />}
+              {p && mine && (
                 <IconButton icon="create-outline" label={t('player.edit')} onPress={() => router.push({ pathname: '/editor/[id]', params: { id: String(playlistId) } })} />
               )}
             </View>
@@ -218,127 +238,97 @@ export default function PlayerScreen() {
         }}
       />
 
-      {videoOn && p && isCurrent && <BlockVideoPanel playlist={p} position={position} playing={status.playing} />}
-      <TimelineArt main={p?.main ?? null} mix={p?.mix ?? null} total={p?.totalDuration ?? 0} fallbackColors={saved?.colors ?? []}
-        progress={canPlay && duration > 0 ? position / duration : null} onSeek={canPlay ? seekRatio : undefined} />
+      {watching && <View style={{ paddingTop: insets.top + 56, paddingHorizontal: space.page }}><BlockVideoPanel playlist={p} position={position} playing={status.playing} /></View>}
+      <PlayerBench combo={p ?? (saved ? playingArt(saved) : null)} width={width} height={benchHeight} position={position} duration={duration} playing={playing} ready={canPlay}
+        progress={!canPlay && working ? r?.progress ?? 0 : null} onSeek={seekTo} />
 
-      {!!notice && <Text style={styles.notice} testID="player-notice">{notice}</Text>}
-      <Text style={styles.title} testID="player-title">{title}</Text>
-      <Text style={styles.subtitle}>
-        {p
-          ? `${t('player.subtitle', { owner: p.owner.nickname, length: formatMinutes(p.totalDuration) })}${p.listenMinutes > 0 ? ` · ${t('player.repeatFor', { time: sleepOptionLabel(p.listenMinutes) })}` : ''}${p.mix ? ` · ${t('player.layered')}` : ''}`
-          : t('player.savedOnPhone')}
-      </Text>
-      {videoCount > 0 && canPlay && (
-        <View style={styles.videoRow}>
-          <Ionicons name="videocam" size={16} color={colors.primaryText} />
-          <Text style={styles.videoLabel}>{t('player.videoToo')} <Text style={styles.videoHint}>· {t('player.videoBlocks', { count: videoCount })}</Text></Text>
-          <Switch value={videoOn} onValueChange={setShowVideo} disabled={!isCurrent || sleepEnding}
-            trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#fff" accessibilityLabel={t('player.videoToo')} testID="video-toggle" />
-        </View>
-      )}
-      {p?.collect.sourceOwner && (
-        <Text style={styles.source}>{t('player.collectedFrom', { nickname: p.collect.sourceOwner.nickname })}</Text>
-      )}
-      {p && user && p.owner.id !== user.id && (
-        <View style={styles.collectRow}>
-          <Text style={styles.collectInfo}>{t('player.collectors', { count: p.collect.collectCount })}</Text>
-          <CollectButton playlist={p} style={styles.collectBtn} />
-        </View>
-      )}
+      <View style={styles.inset}>
+        {!!notice && <Text style={styles.notice} testID="player-notice">{notice}</Text>}
+        <Text style={styles.title} accessibilityRole="header" testID="player-title">{title}</Text>
+        {names.length > 0 && (
+          <Text style={styles.names} numberOfLines={2}>
+            {names.slice(0, 3).join(', ')}{names.length > 3 ? ` ${t('player.moreBlocks', { count: names.length - 3 })}` : ''}
+          </Text>
+        )}
+        <Text style={styles.meta}>{p ? [line(p), mine ? null : `@${p.owner.nickname}`].filter(Boolean).join(', ') : t('player.savedOnPhone')}</Text>
+        {p?.collect.sourceOwner && <Text style={styles.meta}>{t('player.collectedFrom', { nickname: p.collect.sourceOwner.nickname })}</Text>}
+        {p && user && !mine && (
+          <View style={styles.collect}>
+            <CollectButton playlist={p} compact />
+            {p.collect.collectCount > 0 && <Text style={styles.collectors}>{t('player.collectors', { count: p.collect.collectCount })}</Text>}
+          </View>
+        )}
 
-      {/* 완성본 상태 */}
-      {!canPlay && (
-        <View style={styles.renderBox}>
-          {isWorking(r) || request.isPending ? (
-            <>
-              <BlockLoader />
-              <Text style={styles.renderText} testID="render-progress">
-                {t('player.rendering', { p: r?.progress ?? 0 })}{'\n'}
-                {(p?.totalDuration ?? 0) > 3600 ? t('player.renderLong') : t('player.renderShort')}
-              </Text>
-              <View style={styles.progressTrack}><View style={[styles.progressBar, { width: `${r?.progress ?? 0}%` }]} /></View>
-            </>
-          ) : authStatus !== 'signedIn' ? (
-            <>
-              <Text style={styles.renderText}>{t('player.loginToListen')}</Text>
-              <Button title={t('player.login')} onPress={() => router.push('/login')} style={{ alignSelf: 'stretch' }} />
-            </>
-          ) : r?.status === 'LOCKED' ? (
-            // 아직 안 산 유료 블록이 든 남의 조합: 완성본은 담은(산) 뒤에만 (위 "조합 담기")
-            <Text style={styles.renderText} testID="render-locked">
-              {t('player.locked', { n: p?.collect.lockedCount ?? 1 })}
-            </Text>
-          ) : (
-            <>
-              <Text style={styles.renderText}>
-                {r?.status === 'FAILED' ? t('player.renderFailedRetry') : t('player.renderIntro')}
-              </Text>
-              <Button title={r?.status === 'FAILED' ? t('player.retry') : t('player.makeRender')} icon="layers" onPress={() => request.mutate()} style={{ alignSelf: 'stretch' }} testID="make-render" />
-            </>
-          )}
+        {canPlay ? (
+          <>
+            <View style={{ marginTop: 14 }}><SeekLine value={position} max={duration} onSeek={seekTo} label={t('player.position')} /></View>
+            <View style={styles.times}>
+              <Text style={styles.time}>{formatDuration(position)}</Text>
+              <Text style={styles.time}>{left !== null ? t('player.fadesIn', { time: formatMinutes(left / 1000) }) : formatDuration(duration)}</Text>
+            </View>
+
+            <View style={styles.controls}>
+              <SideButton icon="moon-outline" label={t('player.sleepTitle')} on={player.sleepEndsAt !== null} onPress={() => setTimerOpen(!timerOpen)} testID="player-timer" />
+              <SkipButton seconds={-15} label={t('player.back15')} onPress={() => isCurrent && player.seekBy(-15)} />
+              <PlayButton playing={playing} onPress={playOrToggle} label={playing ? t('common.pause') : t('common.play')} size={84} testID="player-play" />
+              <SkipButton seconds={15} label={t('player.fwd15')} onPress={() => isCurrent && player.seekBy(15)} />
+              <SideButton icon="repeat-outline" label={player.loop ? t('player.loopOn') : t('player.loop')} on={player.loop} onPress={() => player.setLoop(!player.loop)} testID="player-loop" />
+            </View>
+          </>
+        ) : (
+          <View style={styles.wait}>
+            {working ? (
+              <>
+                <LightBar ratio={(r?.progress ?? 0) / 100} />
+                <Text style={styles.waitText} testID="render-progress">{t('player.rendering', { p: r?.progress ?? 0 })}</Text>
+                <Text style={styles.waitHint}>{(p?.totalDuration ?? 0) > 3600 ? t('player.renderLong') : t('player.renderShort')}</Text>
+              </>
+            ) : authStatus !== 'signedIn' ? (
+              <>
+                <Text style={styles.waitText}>{t('player.loginToListen')}</Text>
+                <BetaLoginButton style={{ marginTop: 18 }} />
+                <Button title={t('player.login')} variant={beta ? 'secondary' : 'primary'} onPress={() => router.push('/login')} style={{ marginTop: 14 }} />
+              </>
+            ) : r?.status === 'LOCKED' ? (
+              // 아직 안 산 유료 블록이 든 남의 조합: 완성본은 담은(산) 뒤에만 (위 "조합 담기")
+              <Text style={styles.waitText} testID="render-locked">{t('player.locked', { n: p?.collect.lockedCount ?? 1 })}</Text>
+            ) : r?.status === 'FAILED' ? (
+              <>
+                <Text style={styles.waitText}>{t('player.renderFailedRetry')}</Text>
+                <Button title={t('player.retry')} onPress={() => request.mutate()} style={{ marginTop: 18 }} testID="make-render" />
+              </>
+            ) : <BlockLoader size="small" />}
+          </View>
+        )}
+      </View>
+
+      {canPlay && timerOpen && (
+        <View style={styles.timer} testID="player-timer-options">
+          <ChipRow>
+            {player.sleepEndsAt !== null && <Chip label={t('player.off')} onPress={player.cancelSleepTimer} testID="player-timer-off" />}
+            {SLEEP_OPTIONS_MIN.map((m) => <Chip key={m} label={sleepOptionLabel(m)} onPress={() => player.startSleepTimer(m)} testID={`player-timer-${m}`} />)}
+          </ChipRow>
+          <Text style={[styles.waitHint, styles.inset]}>{t('player.sleepHint')}</Text>
         </View>
       )}
 
       {canPlay && (
-        <>
-          <Slider
-            style={styles.progress}
-            minimumValue={0}
-            maximumValue={Math.max(1, duration)}
-            value={position}
-            onSlidingComplete={(v: number) => isCurrent && player.seekTo(v)}
-            disabled={!isCurrent}
-            minimumTrackTintColor={colors.primary}
-            maximumTrackTintColor={colors.border}
-            thumbTintColor={colors.text}
-            accessibilityLabel={t('player.position')}
-          />
-          <View style={styles.times}>
-            <Text style={styles.time}>{formatDuration(position)}</Text>
-            <Text style={styles.time}>{formatDuration(duration)}</Text>
-          </View>
-
-          <View style={styles.controls}>
-            <IconButton icon="play-back" label={t('player.back15')} size={30} onPress={() => isCurrent && player.seekBy(-15)} />
-            <IconButton
-              icon={isCurrent && status.playing ? 'pause-circle' : 'play-circle'}
-              label={isCurrent && status.playing ? t('common.pause') : t('common.play')}
-              size={76}
-              color={colors.primary}
-              onPress={playOrToggle}
-            />
-            <IconButton icon="play-forward" label={t('player.fwd15')} size={30} onPress={() => isCurrent && player.seekBy(15)} />
-          </View>
-
-          {p && isCurrent ? <TingleMarkButton playlist={p} seconds={position} /> : null}
-
-          <View style={styles.row}>
-            <Chip label={player.loop ? t('player.loopOn') : t('player.loop')} active={player.loop} onPress={() => player.setLoop(!player.loop)} />
-            {canDownload && (saved ? (
-              <Chip label={t('player.savedDelete')} active onPress={removeSaved} color={colors.success} />
-            ) : (
-              <Chip label={download.isPending ? t('player.saving') : t('player.saveToPhone')} onPress={() => download.mutate()} />
-            ))}
-          </View>
-
-          <View style={styles.sleep}>
-            <View style={styles.sleepHeader}>
-              <Ionicons name="moon" size={16} color={colors.muted} />
-              <Text style={styles.sleepTitle}>{t('player.sleepTitle')}</Text>
-              {player.sleepRemainingMs !== null && (
-                <Text style={styles.sleepRemaining}>{t('player.remaining', { time: formatRemaining(player.sleepRemainingMs) })}</Text>
-              )}
-            </View>
-            <View style={styles.row}>
-              {SLEEP_OPTIONS_MIN.map((m) => (
-                <Chip key={m} label={sleepOptionLabel(m)} onPress={() => player.startSleepTimer(m)} />
-              ))}
-              {player.sleepEndsAt !== null && <Chip label={t('player.off')} onPress={player.cancelSleepTimer} />}
-            </View>
-            <Text style={styles.sleepHint}>{t('player.sleepHint')}</Text>
-          </View>
-        </>
+        <View style={styles.inset}>
+          {p && isCurrent ? <View style={{ marginTop: 26 }}><TingleMarkButton playlist={p} seconds={position} /></View> : null}
+          {(videoCount > 0 || canDownload) && <View style={styles.rows}>
+            {videoCount > 0 && (
+              <SettingRow title={t('player.videoToo')} hint={t('player.videoBlocks', { count: videoCount })}>
+                <Toggle value={videoOn} onChange={setShowVideo} disabled={!isCurrent || sleepEnding} label={t('player.videoToo')} testID="video-toggle" />
+              </SettingRow>
+            )}
+            {canDownload && (
+              <SettingRow title={t('player.saveToPhone')} hint={saved ? t('player.savedHint') : t('player.saveHint')}>
+                {saved ? <TextButton title={t('player.savedDelete')} color={colors.muted} onPress={() => void removeSaved()} />
+                  : <TextButton title={download.isPending ? t('player.saving') : t('player.saveNow')} loading={download.isPending} onPress={() => download.mutate()} />}
+              </SettingRow>
+            )}
+          </View>}
+        </View>
       )}
       {p && (
         <ReportSheet visible={reporting} onClose={() => setReporting(false)} target={{ type: 'PLAYLIST', id: p.id, title: p.title }}
@@ -348,86 +338,48 @@ export default function PlayerScreen() {
   );
 }
 
-/** 타임라인 일러스트: 메인 트랙(빈틈없이) + 믹스 트랙(필요한 부분에만), 길이 비율대로 */
-function TimelineArt({ main, mix, total, fallbackColors, progress, onSeek }: {
-  main: Track | null; mix: Track | null; total: number; fallbackColors: string[];
-  /** 지금 재생 위치 0~1 (재생 전이면 null) */
-  progress: number | null;
-  /** 블록 그림을 누르거나 끌면 그 위치(0~1)로 */
-  onSeek?: (ratio: number) => void;
-}) {
-  const { t } = useTranslation();
-  const width = 300;
-  const seek = (x: number) => onSeek?.(Math.min(1, Math.max(0, x / width)));
-  const pan = usePanGesture({ runOnJS: true, minDistance: 0, enabled: !!onSeek, onBegin: (e) => seek(e.x), onUpdate: (e) => seek(e.x) });
-  const scale = total > 0 ? width / total : 0;
-  let cursor = 0;
-  const mainBricks = main
-    ? main.items.map((i) => { const left = cursor; cursor += i.totalDuration; return { left, length: i.totalDuration, color: i.category?.color ?? categoryFallbackColor }; })
-    : fallbackColors.map((color, i) => ({ left: (i * total) / Math.max(1, fallbackColors.length), length: total / Math.max(1, fallbackColors.length), color }));
+/** 재생 버튼 양옆의 작은 버튼: 켜져 있으면 아래에 불빛 점 */
+function SideButton({ icon, label, on, onPress, testID }: { icon: IconName; label: string; on: boolean; onPress: () => void; testID?: string }) {
   return (
-    // 둘째 줄이 없으면 그림 칸을 낮게 (한 줄만 있을 때 위가 크게 비어 보이지 않게)
-    <LinearGradient colors={[colors.cardActive, colors.bg]} style={[styles.art, !mix && styles.artSingle]}>
-      <GestureDetector gesture={pan}>
-      <View style={{ width, alignSelf: 'center', gap: 10 }} collapsable={false} testID="timeline-art"
-        accessibilityRole={onSeek ? 'adjustable' : undefined} accessibilityLabel={t('player.artA11y')}>
-        {mix && (
-          <View style={styles.artLane}>
-            {mix.items.map((i, k) => (
-              <View key={k} style={[styles.artBrick, { left: (i.startSeconds ?? 0) * scale, width: Math.max(4, i.totalDuration * scale - 2), backgroundColor: i.category?.color ?? categoryFallbackColor, opacity: 0.8 }]} />
-            ))}
-          </View>
-        )}
-        <View style={styles.artLane}>
-          {mainBricks.map((b, k) => (
-            <View key={k} style={[styles.artBrick, { left: b.left * scale, width: Math.max(4, b.length * scale - 2), backgroundColor: b.color }]} />
-          ))}
-        </View>
-        {progress !== null && <View pointerEvents="none" style={[styles.artHead, { left: progress * width - 1 }]} />}
-      </View>
-      </GestureDetector>
-      {onSeek && <Text style={styles.artHint}>{t('player.artHint')}</Text>}
-      <View style={styles.artGround} />
-    </LinearGradient>
+    <View style={styles.side}>
+      <IconButton icon={icon} label={label} size={25} color={on ? colors.primary : colors.muted} onPress={onPress} testID={testID} />
+      {on && <LitDot size={5} style={styles.sideDot} />}
+    </View>
+  );
+}
+
+/** 15초 앞뒤로: 둥근 화살표 안에 15 */
+function SkipButton({ seconds, label, onPress }: { seconds: number; label: string; onPress: () => void }) {
+  const back = seconds < 0;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6} style={({ pressed }) => [styles.side, pressed && { opacity: 0.6 }]}>
+      <Svg width={34} height={34} viewBox="0 0 34 34">
+        <Path d={back ? 'M9.4 8.2A12 12 0 1 0 17 5.5' : 'M24.6 8.2A12 12 0 1 1 17 5.5'} stroke={colors.text} strokeWidth={1.7} strokeLinecap="round" fill="none" />
+        <Path d={back ? 'M13 2.4 9 8.4l6.6 1.9' : 'M21 2.4l4 6-6.6 1.9'} stroke={colors.text} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <SvgText x={17} y={21.6} fontSize={10.5} fontWeight="500" fill={colors.text} textAnchor="middle">{Math.abs(seconds)}</SvgText>
+      </Svg>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  videoRow: {
-    flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: radius.md,
-    paddingHorizontal: space.md, paddingVertical: 6, marginBottom: space.md,
-  },
-  videoLabel: { flex: 1, color: colors.text, fontSize: 14, fontWeight: '700' },
-  videoHint: { color: colors.faint, fontSize: 12, fontWeight: '400' },
-  source: { color: colors.primaryText, fontSize: 12, textAlign: 'center', marginTop: -10, marginBottom: space.md },
-  collectRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.md, marginBottom: space.lg },
-  collectInfo: { color: colors.muted, fontSize: 12 },
-  collectBtn: { minHeight: 38, paddingVertical: 6, paddingHorizontal: 16 },
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: space.lg, paddingBottom: 60 },
-  artSingle: { height: 128 },
-  art: { height: 170, borderRadius: radius.lg, justifyContent: 'flex-end', overflow: 'hidden', marginBottom: space.lg, paddingTop: space.lg },
-  artLane: { height: 28, position: 'relative' },
-  artBrick: { position: 'absolute', top: 0, height: 28, borderRadius: 2, borderWidth: 1.5, borderColor: 'rgba(0,0,0,0.45)', borderBottomWidth: 4 },
-  progressTrack: { width: '100%', height: 6, borderRadius: 3, backgroundColor: colors.border, overflow: 'hidden' },
-  progressBar: { height: 6, backgroundColor: colors.primary },
-  artHead: { position: 'absolute', top: -4, bottom: -4, width: 3, borderRadius: 2, backgroundColor: '#fff' },
-  artHint: { color: colors.faint, fontSize: 11, textAlign: 'center', marginTop: 6 },
-  artGround: { height: 2, backgroundColor: colors.primary, opacity: 0.5, marginTop: 4 },
-  notice: { color: colors.primaryText, fontSize: 12, lineHeight: 17, marginBottom: 6 },
-  title: { color: colors.text, fontSize: 24, fontFamily: fonts.display },
-  subtitle: { color: colors.muted, fontSize: 14, marginTop: 4, marginBottom: space.lg },
-  renderBox: { ...plate, padding: space.lg, gap: space.md, alignItems: 'center' },
-  renderText: { color: colors.muted, fontSize: 14, textAlign: 'center', lineHeight: 21 },
-  progress: { width: '100%', height: 36 },
-  times: { flexDirection: 'row', justifyContent: 'space-between' },
-  time: { color: colors.muted, fontSize: 12 },
-  controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xl, marginVertical: space.md },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  sleep: { marginTop: space.xl, ...plate, padding: space.md, gap: space.sm },
-  sleepHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  sleepTitle: { color: colors.text, fontSize: 15, fontWeight: '600', flex: 1 },
-  sleepRemaining: { color: colors.primary, fontSize: 14, fontWeight: '700' },
-  sleepHint: { color: colors.faint, fontSize: 12 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  inset: { paddingHorizontal: space.page },
+  notice: { color: colors.primaryText, fontSize: 15, lineHeight: 22, marginTop: 14 },
+  title: { ...display(32, 1.3), marginTop: 12 },
+  names: { color: colors.muted, fontSize: 16, lineHeight: 24, marginTop: 4 },
+  meta: { color: colors.faint, fontSize: 15, lineHeight: 22, marginTop: 2 },
+  collect: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 14 },
+  collectors: { color: colors.muted, fontSize: 14, lineHeight: 20 },
+  times: { flexDirection: 'row', justifyContent: 'space-between', marginTop: -2 },
+  time: { color: colors.muted, fontSize: 14, lineHeight: 20, fontVariant: ['tabular-nums'] },
+  controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18 },
+  side: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  sideDot: { position: 'absolute', bottom: 2 },
+  wait: { marginTop: 24 },
+  waitText: { color: colors.text, fontSize: 16, lineHeight: 25, marginTop: 14 },
+  waitHint: { color: colors.muted, fontSize: 14, lineHeight: 21, marginTop: 6 },
+  timer: { marginTop: 22 },
+  rows: { marginTop: 26, borderBottomWidth: 1, borderBottomColor: colors.border },
 });

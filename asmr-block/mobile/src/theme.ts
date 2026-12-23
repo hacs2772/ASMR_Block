@@ -1,70 +1,104 @@
-import { isLightColor, shade } from '@/components/editor/colors';
-
 /**
- * 앱 전체 색상/간격. 화면에서는 숫자 대신 이 값들을 씁니다.
- * B안 "진짜 장난감 블록" (웹 tailwind.config.js·global.css와 같은 값): 푸른 밤 바탕 + 레고 판 카드,
- * 버튼·칩은 옆으로 누운 블록, 트리거 색이 주인공이고 분홍은 재생·담기 같은 주요 버튼, 제목은 도현체
+ * 앱 전체 색·글씨·간격. 화면에서는 숫자 대신 이 값들을 씁니다 (웹 tailwind.config.js·global.css와 같은 값).
+ * "불은 끄고, 소리를 켜요": 화면 전체가 불 끈 밤의 방 하나이고, 빛 = 상태.
+ * 꺼진 것은 어두운 유리, 재생 중·고른 것·주요 버튼에만 불이 들어옴. 상자 대신 얇은 선과 여백으로 나눔
  */
 export const colors = {
-  bg: '#0C0F15',
-  /** 레고 판 (카드) */
-  card: '#161B25',
-  cardActive: '#1C2230',
-  border: '#262D3C',
-  borderStrong: '#343C4F',
-  /** 편집 보드처럼 바탕보다 한 단계 깊은 판 (입력 칸도) */
-  plate: '#0E1218',
-  /** 레고 판 아래 두께 */
-  plateBottom: '#0A0D13',
-  /** 종이 가격표 */
-  paper: '#F3EADB',
-  primary: '#F7609A',
-  primarySoft: 'rgba(247, 96, 154, 0.14)',
-  /** 어두운 바탕 위 분홍 글자 */
-  primaryText: '#FF85AF',
-  text: '#F2F3F7',
-  muted: '#A4AABA',
-  faint: '#7C8397', // 작은 글씨도 바탕·카드에서 대비 4.5:1 넘게 (접근성, 웹과 같음)
-  danger: '#FF6F6F',
-  success: '#3FCF8E',
-  warn: '#E9BC55',
+  bg: '#0F0C0A',
+  /** 창·펼친 목록처럼 바탕과 나눠야 할 때만 쓰는 판 */
+  card: '#171310',
+  cardActive: '#221C17',
+  /** 얇은 선 */
+  border: '#2B2520',
+  borderStrong: '#51483F',
+  /** 바탕이 사진일 때도 쓰는 비치는 선 */
+  hair: 'rgba(245, 240, 231, 0.12)',
+  hairStrong: 'rgba(245, 240, 231, 0.3)',
+  /** 바탕보다 한 단계 깊은 곳 */
+  plate: '#0A0807',
+  paper: '#F5F0E7',
+  /** 불빛 (고른 것 아래 작은 점, 지나온 재생 줄) */
+  primary: '#FFE9C4',
+  primarySoft: 'rgba(255, 226, 178, 0.1)',
+  /** 어두운 바탕 위 불빛 글자 (글자 버튼·링크) */
+  primaryText: '#FFE9C9',
+  text: '#F5F0E7',
+  muted: '#AEA89F',
+  faint: '#928B81', // 작은 글씨도 바탕에서 대비 4.5:1 넘게 (접근성, 웹과 같음)
+  danger: '#FF8F7A',
+  success: '#9BDCAE',
+  warn: '#FFCE85',
   white: '#FFFFFF',
+  /** 주요 버튼 = 우윳빛 전등갓 (위 → 아래) + 그 위 글씨 */
+  opalTop: '#FFFAF0',
+  opalBottom: '#EADFCC',
+  opalInk: '#1D1611',
+  /** 유리창 안쪽 어둠 · 꺼진 사진을 덮는 어둠 */
+  glassInside: '#0C0A09',
+  glassDim: '#0D0A08',
+  /** 아주 옅은 바탕 (얇은 선 버튼 · 쓰는 칸 · 파일 고르는 칸) */
+  wash: 'rgba(245, 240, 231, 0.035)',
+  /** 지나가지 않은 진행 줄 */
+  track: 'rgba(245, 240, 231, 0.16)',
+  /** 불 켜진 선: 고른 칩 · 쓰는 중인 칸 */
+  litLine: 'rgba(255, 233, 196, 0.42)',
+  litLineStrong: 'rgba(255, 233, 196, 0.75)',
+  /** 글자 버튼 밑줄 */
+  underline: 'rgba(255, 233, 201, 0.42)',
+  /** 잠 기록 창문에 켜진 불 (위 → 아래) */
+  windowTop: '#FFE7BD',
+  windowBottom: '#D59A4C',
+  /** 영상 뒤 */
+  black: '#000000',
+  /** 켜고 끄기: 꺼짐 → 켜짐 (바탕 · 손잡이) */
+  switchOff: '#3A332C',
+  switchOn: '#6A5A43',
+  knobOff: '#A39A8D',
+  knobOn: '#FFF6E4',
+  /** 재생 위치 불빛 줄 */
+  head: '#FFF1D6',
+  /** 끌어 온 블록이 놓일 자리 (선 · 바탕) */
+  slotLine: 'rgba(255, 240, 214, 0.5)',
+  slotFill: 'rgba(255, 240, 214, 0.1)',
+  /** 내 블록함으로 끌어오면 덮는 어둠 ("여기 놓으면 빼기" 뒤) */
+  veil: 'rgba(15, 12, 10, 0.92)',
+  /** 사진 위 글씨 뒤 어둠 */
+  shade: 'rgba(12, 9, 7, 0.72)',
+  /** 창 뒤 어둠 */
+  backdrop: 'rgba(0, 0, 0, 0.7)',
 } as const;
 
-export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;
-export const radius = { sm: 5, md: 8, lg: 10, pill: 999 } as const;
-
-/** 제목·블록 버튼 글씨 (도현체, 굵기 하나뿐이라 fontWeight는 쓰지 않음). _layout에서 시작할 때 불러옴 */
-export const fonts = { display: 'DoHyeon_400Regular' } as const;
-
-/** 블록 버튼·칩 색 (위 밝은 띠 · 몸 · 아래 두께 · 테두리). 트리거 색은 brickTone(color)으로 계산 */
-export type BrickTone = { top: string; base: string; bottom: string; edge: string; ink: string };
-export const tones = {
-  pink: { top: '#FF9CC1', base: '#F7609A', bottom: '#C93C74', edge: '#8A1E48', ink: '#FFFFFF' },
-  slate: { top: '#566074', base: '#3A4357', bottom: '#2B3242', edge: '#1F2430', ink: '#F2F3F7' },
-  chip: { top: '#2C3443', base: '#1D2330', bottom: '#141923', edge: '#2B3242', ink: '#A4AABA' },
-} as const satisfies Record<string, BrickTone>;
-
-/** 트리거 색 블록 버튼·칩 (웹 brickVars와 같은 계산) */
-export function brickTone(color: string): BrickTone {
-  const base = shade(color, -0.12);
-  return { top: shade(base, 0.32), base, bottom: shade(base, -0.24), edge: shade(base, -0.42), ink: isLightColor(base) ? colors.bg : colors.white };
-}
-
-/** 카드 = 레고 판: 테두리 + 아래 두께 (styles에 ...plate로 펼쳐 씀) */
-export const plate = {
-  backgroundColor: colors.card,
-  borderRadius: radius.lg,
-  borderWidth: 1.5,
-  borderColor: colors.border,
-  borderBottomWidth: 5,
-  borderBottomColor: colors.plateBottom,
+/** 번지는 빛 (boxShadow) */
+export const glow = {
+  dot: '0 0 10px 2px rgba(255, 214, 150, 0.8)',
+  button: '0 0 34px rgba(255, 226, 178, 0.18)',
+  play: '0 0 44px rgba(255, 226, 178, 0.28)',
+  line: '0 0 14px 1px rgba(255, 222, 166, 0.6)',
+  head: '0 0 14px 1px rgba(255, 222, 166, 0.8)',
+  knob: '0 0 12px 2px rgba(255, 222, 166, 0.65)',
+  grip: '0 0 20px rgba(255, 226, 178, 0.4)',
+  window: '0 0 26px rgba(255, 214, 150, 0.26)',
+  /** 떠 있는 것 아래 그림자 */
+  shadow: '0 14px 40px rgba(0, 0, 0, 0.6)',
 } as const;
+
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, page: 22 } as const;
+export const radius = { sm: 6, md: 10, lg: 14, pill: 999 } as const;
+
+/** 제목 글씨 (고운돋움, 굵기 하나뿐이라 fontWeight는 쓰지 않음). _layout에서 시작할 때 불러옴. 본문은 휴대폰 기본 글씨 */
+export const fonts = { display: 'GowunDodum_400Regular' } as const;
+
+/** 제목 글씨 한 벌: styles에 ...display(26)처럼 펼쳐 씀 */
+export const display = (size: number, line = 1.32) => ({
+  color: colors.text, fontFamily: fonts.display, fontSize: size, lineHeight: Math.round(size * line), letterSpacing: -size * 0.03,
+}) as const;
+
+/** 내용 한 묶음: 상자 대신 위쪽 얇은 선 (좌우 여백은 화면이 정함) */
+export const section = { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 24, paddingBottom: 28 } as const;
 
 export const categoryFallbackColor = '#9AA0AE';
 
-
-/** 트리거 묶음 색 (서버 분류 색과 같은 값, 홈 장식처럼 데이터 없이 그릴 때만) */
+/** 트리거 묶음 색 (서버 분류 색과 같은 값). 유리 색은 lib/glass.ts */
 export const triggerColor = {
   tap: '#FF8A3D', scratch: '#F2B93B', crinkle: '#8CCB4E', whisper: '#FF6FA3', slime: '#B98CF5',
   cut: '#F2706B', rain: '#58A6F2', nature: '#40BF85', place: '#25BDB0', noise: '#9AA0AE',

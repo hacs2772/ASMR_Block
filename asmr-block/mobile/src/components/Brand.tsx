@@ -1,46 +1,31 @@
 import { StyleSheet, View } from 'react-native';
+import Svg, { Path, Rect } from 'react-native-svg';
 import { Text } from '@/components/AppText';
-import { Brick } from '@/components/editor/Brick';
-import { shade } from '@/components/editor/colors';
-import type { IconName } from '@/components/ui';
-import { colors, fonts, triggerColor } from '@/theme';
-import { useTranslation } from 'react-i18next';
+import { colors, display } from '@/theme';
 
-/** 앱 이름 표시: 분홍 블록 + ASMR Block */
-export function BrandTitle() {
+/** 로고: 돌기 셋 달린 유리 블록 하나, 안에 불이 켜져 있음 (앱 아이콘·웹 components/brand/LogoMark.jsx와 같은 모양). size = 너비 */
+export function LogoMark({ size = 28 }: { size?: number }) {
   return (
-    <View style={styles.brand} accessibilityRole="header" accessibilityLabel="ASMR Block">
-      <View style={styles.logo}>
-        <View style={[styles.logoStud, { top: 3 }]} />
-        <View style={[styles.logoStud, { bottom: 4 }]} />
-      </View>
-      <Text style={styles.name}>ASMR <Text style={{ color: colors.primaryText }}>Block</Text></Text>
-    </View>
+    <Svg width={size} height={(size * 22) / 32} viewBox="0 0 32 22" fill="none">
+      <Path stroke={colors.paper} strokeWidth={1.5}
+        d="M5 4.6V2.4A1.4 1.4 0 0 1 6.4 1h3.2A1.4 1.4 0 0 1 11 2.4v2.2M13 4.6V2.4A1.4 1.4 0 0 1 14.4 1h3.2A1.4 1.4 0 0 1 19 2.4v2.2M21 4.6V2.4A1.4 1.4 0 0 1 22.4 1h3.2A1.4 1.4 0 0 1 27 2.4v2.2" />
+      <Rect x={1} y={4.8} width={30} height={16.2} rx={2} stroke={colors.paper} strokeWidth={1.5} />
+      <Rect x={4.4} y={8.2} width={23.2} height={9.4} fill={colors.primary} />
+    </Svg>
   );
 }
 
-const STACK: { label: string; color: string; icon: IconName; width: number; minutes: number }[] = [
-  { label: 'brand.tap', color: triggerColor.tap, icon: 'hand-left', width: 92, minutes: 3 },
-  { label: 'brand.crinkle', color: triggerColor.crinkle, icon: 'bag-handle', width: 104, minutes: 3.5 },
-  { label: 'brand.whisper', color: triggerColor.whisper, icon: 'chatbubble-ellipses', width: 98, minutes: 3.3 },
-];
-
-/** 홈 첫 화면: 트리거 블록 3개가 딸깍 이어진 모습 (블록을 쌓는다는 걸 바로 보여줌) */
-export function BrickStack() {
-  const { t } = useTranslation();
+/** 앱 이름 표시: 불 켜진 블록 + ASMR Block */
+export function BrandTitle() {
   return (
-    <View style={styles.stack} accessibilityLabel={t('brand.stack')}>
-      {STACK.map((b) => (
-        <Brick key={b.label} color={b.color} width={b.width} height={34} icon={b.icon} title={t(b.label)} minutes={b.minutes} labelMinWidth={60} />
-      ))}
+    <View style={styles.brand} accessibilityRole="header" accessibilityLabel="ASMR Block">
+      <LogoMark />
+      <Text style={styles.name}>ASMR Block</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  logo: { width: 22, height: 16, borderRadius: 2, backgroundColor: colors.primary, borderWidth: 1.5, borderColor: shade(colors.primary, -0.42), borderBottomWidth: 3 },
-  logoStud: { position: 'absolute', right: -5, width: 4, height: 4, borderTopRightRadius: 1, borderBottomRightRadius: 1, backgroundColor: colors.primary },
-  name: { color: colors.text, fontSize: 21, lineHeight: 26, fontFamily: fonts.display },
-  stack: { flexDirection: 'row', alignItems: 'center', marginRight: 6 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  name: { ...display(19) },
 });

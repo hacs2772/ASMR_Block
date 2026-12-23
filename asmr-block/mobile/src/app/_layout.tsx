@@ -1,10 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, router, Stack, ThemeProvider, usePathname, type ErrorBoundaryProps } from 'expo-router';
-import { DoHyeon_400Regular } from '@expo-google-fonts/do-hyeon/400Regular';
+import { GowunDodum_400Regular } from '@expo-google-fonts/gowun-dodum/400Regular';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { setSessionExpiredHandler } from '@/api/client';
@@ -14,13 +14,14 @@ import { ServerBannerFrame } from '@/components/ServerBanner';
 import { UpdateGate } from '@/components/UpdateGate';
 import { onServerRecovered, useServerStatus } from '@/lib/serverStatus';
 import { useAuth } from '@/store/auth';
-import { colors, fonts } from '@/theme';
+import { colors, display, fonts } from '@/theme';
 import { useTranslation } from 'react-i18next';
 import i18n, { loadLang } from '@/locales';
 import { listenBedtimeTaps } from '@/lib/bedtimeNotice';
 import { listenPushTaps, refreshPush } from '@/lib/pushNotice';
 import { installErrorReporting, reportError, setErrorPage } from '@/lib/errorReport';
 import { Text } from '@/components/AppText';
+import { Button, IconButton, TextButton } from '@/components/ui';
 
 installErrorReporting();
 
@@ -33,7 +34,7 @@ const theme = {
   colors: { ...DarkTheme.colors, background: colors.bg, card: colors.bg, primary: colors.primary, border: colors.border, text: colors.text },
 };
 
-/** 앱을 켤 때 블록이 딸깍 붙는 모습을 한 번은 보여 주는 최소 시간 */
+/** 앱을 켤 때 블록에 불이 켜지는 모습을 한 번은 보여 주는 최소 시간 */
 const STARTUP_MIN_MS = 1100;
 
 /**
@@ -46,15 +47,18 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
     <View style={styles.crash} testID="crash">
       <Text style={styles.crashTitle}>{i18n.t('crash.title')}</Text>
       <Text style={styles.crashBody}>{i18n.t('crash.body')}</Text>
-      <Pressable style={styles.crashButton} onPress={() => void retry()} accessibilityRole="button" testID="crash-retry">
-        <Text style={styles.crashButtonText}>{i18n.t('crash.retry')}</Text>
-      </Pressable>
-      <Pressable onPress={() => { router.replace('/'); void retry(); }} accessibilityRole="button">
-        <Text style={styles.crashLink}>{i18n.t('crash.home')}</Text>
-      </Pressable>
+      <Button title={i18n.t('crash.retry')} onPress={() => void retry()} style={{ marginTop: 16 }} testID="crash-retry" />
+      <TextButton title={i18n.t('crash.home')} onPress={() => { router.replace('/'); void retry(); }} />
     </View>
   );
 }
+
+/** 아이폰은 아래에서 올라온 화면에 뒤로 화살표가 없어서 닫기 단추를 둠 (안드로이드·웹은 화살표가 나옴) */
+function CloseModal() {
+  const { t } = useTranslation();
+  return <IconButton icon="close" label={t('common.close')} onPress={() => router.back()} testID="modal-close" />;
+}
+const modal = { presentation: 'modal', ...(Platform.OS === 'ios' ? { headerLeft: () => <CloseModal /> } : null) } as const;
 
 export default function RootLayout() {
   const { t } = useTranslation();
@@ -63,8 +67,8 @@ export default function RootLayout() {
   const trouble = useServerStatus((s) => s.trouble);
   const pathname = usePathname();
   useEffect(() => { setErrorPage(pathname); }, [pathname]);
-  // 제목·블록 버튼 글씨(도현체): 시작 화면이 떠 있는 동안 불러옴 (실패해도 기본 글씨로 계속)
-  const [fontsLoaded, fontError] = useFonts({ [fonts.display]: DoHyeon_400Regular });
+  // 제목 글씨(고운돋움): 시작 화면이 떠 있는 동안 불러옴 (실패해도 기본 글씨로 계속)
+  const [fontsLoaded, fontError] = useFonts({ [fonts.display]: GowunDodum_400Regular });
   const [introDone, setIntroDone] = useState(false);
   // 전에 고른 언어를 시작 화면이 떠 있는 동안 불러옴 (화면이 한 번 다른 언어로 깜빡이지 않게)
   const [langReady, setLangReady] = useState(false);
@@ -120,15 +124,19 @@ export default function RootLayout() {
             {/* 점검 중·인터넷 끊김 띠 (맨 위) · 너무 오래된 앱이면 업데이트 안내 화면 */}
             <ServerBannerFrame>
             <UpdateGate>
-            <Stack screenOptions={{ headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.text, headerTitleStyle: { fontFamily: fonts.display, fontSize: 20 }, contentStyle: { backgroundColor: colors.bg } }}>
+            <Stack screenOptions={{
+              headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.text, headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal',
+              headerTitleStyle: { fontFamily: fonts.display, fontSize: 19 }, contentStyle: { backgroundColor: colors.bg },
+            }}>
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              <Stack.Screen name="login" options={{ title: t('nav.login'), presentation: 'modal' }} />
-              <Stack.Screen name="signup" options={{ title: t('nav.signup'), presentation: 'modal' }} />
+              <Stack.Screen name="login" options={{ title: '', ...modal }} />
+              <Stack.Screen name="signup" options={{ title: '', ...modal }} />
               <Stack.Screen name="editor/[id]" options={{ title: t('nav.editor'), gestureEnabled: false }} />
               <Stack.Screen name="player/[id]" options={{ title: '', presentation: 'modal' }} />
-              <Stack.Screen name="help" options={{ title: t('nav.help'), presentation: 'modal' }} />
+              <Stack.Screen name="help" options={{ title: '', ...modal }} />
               <Stack.Screen name="recording-guide" options={{ title: t('nav.recGuide') }} />
               <Stack.Screen name="creator/[id]" options={{ title: '' }} />
+              <Stack.Screen name="tingle-test" options={{ title: '' }} />
               <Stack.Screen name="notifications" options={{ title: t('nav.notifications') }} />
               <Stack.Screen name="profile" options={{ title: t('nav.profile') }} />
               <Stack.Screen name="coins" options={{ title: t('nav.coins') }} />
@@ -146,10 +154,7 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
-  crash: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, backgroundColor: colors.bg, gap: 12 },
-  crashTitle: { color: colors.text, fontSize: 20, fontWeight: '800', textAlign: 'center' },
-  crashBody: { color: colors.muted, fontSize: 14, lineHeight: 21, textAlign: 'center' },
-  crashButton: { marginTop: 12, backgroundColor: colors.primary, borderRadius: 12, paddingHorizontal: 24, paddingVertical: 12 },
-  crashButtonText: { color: colors.white, fontSize: 15, fontWeight: '800' },
-  crashLink: { color: colors.muted, fontSize: 14, paddingVertical: 8, textDecorationLine: 'underline' },
+  crash: { flex: 1, justifyContent: 'center', padding: 32, backgroundColor: colors.bg, gap: 10 },
+  crashTitle: { ...display(26) },
+  crashBody: { color: colors.muted, fontSize: 16, lineHeight: 25 },
 });

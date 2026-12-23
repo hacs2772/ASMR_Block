@@ -30,7 +30,6 @@ import type {
   PlaylistSaveRequest,
   PlaylistSummary,
   Render,
-  Sticker,
   TalkType,
   TonightInfo,
   TonightResult,
@@ -108,12 +107,6 @@ export const catalogApi = {
   creator: (id: number) => api<Creator>(`/creators/${id}`),
   /** 비슷한 소리: 같은 소분류 > 같은 묶음 > 겹치는 소리 느낌 태그 (상점에 있는 것만) */
   similar: (id: number, size = 8) => api<Block[]>(`/blocks/${id}/similar` + query({ size })),
-};
-
-/** 블록 겉면 스티커 그림 (로그인 없이, 숨긴 것 포함) */
-export const stickerApi = {
-  /** lang=ko: name은 늘 한국어 원래 이름, 영어는 nameEn (화면에서 stickerName으로 고름) */
-  list: () => api<Sticker[]>('/stickers?lang=ko'),
 };
 
 /** 의견 보내기 (로그인 없이도 됨, 같은 사람은 10분에 5번까지) */

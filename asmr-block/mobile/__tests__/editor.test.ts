@@ -1,7 +1,7 @@
 import type { PlaylistDetail, TrackItem } from '@/api/types';
 import {
-  autoTitle, brickWidth, compressRuns, cycleLength, findFreeStart, insertIndexAtX, itemsFromDetail, listenNote, mainLayout, previewAt, xAtTime,
-  snapMixStart, soundBadge, toSaveRequest, useEditor, type EditorBlock, type MainItem, type MixItem,
+  autoTitle, boardLayout, compressRuns, cycleLength, findFreeStart, insertIndexAt, itemsFromDetail, mainLayout, previewAt,
+  snapMixStart, soundBadge, studAtTime, timeOfStud, toSaveRequest, useEditor, type EditorBlock, type MainItem, type MixItem,
 } from '@/store/editor';
 
 const block = (id: number, duration: number): EditorBlock => ({
@@ -13,50 +13,66 @@ const state = () => useEditor.getState();
 
 beforeEach(() => state().initNew());
 
-describe('블록 길이와 배치', () => {
-  it('블록 폭은 소리 길이에 비례 (1분 = 18px), 아주 짧아도 누를 수 있는 폭', () => {
-    expect(brickWidth(180)).toBe(54);
-    expect(brickWidth(600)).toBe(180);
-    expect(brickWidth(20)).toBe(30);
+describe('나무판 첫째 줄 (웹 editorLogic.test.js와 같은 답)', () => {
+  const items = [main('a', block(1, 180)), main('b', block(2, 240)), main('c', block(3, 2))];
+
+  it('1분 = 돌기 한 칸, 블록이 빈틈없이 이어지고 아주 짧은 블록도 한 칸', () => {
+    const l = mainLayout(items);
+    expect(l.map((x) => x.start)).toEqual([0, 180, 420]);
+    expect(l.map((x) => [x.x, x.n])).toEqual([[0, 3], [3, 4], [7, 1]]);
   });
 
-  it('첫째 줄은 빈틈없이 이어지고, 놓을 자리는 블록 가운데 기준', () => {
-    const items = [main('a', block(1, 180)), main('b', block(2, 600))];
-    expect(mainLayout(items)).toEqual([
-      { key: 'a', start: 0, length: 180, x: 0, width: 54 },
-      { key: 'b', start: 180, length: 600, x: 54, width: 180 },
-    ]);
-    expect(insertIndexAtX(items, 20)).toBe(0);
-    expect(insertIndexAtX(items, 40)).toBe(1);
-    expect(insertIndexAtX(items, 500)).toBe(2);
+  it('놓는 자리: 블록 가운데를 지나면 그 뒤', () => {
+    expect(insertIndexAt(items, 1.4)).toBe(0);
+    expect(insertIndexAt(items, 1.6)).toBe(1);
+    expect(insertIndexAt(items, 999)).toBe(3);
     // 끌고 있는 블록은 빼고 계산
-    expect(insertIndexAtX(items, 40, 'a')).toBe(0);
-  });
-
-  it('한 바퀴 = max(첫째 줄, 둘째 줄 끝) - 둘째 줄을 숨기면 첫째 줄만', () => {
-    const s = { main: { volume: 1, items: [main('a', block(1, 180))] }, mix: { enabled: true, volume: 0.5, items: [mix('m', block(2, 240), 300)] } };
-    expect(cycleLength(s)).toBe(540);
-    expect(cycleLength({ ...s, mix: { ...s.mix, enabled: false } })).toBe(180);
+    expect(insertIndexAt(items, 999, 'a')).toBe(2);
   });
 });
 
-describe('둘째 줄: 원하는 시간에 놓기', () => {
-  const items = [mix('r1', block(1, 100), 100), mix('r2', block(1, 100), 400)];
+describe('둘째 줄: 다른 블록 위에 얹기 (웹과 같은 답)', () => {
+  const rain = block(5, 180);
 
   it('비어 있으면 그대로, 겹치면 가장 가까운 빈자리', () => {
+    const items = [mix('r1', block(1, 100), 100), mix('r2', block(1, 100), 400)];
     expect(findFreeStart(items, 50, 10)).toBe(10);
     expect(findFreeStart(items, 50, 150)).toBe(200);
     expect(findFreeStart(items, 50, 380)).toBe(350);
     expect(findFreeStart(items, 50, 150, 'r1')).toBe(150);
   });
 
-  it('5초 단위로 놓이고, 첫째 줄 블록 경계 근처면 착 붙는다', () => {
-    const row = [main('a', block(1, 180)), main('b', block(2, 180))];
-    expect(snapMixStart(1003, 60, row, [])).toBe(1005);
-    expect(snapMixStart(190, 60, row, [])).toBe(180);   // 경계(180초)에서 10초 = 3px → 붙음
-    expect(snapMixStart(240, 60, row, [])).toBe(240);   // 경계에서 60초 = 18px → 그냥 5초 단위
-    // 겹치면 빈자리로
-    expect(snapMixStart(120, 60, row, items)).toBe(200);
+  it('늘 돌기에 착: 첫째 줄 블록 폭 기준으로 그 칸의 시각', () => {
+    const row = [main('a', block(1, 180)), main('b', block(2, 200))];
+    expect(snapMixStart(1.4, 60, row, [])).toBe(60);
+    expect(snapMixStart(-2, 60, row, [])).toBe(0);
+    // 200초짜리 블록은 3칸 → 넷째 칸은 180 + 66.7초
+    expect(snapMixStart(4, 60, row, [])).toBe(247);
+    expect(timeOfStud(row, 3.2)).toBe(180);
+    // 첫째 줄이 끝난 뒤는 1분에 한 칸
+    expect(snapMixStart(8, 60, row, [])).toBe(500);
+  });
+
+  it('옆 블록에 붙이면 소리도 빈틈없이 이어짐', () => {
+    const row = [main('a', block(1, 600))];
+    const short = [mix('s', block(3, 160), 0)]; // 2분 40초 = 3칸
+    expect(snapMixStart(3, 60, row, short)).toBe(160);
+    const later = [mix('s', block(3, 160), 300)]; // 5칸째부터
+    expect(snapMixStart(3, 100, row, later)).toBe(200);
+    // 자기 자신은 빼고 봄
+    expect(snapMixStart(1, 160, row, short, 's')).toBe(60);
+  });
+
+  it('시작 시각에 가장 가까운 돌기에 얹힘', () => {
+    const l = boardLayout([main('a', block(1, 180))], [mix('x', rain, 125), mix('y', block(6, 60), 305)]);
+    expect(l.mix.map((b) => [b.key, b.x, b.n])).toEqual([['x', 2, 3], ['y', 5, 1]]);
+    expect(l.studs).toBe(6);
+  });
+
+  it('한 바퀴 = 첫째 줄과 둘째 줄 중 늦게 끝나는 쪽', () => {
+    const s = { main: { volume: 1, items: [main('a', block(1, 180))] }, mix: { enabled: true, volume: 0.5, items: [mix('m', block(2, 240), 300)] } };
+    expect(cycleLength(s)).toBe(540);
+    expect(cycleLength({ ...s, mix: { ...s.mix, enabled: false } })).toBe(180);
   });
 });
 
@@ -78,11 +94,9 @@ describe('저장 형식', () => {
       mix: { volume: 0.5, items: [{ blockId: 4, repeat: 1, startSeconds: 30 }, { blockId: 3, repeat: 1, startSeconds: 500 }] },
     });
 
-    // 둘째 줄을 숨기면 저장에서도 빠짐 (다시 보이면 그대로)
-    state().hideMix();
+    // 얹은 블록이 없으면 둘째 줄 자체를 안 보냄
+    state().mix.items.forEach((i) => state().remove(i.key));
     expect(toSaveRequest(state()).mix).toBeNull();
-    state().showMix();
-    expect(toSaveRequest(state()).mix?.items).toHaveLength(2);
   });
 
   it('불러오면 반복은 블록 여러 개로 펼침', () => {
@@ -170,11 +184,19 @@ describe('편집 동작', () => {
     expect(state().main.items).toHaveLength(1);
   });
 
-  it('얼마나 들을까요 문구', () => {
-    expect(listenNote(0, 60)).toBe('블록 상자에서 블록을 눌러 시작해요');
-    expect(listenNote(600, 0)).toBe('한 바퀴(10분) 듣고 끝나요');
-    expect(listenNote(2040, 480)).toBe('한 바퀴(34분)를 이어서 8시간 동안 들려줘요 · 약 15바퀴');
-    expect(listenNote(4000, 60)).toBe('1시간 뒤에 스르르 작아지며 꺼져요');
+  it('첫째 줄 ↔ 둘째 줄로 옮기기: 소리 위치·크기는 따라가고, 겹치면 빈자리로', () => {
+    const a = state().addMain(block(1, 60));
+    state().addMain(block(2, 120));
+    state().addMix(block(3, 60), 0);
+    state().setSound(a, { pan: -100, volume: 70 });
+    state().mainToMix(a, 0);
+    expect(state().main.items.map((i) => i.block.id)).toEqual([2]);
+    expect(state().mix.items.map((i) => [i.block.id, i.start, i.pan, i.volume])).toEqual([[3, 0, undefined, undefined], [1, 60, -100, 70]]);
+    state().mixToMain(a, 1);
+    expect(state().main.items.map((i) => [i.key, i.pan, i.volume])).toEqual([[state().main.items[0].key, undefined, undefined], [a, -100, 70]]);
+    expect(state().mix.items).toHaveLength(1);
+    // 옮긴 블록은 새로 끼운 게 아니라서 내려앉는 움직임을 다시 하지 않음
+    expect(state().added).not.toBe(a);
   });
 });
 
@@ -195,10 +217,9 @@ describe('전체 듣기와 자동 이름', () => {
     expect(previewAt({ ...s, mix: { ...s.mix, enabled: false } }, 130).mix).toBeNull();
   });
 
-  it('재생 위치 선의 px: 블록 폭 비례', () => {
-    const items = [main('a', block(1, 180)), main('b', block(2, 600))];
-    expect(xAtTime(items, 90)).toBe(27);
-    expect(xAtTime(items, 180 + 300)).toBe(54 + 90);
+  it('재생 불빛은 블록 폭을 따라감', () => {
+    expect(studAtTime([main('a', block(1, 120))], 60)).toBe(1);
+    expect(studAtTime([main('a', block(1, 20))], 10)).toBe(0.5);
   });
 
   it('이름을 안 적으면 자동으로', () => {

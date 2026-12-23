@@ -6,8 +6,11 @@ import { cycleLength, previewAt, useEditor, type EditorBlock } from '@/store/edi
 import { usePlayer } from './PlayerProvider';
 import { setPlayerVolume } from './playerControls';
 
-/** 전체 듣기 위치(초). 바닥판이 재생 위치 선을 그림. stop: 다른 미리듣기가 시작될 때 멈추기 */
-export const usePreviewClock = create<{ t: number | null; stop: () => void }>(() => ({ t: null, stop: () => {} }));
+/**
+ * 전체 듣기: t = 재생 위치(초), lit = 지금 들리는 블록 key들 (멈춰 있으면 둘 다 null). stop: 다른 미리듣기가 시작될 때 멈추기.
+ * 불빛 줄은 t만, 블록은 lit만 보고 다시 그림
+ */
+export const usePreviewClock = create<{ t: number | null; lit: string[] | null; stop: () => void }>(() => ({ t: null, lit: null, stop: () => {} }));
 
 type Lane = { key: string | null; seekPending: boolean; volume?: number };
 type Target = { key: string; block: EditorBlock; offset: number; volume?: number } | null;
@@ -30,7 +33,7 @@ export function useMixPreview() {
     mainPlayer.pause();
     mixPlayer.pause();
     lanes.current = { main: { key: null, seekPending: false }, mix: { key: null, seekPending: false } };
-    usePreviewClock.setState({ t: null });
+    usePreviewClock.setState({ t: null, lit: null });
     setPlaying(false);
   }, [mainPlayer, mixPlayer]);
 
@@ -75,7 +78,7 @@ export function useMixPreview() {
     const { main, mix } = previewAt(state, t);
     sync(mainPlayer, lanes.current.main, main, state.main.volume);
     sync(mixPlayer, lanes.current.mix, mix, state.mix.volume);
-    usePreviewClock.setState({ t });
+    usePreviewClock.setState({ t, lit: [main?.key, mix?.key].filter((k): k is string => !!k) });
   }, [mainPlayer, mixPlayer, stop, sync]);
 
   useEffect(() => {

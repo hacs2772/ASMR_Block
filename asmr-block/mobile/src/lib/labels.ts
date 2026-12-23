@@ -1,7 +1,7 @@
 import i18n from '@/locales';
 
 /**
- * 화면에 보이는 이름 (지금 언어). 웹 frontend/src/lib/blocks.js · stickers.js와 같은 규칙.
+ * 화면에 보이는 이름 (지금 언어). 웹 frontend/src/lib/blocks.js와 같은 규칙.
  * 분류: 한국어는 서버 이름 그대로(관리자가 바꾼 이름).
  * 영어는 서버가 영어 이름을 줬으면(V15 name_en, 관리자가 적은 것) 그것 → 아니면(언어를 바꾸기 전에 받은 한국어 등) 사전(cat.코드) → 서버 이름.
  * 스티커: 영어면 nameEn → 사전 → 한국어 이름
@@ -39,13 +39,6 @@ export const groupDescription = (group: { code?: string | null; description?: st
 export const TALK_TYPES = ['NONE', 'WHISPER', 'TALK'] as const;
 export type TalkType = (typeof TALK_TYPES)[number];
 export const talkLabel = (type: string | null | undefined): string => i18n.t(`talk.${type || 'NONE'}`);
-
-/** 스티커 이름 (기본 16개는 사전, 관리자가 추가한 건 서버 이름) */
-export const stickerName = (sticker: { code: string; name: string; nameEn?: string | null } | null | undefined): string =>
-  !sticker ? '' : isEn() ? sticker.nameEn || i18n.t(`stickers.${sticker.code}`, { defaultValue: sticker.name }) : sticker.name;
-
-/** 무늬 이름 (dots · lines · none) */
-export const patternLabel = (key: string): string => i18n.t(`stickers.pattern.${key}`);
 
 /** 분 → "30분" · "1시간" (영어 "30 min" · "1 hr") */
 export const minutesLabel = (minutes: number): string =>
