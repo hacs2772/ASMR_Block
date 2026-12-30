@@ -21,6 +21,7 @@ const openEditor = (id: string) => router.push({ pathname: '/editor/[id]', param
 export default function LibraryScreen() {
   const { t } = useTranslation();
   const status = useAuth((s) => s.status);
+  const guest = useAuth((s) => !!s.user?.guest);
   const beta = useBetaOpen();
   const mine = useQuery({ ...queries.myCombos, enabled: status === 'signedIn' });
   const pull = usePullRefresh(() => mine.refetch());
@@ -57,6 +58,13 @@ export default function LibraryScreen() {
 
       <View style={[styles.section, styles.inset]}>
         <SectionTitle>{t('library.mine')}</SectionTitle>
+        {/* 베타 손님은 이 기기에서만 볼 수 있음 → 이메일을 정해 두게 */}
+        {guest && combos.length > 0 ? (
+          <View style={styles.nudge} testID="claim-nudge">
+            <Text style={styles.empty}>{t('claim.nudge')}</Text>
+            <TextButton title={t('claim.title')} onPress={() => router.push({ pathname: '/profile', params: { claim: '1' } })} testID="claim-go" />
+          </View>
+        ) : null}
         {mine.isLoading ? <BlockLoader size="small" />
           : mine.isError ? <EmptyState title={t('errors.offline')} message={(mine.error as Error).message} style={styles.short} />
             : combos.length === 0 ? <Text style={styles.empty}>{t('library.emptyBody')}</Text>
@@ -73,5 +81,6 @@ const styles = StyleSheet.create({
   lead: { color: colors.muted, fontSize: 16, lineHeight: 24 },
   section: { marginTop: 40 },
   short: { paddingTop: 0 },
+  nudge: { alignItems: 'flex-start', marginBottom: 14 },
   empty: { color: colors.muted, fontSize: 15, lineHeight: 23 },
 });

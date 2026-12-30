@@ -1,23 +1,23 @@
 // @ts-check
-const { test, expect, APP, newUser, api, loginWeb, loginApp } = require('./helpers');
+const { test, expect, APP, newUser, loginWeb, loginApp } = require('./helpers');
 
 /**
- * 잠 기록: 내 정보 "최근 7일 잠 기록"에서 어젯밤을 눌러 😴 기록 (언제나),
- * 아침 "어젯밤 잘 잤어요?" 카드 (방금 튼 조합이 '어젯밤'이 되는 한국 시간 새벽 4시~오후 5시에만 — 그 밖엔 건너뜀, 시간 계산은 백엔드 SleepApiTest)
+ * 잠 기록: 내 정보 "최근 7일 잠 기록"에서 어젯밤을 눌러 기록, 아침 "어젯밤 잘 잤어요?" 카드.
+ * 언제 물어보는지(새벽 4시부터, 밤에 튼 지 3시간 뒤)는 백엔드 SleepApiTest가 보고, 여기서는 물어볼 밤이 있다고 하고 화면을 봄
  */
 
-const kstHour = () => Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
 const yesterdayKst = () => {
   const now = new Date(Date.now() + 9 * 3600 * 1000 - 24 * 3600 * 1000);
   return now.toISOString().slice(0, 10);
 };
 
-async function listener(request) {
-  const user = await newUser(request, 'sleep');
-  await api(request, 'POST', '/me/blocks/1', user.token);
-  const combo = await api(request, 'POST', '/playlists', user.token, { title: '비 오는 밤', isPublic: false, main: { items: [{ blockId: 1, repeat: 2 }] } });
-  await api(request, 'POST', `/playlists/${combo.id}/play`, user.token);
-  return user;
+/** 아침이 된 것처럼: 답할 때까지 어젯밤을 물어봄 (답은 진짜 서버에 저장) */
+async function morning(page) {
+  let answered = false;
+  page.on('response', (r) => { if (r.request().method() === 'PUT' && r.url().includes('/me/sleep/nights/') && r.ok()) answered = true; });
+  await page.route('**/api/v1/me/sleep/pending', (route) => route.fulfill({
+    json: { success: true, message: null, data: answered ? null : { night: yesterdayKst(), combos: [{ id: 1, title: '비 오는 밤', minutes: 60 }] } },
+  }));
 }
 
 test('웹 내 정보: 최근 7일에서 어젯밤을 눌러 "잘 잤어요" 기록', async ({ page, request }) => {
@@ -31,11 +31,10 @@ test('웹 내 정보: 최근 7일에서 어젯밤을 눌러 "잘 잤어요" 기�
   await expect(page.getByTestId(`sleep-night-${yesterdayKst()}`)).toHaveAttribute('aria-label', /잘 잤어요/);
 });
 
-test('웹 홈: 아침에 "어젯밤 잘 잤어요?" → 잘 잤어요 → 고마워요 (한국 시간 4~17시만)', async ({ page, request }) => {
-  const h = kstHour();
-  test.skip(h < 4 || h >= 17, '방금 튼 조합이 "어젯밤"이 되는 시간이 아니에요');
-  const user = await listener(request);
+test('웹 홈: 아침에 "어젯밤 잘 잤어요?" → 잘 잤어요 → 고마워요, 다시 열면 안 물어봄', async ({ page, request }) => {
+  const user = await newUser(request, 'sleep');
   await loginWeb(page, user);
+  await morning(page);
   await page.goto('/');
   await expect(page.getByTestId('sleep-check')).toContainText('어젯밤 잘 잤어요?');
   await page.getByTestId('sleep-good').click();
@@ -52,16 +51,13 @@ test.describe('앱', () => {
     test.skip(!up, `앱 미리보기가 꺼져 있어요 (${APP})`);
   });
 
-  test('앱: 내 정보 최근 7일 기록 · (4~17시면) 홈 아침 카드 건너뛰기', async ({ page, request }) => {
-    const h = kstHour();
-    const morning = h >= 4 && h < 17;
-    const user = morning ? await listener(request) : await newUser(request, 'sleep');
+  test('앱: 홈 아침 카드 건너뛰기 · 내 정보 최근 7일 기록', async ({ page, request }) => {
+    const user = await newUser(request, 'sleep');
+    await morning(page);
     await loginApp(page, user);
-    if (morning) {
-      await expect(page.getByTestId('sleep-check')).toBeVisible();
-      await page.getByTestId('sleep-skip').click();
-      await expect(page.getByTestId('sleep-check')).toHaveCount(0);
-    }
+    await expect(page.getByTestId('sleep-check')).toBeVisible();
+    await page.getByTestId('sleep-skip').click();
+    await expect(page.getByTestId('sleep-check')).toHaveCount(0);
     await page.getByTestId('open-profile').filter({ visible: true }).first().click();
     await expect(page.getByTestId('sleep-week')).toBeVisible();
     await page.getByTestId(`sleep-night-${yesterdayKst()}`).click();

@@ -29,4 +29,12 @@ public class User {
     private Boolean uploadBanned;     // 블록 올리기를 막은 사람 (V13)
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+
+    /** 베타 손님 계정의 이메일 끝 ("베타로 바로 시작"이 만든 계정) */
+    public static final String GUEST_DOMAIN = "@beta.asmrblock.com";
+
+    /** 아직 이메일을 정하지 않은 베타 손님인지 */
+    public boolean isGuest() {
+        return email != null && email.endsWith(GUEST_DOMAIN);
+    }
 }

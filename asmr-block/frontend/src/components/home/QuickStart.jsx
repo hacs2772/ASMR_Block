@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { catalogApi, errorMessage, playlistApi } from '../../api/api';
 import authApi from '../../api/authApi';
+import { useNoFabOver } from '../common/Feedback';
 import useWidth from '../../hooks/useWidth';
 import useAuthStore from '../../store/authStore';
 import { categoryLabel, shortName } from '../../lib/blocks';
@@ -31,6 +32,8 @@ function QuickStart({ groups: given, title, className = '' }) {
     else catalogApi.categories().then(setGroups).catch(() => setGroups([]));
   }, [given]);
 
+  const noFab = useNoFabOver('quick-start', groups.length > 0);
+
   const toggle = (code) => setPicked((p) => (p.includes(code) ? p.filter((c) => c !== code) : p.length >= MAX ? p : [...p, code]));
 
   const start = async () => {
@@ -51,7 +54,7 @@ function QuickStart({ groups: given, title, className = '' }) {
         }
       }
       // 영어 화면이면 조합 이름도 영어로 (한국어는 서버가 정한 이름 그대로)
-      const names = picked.map((code) => categoryLabel(groups.find((g) => g.code === code))).filter(Boolean).join(' · ');
+      const names = picked.map((code) => shortName(categoryLabel(groups.find((g) => g.code === code)))).filter(Boolean).join(', ');
       const comboTitle = i18n.language === 'en' ? t('quick.comboTitle', { names }).slice(0, 100) : undefined;
       const combo = await playlistApi.quickStart(picked, listen, comboTitle);
       toast.success(t('quick.done'));
@@ -73,7 +76,7 @@ function QuickStart({ groups: given, title, className = '' }) {
       <TriggerShelf groups={groups} picked={picked} onToggle={toggle} />
       <div className="page mt-7 flex flex-wrap items-center gap-x-10 gap-y-4 sm:mt-9">
         <ListenTime value={listen} onChange={setListen} />
-        <div className="flex w-full flex-wrap items-center gap-x-6 gap-y-1 sm:ml-auto sm:w-auto">
+        <div ref={noFab} className="flex w-full flex-wrap items-center gap-x-6 gap-y-1 sm:ml-auto sm:w-auto">
           <Link to="/tingle-test" className="btn-text order-2 sm:order-1" data-testid="quick-tingle-test"><span>{t('tingleTest.entry')}</span></Link>
           <button type="button" className="btn-main order-1 w-full sm:order-2 sm:w-auto" onClick={start} disabled={!picked.length || busy} data-testid="quick-start-go">
             {busy ? t('quick.building') : picked.length ? t('quick.go') : t('quick.pickFirst')}

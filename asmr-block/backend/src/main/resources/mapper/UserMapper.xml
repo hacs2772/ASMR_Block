@@ -26,6 +26,12 @@
         WHERE id = #{id}
     </update>
 
+    <!-- 베타 손님 → 내 계정: 두 번 눌러도 처음 한 번만 -->
+    <update id="claimGuest">
+        UPDATE users SET email = #{email}, password = #{password}
+        WHERE id = #{id} AND is_active = true AND email LIKE '%@beta.asmrblock.com'
+    </update>
+
     <!-- 공개용 관리자 계정: 비밀번호를 .env.public 값으로 맞추고 관리자로 -->
     <update id="updateAdminAccount">
         UPDATE users SET password = #{password}, role = 'ADMIN', is_active = true WHERE id = #{id}

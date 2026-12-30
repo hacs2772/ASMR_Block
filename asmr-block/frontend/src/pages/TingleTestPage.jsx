@@ -7,7 +7,7 @@ import authApi from '../api/authApi';
 import BlockLoader from '../components/brand/BlockLoader';
 import TestBench, { ResultBench } from '../components/tingle/TestBench';
 import { usePreviewStore } from '../hooks/usePreview';
-import { categoryName, unbroken } from '../lib/blocks';
+import { categoryName, shortName, unbroken } from '../lib/blocks';
 import { shareLink, shareLinks } from '../lib/share';
 import {
   answerList, joinNames, okayCodes, parseResult, resultCodes, SCORE, TEST_SECONDS, testMinutes, typeName,
@@ -134,7 +134,7 @@ function TingleTestPage() {
         }
         await tingleApi.saveTest(answerList(list, answers)).then(() => setSaved(true)).catch(() => {});
       }
-      const title = i18n.language === 'en' ? t('quick.comboTitle', { names: codes.map(nameOf).join(' · ') }).slice(0, 100) : undefined;
+      const title = i18n.language === 'en' ? t('quick.comboTitle', { names: codes.map((c) => shortName(nameOf(c))).join(', ') }).slice(0, 100) : undefined;
       const combo = await playlistApi.quickStart(codes, 60, title);
       toast.success(t('quick.done'));
       navigate(`/listen/${combo.id}`);

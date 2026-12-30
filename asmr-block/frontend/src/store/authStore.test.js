@@ -2,7 +2,7 @@ import authApi from '../api/authApi';
 import useAuthStore from './authStore';
 import useHiddenStore from './hiddenStore';
 
-jest.mock('../api/authApi', () => ({ __esModule: true, default: { login: jest.fn(), betaLogin: jest.fn(), updateMe: jest.fn() } }));
+jest.mock('../api/authApi', () => ({ __esModule: true, default: { login: jest.fn(), betaLogin: jest.fn(), claim: jest.fn(), updateMe: jest.fn() } }));
 jest.mock('./walletStore', () => ({ __esModule: true, default: { getState: () => ({ clear: () => {} }) } }));
 
 const user = { id: 1, nickname: '베타손님1', language: 'en' };
@@ -32,6 +32,16 @@ describe('베타로 바로 시작 (웹)', () => {
     authApi.login.mockRejectedValue(failed(401));
     expect((await useAuthStore.getState().betaLogin()).success).toBe(true);
     expect(JSON.parse(localStorage.getItem('betaGuest'))).toEqual({ email: 'new@beta', password: 'new' });
+  });
+
+  it('손님이 이메일을 정하면 내 계정이 되고, 저장해 둔 손님 정보는 지움 (실패하면 그대로)', async () => {
+    authApi.claim.mockRejectedValueOnce({ response: { status: 409, data: { error: { message: '이미 있음' } } } });
+    expect(await useAuthStore.getState().claim('me@a.b', 'password123')).toEqual({ success: false, error: '이미 있음' });
+    expect(JSON.parse(localStorage.getItem('betaGuest'))).toEqual(saved);
+    authApi.claim.mockResolvedValueOnce({ data: { ...user, email: 'me@a.b', guest: false } });
+    expect((await useAuthStore.getState().claim('me@a.b', 'password123')).success).toBe(true);
+    expect(localStorage.getItem('betaGuest')).toBeNull();
+    expect(useAuthStore.getState().user.guest).toBe(false);
   });
 });
 

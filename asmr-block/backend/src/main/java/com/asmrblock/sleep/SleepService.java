@@ -44,6 +44,10 @@ public class SleepService {
     static final int NIGHT_START_HOUR = 17;
     /** 다음 날 이 시각부터 "어젯밤 잘 잤어요?" */
     static final int ASK_FROM_HOUR = 4;
+    /** "어젯밤"으로 물어볼 재생은 이 시각 전에 튼 것까지 (아침·낮에 틀어 본 건 잠과 상관없음) */
+    static final int ASK_PLAYED_BEFORE_HOUR = 7;
+    /** 틀고 나서 이만큼은 지나야 물어봄 (방금 튼 사람에게 "잘 잤어요?"라고 묻지 않게) */
+    static final int ASK_AFTER_HOURS = 3;
     static final int WEEK = 7;
     static final int GOOD_DAYS = 30;
     /** 홈 "잘 잤던 날 들은 조합"에 보여 줄 수 */
@@ -53,14 +57,19 @@ public class SleepService {
     private final SleepClock clock;
     private final PlaylistService playlistService;
 
-    /** 물어볼 어젯밤 (없으면 null): 새벽 4시 이후 · 어젯밤에 조합을 틀었고 · 아직 답하지 않았을 때 */
+    /** 물어볼 어젯밤 (없으면 null): 새벽 4시 이후 · 밤(17시~아침 7시)에 조합을 튼 지 3시간이 지났고 · 아직 답하지 않았을 때 */
     @Transactional(readOnly = true)
     public SleepPending pending(Long userId) {
         ZonedDateTime now = nowKst();
         if (now.getHour() < ASK_FROM_HOUR) return null;
         LocalDate night = now.toLocalDate().minusDays(1);
         if (!sleepMapper.nights(userId, night, night).isEmpty()) return null;
-        List<SleepCombo> combos = combosByNight(userId, night, night).getOrDefault(night, List.of());
+        LocalDateTime until = utc(now.toLocalDate().atTime(ASK_PLAYED_BEFORE_HOUR, 0).atZone(KST));
+        LocalDateTime rested = utc(now.minusHours(ASK_AFTER_HOURS));
+        List<NightActivity> played = sleepMapper.activity(userId, startUtc(night), until);
+        // 첫 조합을 튼 때부터 셈 (자다 깨서 다시 틀었어도 물어봄)
+        if (played.isEmpty() || played.getFirst().getFirstAt().isAfter(rested)) return null;
+        List<SleepCombo> combos = byNight(played).getOrDefault(night, List.of());
         return combos.isEmpty() ? null : new SleepPending(night, combos);
     }
 
@@ -159,8 +168,12 @@ public class SleepService {
 
     /** 밤마다 틀었던 조합 (처음 튼 순서, 이름은 화면 언어) */
     private Map<LocalDate, List<SleepCombo>> combosByNight(Long userId, LocalDate from, LocalDate to) {
+        return byNight(sleepMapper.activity(userId, startUtc(from), startUtc(to.plusDays(1))));
+    }
+
+    private static Map<LocalDate, List<SleepCombo>> byNight(List<NightActivity> activity) {
         Map<LocalDate, List<SleepCombo>> out = new LinkedHashMap<>();
-        for (NightActivity a : sleepMapper.activity(userId, startUtc(from), startUtc(to.plusDays(1)))) {
+        for (NightActivity a : activity) {
             out.computeIfAbsent(a.getNight(), k -> new ArrayList<>())
                     .add(new SleepCombo(a.getPlaylistId(), Lang.pick(a.getTitle(), a.getTitleEn()), a.getMinutes()));
         }
@@ -177,6 +190,10 @@ public class SleepService {
 
     /** 그 밤이 시작하는 때 (한국 시간 17시)를 DB 시간(UTC)으로 */
     static LocalDateTime startUtc(LocalDate night) {
-        return night.atTime(NIGHT_START_HOUR, 0).atZone(KST).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
+        return utc(night.atTime(NIGHT_START_HOUR, 0).atZone(KST));
+    }
+
+    private static LocalDateTime utc(ZonedDateTime time) {
+        return time.withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
     }
 }

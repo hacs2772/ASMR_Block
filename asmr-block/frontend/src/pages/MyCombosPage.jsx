@@ -12,6 +12,7 @@ import useAuthStore from '../store/authStore';
 function MyCombosPage() {
   const { t } = useTranslation();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const guest = useAuthStore((s) => !!s.user?.guest);
   const [combos, setCombos] = useState(null);
   const load = () => playlistApi.mine().then((p) => setCombos(p.content)).catch(() => setCombos([]));
   useEffect(() => { if (isAuthenticated) load(); }, [isAuthenticated]);
@@ -29,6 +30,12 @@ function MyCombosPage() {
         <h1 className="h-page">{t('myCombos.title')}</h1>
         <Link to="/create" className="btn-main" data-testid="make-combo">{t('myCombos.newCombo')}</Link>
       </div>
+      {guest && (
+        <p className="page mt-4 text-[15px] text-muted" data-testid="claim-nudge">
+          {t('claim.nudge')}{' '}
+          <Link to="/profile#claim" className="whitespace-nowrap text-lamp-text underline decoration-lamp-text/40 underline-offset-4 hover:decoration-current">{t('claim.title')}</Link>
+        </p>
+      )}
       {combos === null ? <BlockLoader className="mt-16" /> : combos.length === 0 ? (
         <>
           <p className="page mt-4 text-muted">{t('myCombos.empty')}</p>

@@ -32,6 +32,12 @@ export const authApi = {
     return response.data;
   },
 
+  // 베타 손님 → 내 계정: 이메일·비밀번호 정하기 (조합·블록·코인·로그인 그대로) → { data: 내 정보 }
+  claim: async (data) => {
+    const response = await axiosInstance.post('/auth/claim', data);
+    return response.data;
+  },
+
   // 토큰 갱신
   refresh: async (refreshToken) => {
     const response = await axiosInstance.post('/auth/refresh', { refreshToken });

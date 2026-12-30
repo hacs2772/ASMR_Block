@@ -228,7 +228,6 @@ function Listen({ id }) {
   const meta = [
     t('common.loop', { length: formatLength(combo.totalDuration) }),
     combo.listenMinutes > 0 ? t('common.repeatPlay', { time: listenLabel(combo.listenMinutes) }) : null,
-    combo.owner?.nickname ? `@${combo.owner.nickname}` : null,
   ].filter(Boolean).join(', ');
 
   return (
@@ -241,7 +240,11 @@ function Listen({ id }) {
         <div className="flex items-start gap-5 sm:gap-8">
           <div className="min-w-0 flex-1">
             <h1 className="h-page" data-testid="listen-title">{combo.title}</h1>
-            <p className="mt-2 text-muted">{meta}</p>
+            <p className="mt-2 text-muted">
+              {meta}
+              {/* "@"와 닉네임이 두 줄로 갈라지지 않게 한 덩어리로 */}
+              {combo.owner?.nickname && <>, <span className="whitespace-nowrap">@{combo.owner.nickname}</span></>}
+            </p>
             {combo.collect?.sourceOwner && <p className="mt-1 text-[15px] text-faint">{t('listen.collectedFrom', { nickname: combo.collect.sourceOwner.nickname })}</p>}
           </div>
           {/* 재생 버튼은 제목 옆에: 휴대폰에서도 넘기지 않고 바로 보이게. 만드는 중에는 불 꺼진 채 자리만 */}

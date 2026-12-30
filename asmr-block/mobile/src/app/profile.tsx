@@ -1,5 +1,5 @@
 import { useQueries } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
@@ -10,6 +10,7 @@ import { BetaLoginButton, useBetaOpen } from '@/components/BetaLoginButton';
 import { BlockLoader } from '@/components/BlockLoader';
 import { WalletCard } from '@/components/coin/WalletCard';
 import { BedtimeReminder } from '@/components/profile/BedtimeReminder';
+import { ClaimAccount } from '@/components/profile/ClaimAccount';
 import { CreatorProfileCard } from '@/components/profile/CreatorProfileCard';
 import { Following } from '@/components/profile/Following';
 import { HiddenCreators } from '@/components/profile/HiddenCreators';
@@ -39,7 +40,7 @@ function usePartsReady(enabled: boolean) {
 }
 
 /**
- * 내 정보 (웹 pages/ProfilePage.jsx와 같은 순서, 상자 없이 얇은 선으로 나눔): 최근 7일 잠 기록 → 잘 시간 알림(앱만) → 찜한 블록
+ * 내 정보 (웹 pages/ProfilePage.jsx와 같은 순서, 상자 없이 얇은 선으로 나눔): (베타 손님이면 내 계정으로 만들기 →) 최근 7일 잠 기록 → 잘 시간 알림(앱만) → 찜한 블록
  * → 내 코인 → 친구 초대 → 팔로우한 크리에이터 → 크리에이터 소개 → 숨긴 크리에이터 → 계정(닉네임 · 언어 · 로그아웃 · 작은 "회원 탈퇴").
  * 연결된 서버 주소는 개발할 때만 (설치용 앱을 쓰는 사람에게는 필요 없는 정보)
  */
@@ -48,6 +49,7 @@ export default function ProfileScreen() {
   const { status, user, logout, deleteAccount } = useAuth();
   const player = usePlayer();
   const beta = useBetaOpen();
+  const { claim } = useLocalSearchParams<{ claim?: string }>();
   const signedIn = status === 'signedIn';
   const ready = usePartsReady(signedIn);
 
@@ -73,7 +75,7 @@ export default function ProfileScreen() {
       {signedIn && user ? (
         <View style={styles.head}>
           <Text style={styles.nickname}>{user.nickname}</Text>
-          <Text style={styles.email}>{user.email}{user.role === 'ADMIN' ? ` · ${t('profile.admin')}` : ''}</Text>
+          <Text style={styles.email}>{user.guest ? t('claim.guest') : user.email}{user.role === 'ADMIN' ? ` · ${t('profile.admin')}` : ''}</Text>
         </View>
       ) : signedIn ? (
         // 로그인은 돼 있는데 내 정보를 아직 못 받음 (점검 중·인터넷 끊김) → 다시 되면 저절로 채워짐
@@ -90,6 +92,7 @@ export default function ProfileScreen() {
       {ready ? null : <BlockLoader style={{ marginTop: 30 }} />}
       {/* 기다리는 동안에도 안 보이게 그려 둠: 휴대폰에서 읽어 오는 칸(잘 시간 알림)까지 준비된 채로 나타나게 */}
       <View style={ready ? undefined : styles.waiting}>
+        {signedIn ? <ClaimAccount open={claim === '1'} /> : null}
         {signedIn ? <SleepWeek /> : null}
         <BedtimeReminder />
         {signedIn ? (

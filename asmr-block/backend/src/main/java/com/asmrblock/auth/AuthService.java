@@ -2,6 +2,7 @@ package com.asmrblock.auth;
 
 import com.asmrblock.auth.AuthDtos.BetaLoginResponse;
 import com.asmrblock.auth.AuthDtos.BetaStatus;
+import com.asmrblock.auth.AuthDtos.ClaimRequest;
 import com.asmrblock.auth.AuthDtos.LoginRequest;
 import com.asmrblock.auth.AuthDtos.LoginResponse;
 import com.asmrblock.auth.AuthDtos.SignupRequest;
@@ -56,13 +57,7 @@ public class AuthService {
     public User signup(SignupRequest request) {
         String email = normalizeEmail(request.email());
         String nickname = Nicknames.normalize(request.nickname());
-        // BCrypt는 72바이트까지만 받음 (넘으면 서버 오류 500이 났음). 한글은 한 글자가 3바이트라 24자까지
-        if (request.password().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
-            throw ApiException.badRequest("비밀번호가 너무 길어요. 영문은 72자, 한글은 24자까지 쓸 수 있어요.");
-        }
-        if (userMapper.existsByEmail(email)) {
-            throw ApiException.conflict("이미 사용 중인 이메일입니다.");
-        }
+        checkNewLogin(email, request.password());
         User user = User.builder()
                 .email(email)
                 .password(passwordEncoder.encode(request.password()))
@@ -73,6 +68,38 @@ public class AuthService {
                 .build();
         userMapper.insert(user);
         return userMapper.findById(user.getId()).orElseThrow();
+    }
+
+    /** 새로 정하는 이메일·비밀번호 확인 (가입 · 손님 → 내 계정) */
+    private void checkNewLogin(String email, String password) {
+        // BCrypt는 72바이트까지만 받음 (넘으면 서버 오류 500이 났음). 한글은 한 글자가 3바이트라 24자까지
+        if (password.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+            throw ApiException.badRequest("비밀번호가 너무 길어요. 영문은 72자, 한글은 24자까지 쓸 수 있어요.");
+        }
+        // 손님 계정 주소로 정하면 여전히 손님으로 보여서 안 됨
+        if (email.endsWith(User.GUEST_DOMAIN)) {
+            throw ApiException.badRequest("올바른 이메일 형식이 아닙니다.");
+        }
+        if (userMapper.existsByEmail(email)) {
+            throw ApiException.conflict("이미 사용 중인 이메일입니다.");
+        }
+    }
+
+    /** 베타 손님 → 내 계정: 같은 사람 그대로 이메일·비밀번호만 정함 (조합·담은 블록·코인·로그인 유지) */
+    @Transactional
+    public User claim(Long userId, ClaimRequest request, String clientIp) {
+        User user = userMapper.findById(userId).orElseThrow(() -> ApiException.unauthorized("사용할 수 없는 계정입니다."));
+        if (!user.isGuest()) {
+            throw ApiException.badRequest("이미 이메일이 있는 계정이에요.");
+        }
+        rateLimiter.check("signup:" + clientIp, properties.limits().signupPerHourPerIp(), Duration.ofHours(1),
+                "가입이 너무 많이 몰렸어요. 잠시 후 다시 시도해 주세요.");
+        String email = normalizeEmail(request.email());
+        checkNewLogin(email, request.password());
+        if (userMapper.claimGuest(userId, email, passwordEncoder.encode(request.password())) == 0) {
+            throw ApiException.badRequest("이미 이메일이 있는 계정이에요.");
+        }
+        return userMapper.findById(userId).orElseThrow();
     }
 
     /** BCrypt가 받는 비밀번호 최대 길이 (UTF-8 바이트) */
@@ -138,7 +165,7 @@ public class AuthService {
                 "베타 손님 만들기가 잠깐 몰렸어요. 조금 뒤에 다시 눌러 주세요.");
         rateLimiter.check("beta:all", properties.limits().betaLoginPerDay(), Duration.ofDays(1),
                 "오늘 베타 손님 자리가 다 찼어요. 회원가입으로 시작하거나 내일 다시 와 주세요.");
-        String email = "beta-" + randomText(10).toLowerCase(Locale.ROOT) + "@beta.asmrblock.com";
+        String email = "beta-" + randomText(10).toLowerCase(Locale.ROOT) + User.GUEST_DOMAIN;
         String password = randomText(20);
         User user = User.builder()
                 .email(email)

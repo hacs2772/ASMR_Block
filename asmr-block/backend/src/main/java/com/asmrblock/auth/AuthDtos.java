@@ -31,6 +31,18 @@ public final class AuthDtos {
             String language) {
     }
 
+    /** 베타 손님 → 내 계정: 앞으로 로그인할 이메일·비밀번호 (조합·블록·코인은 그대로) */
+    public record ClaimRequest(
+            @NotBlank(message = "이메일은 필수입니다.")
+            @Email(message = "올바른 이메일 형식이 아닙니다.")
+            @Size(max = 255, message = "이메일이 너무 깁니다.")
+            String email,
+
+            @NotBlank(message = "비밀번호는 필수입니다.")
+            @Size(min = 8, max = 64, message = "비밀번호는 8~64자여야 합니다.")
+            String password) {
+    }
+
     public record LoginRequest(
             @NotBlank(message = "이메일은 필수입니다.")
             String email,

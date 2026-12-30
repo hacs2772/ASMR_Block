@@ -10,6 +10,7 @@ import { useStopPreviewOnLeave } from '../hooks/usePreview';
 import useAuthStore from '../store/authStore';
 import WalletCard from '../components/coin/WalletCard';
 import SleepWeek from '../components/sleep/SleepWeek';
+import ClaimAccount from '../components/profile/ClaimAccount';
 import CreatorProfileCard from '../components/profile/CreatorProfileCard';
 import Following from '../components/profile/Following';
 import HiddenCreators from '../components/profile/HiddenCreators';
@@ -17,7 +18,7 @@ import InviteCard from '../components/profile/InviteCard';
 import Setting from '../components/profile/Setting';
 import Wishlist from '../components/profile/Wishlist';
 
-/** 내 정보: 최근 7일 잠 기록 → 찜한 블록 → 내 코인 → 친구 초대 → 팔로우 → 크리에이터 소개 → 숨긴 크리에이터 → 계정(닉네임·언어·로그아웃·탈퇴) */
+/** 내 정보: (베타 손님이면 내 계정으로 만들기 →) 최근 7일 잠 기록 → 찜한 블록 → 내 코인 → 친구 초대 → 팔로우 → 크리에이터 소개 → 숨긴 크리에이터 → 계정(닉네임·언어·로그아웃·탈퇴) */
 function ProfilePage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -67,11 +68,12 @@ function ProfilePage() {
     <div className="pt-10 sm:pt-16">
       <div className="page">
         <h1 className="h-page break-words">{user?.nickname}</h1>
-        <p className="mt-2 text-muted">{user?.email}</p>
+        <p className="mt-2 text-muted">{user?.guest ? t('claim.guest') : user?.email}</p>
         <nav className="mb-9 mt-5 flex flex-wrap gap-x-8 sm:mb-11">
           <Link to="/me/combos" className="btn-text"><span>{t('profile.myCombos')}</span></Link>
           <Link to="/sell#mine" className="btn-text"><span>{t('profile.uploads')}</span></Link>
         </nav>
+        <ClaimAccount open={hash === '#claim'} />
         {first ? <SleepWeek first={first.week} /> : <BlockLoader />}
       </div>
       {first && <Wishlist first={first.wishes} />}

@@ -1,4 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
+import { betaGuest } from '@/lib/session';
 import { appApi, authApi, catalogApi, coinApi, followApi, hiddenApi, inviteApi, playlistApi, recommendApi, sleepApi, wishApi } from './endpoints';
 
 /**
@@ -8,6 +9,8 @@ import { appApi, authApi, catalogApi, coinApi, followApi, hiddenApi, inviteApi, 
 export const queries = {
   /** "베타로 바로 시작"이 열려 있는지 */
   betaStatus: queryOptions({ queryKey: ['beta-status'], queryFn: () => authApi.betaStatus(), staleTime: 10 * 60_000, retry: false }),
+  /** 이 기기에 저장된 베타 손님 계정이 있는지 (베타가 끝나도 쓰던 계정으로 들어갈 수 있게) */
+  savedGuest: queryOptions({ queryKey: ['saved-guest'], queryFn: async () => !!(await betaGuest.load()), networkMode: 'always', staleTime: 0 }),
   /** 앱 버전 안내 (한 시간마다) */
   appVersion: queryOptions({ queryKey: ['app-version'], queryFn: () => appApi.version(), staleTime: 60 * 60_000 }),
   /** 트리거 종류 (앱을 켠 동안 한 번) */

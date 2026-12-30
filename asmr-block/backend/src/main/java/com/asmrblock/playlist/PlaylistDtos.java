@@ -312,7 +312,7 @@ public final class PlaylistDtos {
 
     /**
      * 첫 조합 바로 만들기: 트리거 묶음 코드(tap·rain…) 1~5개 → 무료 블록을 담고 조합을 쌓아 완성본까지 바로 시작.
-     * listenMinutes 생략 시 60분. title = 조합 이름 (화면 언어로, 생략하면 "나의 첫 팅글 · 트리거들")
+     * listenMinutes 생략 시 60분. title = 조합 이름 (화면 언어로, 생략하면 "나의 첫 팅글: 빗소리, 탭핑")
      */
     public record QuickStartRequest(
             @jakarta.validation.constraints.NotEmpty(message = "트리거를 하나 이상 골라 주세요.")

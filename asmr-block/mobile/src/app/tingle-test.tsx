@@ -12,7 +12,7 @@ import { BlockLoader } from '@/components/BlockLoader';
 import { ResultBench, TestBench } from '@/components/tingle/TestBench';
 import { Button, EmptyState, LightBar, TextButton } from '@/components/ui';
 import { notify } from '@/lib/dialog';
-import { categoryName } from '@/lib/labels';
+import { categoryName, shortName } from '@/lib/labels';
 import { shareLink, shareLinks } from '@/lib/share';
 import {
   answerList, joinNames, okayCodes, parseResult, resultCodes, SCORE, TEST_SECONDS, testMinutes, typeName, type Answers,
@@ -118,7 +118,7 @@ export default function TingleTestScreen() {
     setBusy(true);
     try {
       if (!saved) await save(answers);
-      const title = i18n.language === 'en' ? t('trigger.comboTitle', { names: codes.map(nameOf).join(' · ') }).slice(0, 100) : undefined;
+      const title = i18n.language === 'en' ? t('trigger.comboTitle', { names: codes.map((c) => shortName(nameOf(c))).join(', ') }).slice(0, 100) : undefined;
       const combo = await playlistApi.quickStart(codes, 60, title);
       void queryClient.invalidateQueries({ queryKey: ['playlists'] });
       void queryClient.invalidateQueries({ queryKey: ['library'] });

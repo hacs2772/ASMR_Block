@@ -24,7 +24,7 @@ function syncLanguage(user, adopt, set) {
 }
 
 /** 이 브라우저에 저장해 둔 베타 손님 계정 { email, password } (없거나 깨졌으면 null) */
-function savedGuest() {
+export function savedGuest() {
   try { return JSON.parse(localStorage.getItem('betaGuest') || 'null'); } catch { return null; }
 }
 
@@ -75,6 +75,7 @@ const useAuthStore = create(
             const again = await get().login(saved.email, saved.password);
             if (again.success) return { success: true };
             if (again.status !== 401) return { success: false, error: again.error };
+            localStorage.removeItem('betaGuest'); // 이제 없는 계정
           }
           const response = await authApi.betaLogin(currentLang());
           const { accessToken, refreshToken, user, email, password } = response.data;
@@ -88,6 +89,18 @@ const useAuthStore = create(
           const message = error.response?.data?.error?.message || i18n.t('errors.betaFailed');
           set({ error: message, isLoading: false });
           return { success: false, error: message };
+        }
+      },
+
+      /** 베타 손님 → 내 계정: 이제 이메일로 로그인하니 이 브라우저에 저장해 둔 손님 정보는 지움 */
+      claim: async (email, password) => {
+        try {
+          const response = await authApi.claim({ email, password });
+          localStorage.removeItem('betaGuest');
+          set({ user: response.data });
+          return { success: true };
+        } catch (error) {
+          return { success: false, error: error.response?.data?.error?.message || i18n.t('claim.failed') };
         }
       },
 

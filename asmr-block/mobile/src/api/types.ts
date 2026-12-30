@@ -54,6 +54,8 @@ export type User = {
   bio?: string | null;
   links?: string[];
   avatarUrl?: string | null;
+  /** 아직 이메일을 정하지 않은 베타 손님 */
+  guest?: boolean;
 };
 
 export type LoginResponse = { accessToken: string; refreshToken: string; user: User };

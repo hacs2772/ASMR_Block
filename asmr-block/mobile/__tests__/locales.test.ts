@@ -71,7 +71,7 @@ describe('번역 사전', () => {
     const web = (lang: string) => JSON.parse(readFileSync(join(__dirname, `../../frontend/src/locales/${lang}.json`), 'utf8'));
     const webKo = web('ko');
     const webEn = web('en');
-    for (const section of ['cat', 'catDesc', 'talk', 'time', 'lang', 'cprofile', 'blockSound']) {
+    for (const section of ['cat', 'catDesc', 'talk', 'time', 'lang', 'cprofile', 'blockSound', 'claim']) {
       expect([section, (ko as Dict)[section]]).toEqual([section, webKo[section]]);
       expect([section, (en as Dict)[section]]).toEqual([section, webEn[section]]);
     }

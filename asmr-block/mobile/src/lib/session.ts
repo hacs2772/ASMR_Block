@@ -75,4 +75,5 @@ export const betaGuest = {
     }
   },
   save: (email: string, password: string) => write(BETA_KEY, JSON.stringify({ email, password })),
+  clear: () => write(BETA_KEY, null),
 };

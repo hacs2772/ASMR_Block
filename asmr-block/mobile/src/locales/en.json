@@ -147,6 +147,24 @@
     "button": "Try the beta now",
     "note": "No sign-up needed. Tapping it again on this phone brings you back to the same account."
   },
+  "claim": {
+    "guest": "Beta guest account",
+    "title": "Make it your account",
+    "lead": "Right now this is a guest account saved only on this device. Add your email to keep your combos and coins when you switch devices.",
+    "open": "Add your email",
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "8 characters or more.",
+    "confirm": "Confirm password",
+    "short": "Use at least 8 characters.",
+    "mismatch": "The passwords don't match.",
+    "submit": "Create account",
+    "done": "Your account is ready. Log in with this email from now on.",
+    "failed": "Couldn't create your account",
+    "nudge": "This is a guest account, so your combos stay on this device only.",
+    "resume": "Back to my beta account",
+    "resumeNote": "This guest account is saved on this device. Once you're in, add your email in your profile."
+  },
   "legal": {
     "signup": "By signing up, you agree to the <terms>Terms</terms> and <privacy>Privacy Policy</privacy>.",
     "beta": "By tapping it, you agree to the <terms>Terms</terms> and <privacy>Privacy Policy</privacy>.",
@@ -361,7 +379,7 @@
     "loginListen": "Log in and listen",
     "buildSelf": "Build it yourself",
     "paidNote": "Paid blocks only have a 30-second preview for now, so we start with free blocks only.",
-    "comboTitle": "My first tingles · {{names}}",
+    "comboTitle": "My first tingles: {{names}}",
     "meta_one": "{{length}} loop, {{count}} block. It keeps playing for an hour.",
     "meta_other": "{{length}} loop, {{count}} blocks. It keeps playing for an hour."
   },

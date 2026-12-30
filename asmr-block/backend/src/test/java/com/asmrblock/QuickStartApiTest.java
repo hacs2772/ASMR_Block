@@ -38,7 +38,7 @@ class QuickStartApiTest extends IntegrationTest {
                 "{\"triggers\":[\"%s\",\"%s\"]}".formatted(codes.get(0), codes.get(1)), token)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.message").value("첫 조합을 쌓았어요."))
-                .andExpect(jsonPath("$.data.title", startsWith("나의 첫 팅글 · ")))
+                .andExpect(jsonPath("$.data.title", startsWith("나의 첫 팅글: ")))
                 .andExpect(jsonPath("$.data.isPublic").value(false))
                 .andExpect(jsonPath("$.data.listenMinutes").value(60))
                 // 완성본을 시작함 (검사용 서버에는 샘플 소리 파일이 없어서 곧 FAILED가 됨)

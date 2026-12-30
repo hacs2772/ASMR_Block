@@ -213,4 +213,35 @@ class AuthApiTest extends IntegrationTest {
         postJson("/api/v1/auth/beta-login", "")
                 .andExpect(jsonPath("$.data.email", not(email)));
     }
+
+    @Test
+    @DisplayName("베타 손님 → 내 계정: 같은 사람 그대로 이메일·비밀번호만 정하고, 새 이메일로만 로그인됨")
+    void claimGuest() throws Exception {
+        String body = json(postJson("/api/v1/auth/beta-login", "").andExpect(jsonPath("$.data.user.guest").value(true)));
+        String token = JsonPath.read(body, "$.data.accessToken");
+        String guestEmail = JsonPath.read(body, "$.data.email");
+        String guestPassword = JsonPath.read(body, "$.data.password");
+        int id = JsonPath.read(body, "$.data.user.id");
+        String email = "claim-" + java.util.UUID.randomUUID().toString().substring(0, 8) + "@test.com";
+        String request = "{\"email\":\"%s\",\"password\":\"%s\"}";
+
+        // 로그인 필요 · 손님 주소·짧은 비밀번호·이미 있는 이메일은 안 됨 (그대로 손님)
+        postJson("/api/v1/auth/claim", request.formatted(email, "password123")).andExpect(status().isUnauthorized());
+        postJson("/api/v1/auth/claim", request.formatted("beta-x@beta.asmrblock.com", "password123"), token).andExpect(status().isBadRequest());
+        postJson("/api/v1/auth/claim", request.formatted(email, "short"), token).andExpect(status().isBadRequest());
+        postJson("/api/v1/auth/claim", request.formatted("test@asmrblock.com", "password123"), token).andExpect(status().isConflict());
+        getWithToken("/api/v1/users/me", token).andExpect(jsonPath("$.data.guest").value(true));
+
+        postJson("/api/v1/auth/claim", request.formatted(" " + email.toUpperCase() + " ", "password123").replace(" ", ""), token)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(id))
+                .andExpect(jsonPath("$.data.email").value(email))
+                .andExpect(jsonPath("$.data.guest").value(false));
+        // 로그인은 그대로 이어지고 담은 블록도 그대로, 새 이메일로 로그인됨, 예전 손님 정보로는 안 됨
+        getWithToken("/api/v1/me/blocks", token).andExpect(status().isOk()).andExpect(jsonPath("$.data.length()", greaterThanOrEqualTo(1)));
+        assertThat(login(email, "password123").accessToken()).isNotBlank();
+        postJson("/api/v1/auth/login", request.formatted(guestEmail, guestPassword)).andExpect(status().isUnauthorized());
+        // 두 번은 안 됨
+        postJson("/api/v1/auth/claim", request.formatted("again-" + email, "password123"), token).andExpect(status().isBadRequest());
+    }
 }

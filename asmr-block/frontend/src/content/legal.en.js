@@ -22,7 +22,7 @@ export const PRIVACY = {
       body: (
         <ul>
           <li><b>Sign-up</b>: email, password (stored in a form no one can read), nickname</li>
-          <li><b>Try the beta now</b>: a guest account the Service creates for you (a random email, password and nickname). These account details are saved in your browser (or on your device in the app)</li>
+          <li><b>Try the beta now</b>: a guest account the Service creates for you (a random email, password and nickname). These account details are saved in your browser (or on your device in the app). If you add your email, we receive the same details as a sign-up</li>
           <li><b>Information created as you use the Service</b>: combos you make, blocks you collect, listening history (when you played which block or combo), the sounds, videos and photos you upload with their titles, descriptions and recording locations, feedback and reports you send with any contact details you include, and the language you choose</li>
           <li><b>Sleep log</b>: your answer to &lsquo;Did you sleep well last night?&rsquo; the morning after a night with a combo on (answering is optional) and how long you listened that night. We use it only for picks for you and Tonight&rsquo;s mix, and delete it if you delete your account</li>
           <li><b>Sound requests</b>: the line you post on the request board, the trigger you pick and the requests you tapped &lsquo;Me too&rsquo; on. The request text and your nickname are <b>visible to everyone</b> (who tapped &lsquo;Me too&rsquo; is not shown). You can delete your own requests at any time</li>
@@ -58,7 +58,7 @@ export const PRIVACY = {
           <li>We keep your account information <b>until you delete your account</b>.</li>
           <li>When you delete your account, we delete your combos and erase your email and nickname so you can no longer be identified. Listening history and collected blocks remain only in statistics, in a form that can&rsquo;t identify you.</li>
           <li>Blocks you uploaded may already be in other people&rsquo;s block boxes, so they may stay under the name &lsquo;Deleted user&rsquo;. If you want them removed, contact us at the address below.</li>
-          <li>A beta guest account can only be reopened in the same browser or device. If you clear your browser data you can&rsquo;t get back in, so if you want it deleted, open the guest account and choose &lsquo;My account → Delete account&rsquo;.</li>
+          <li>A beta guest account can only be reopened in the same browser or device. If you clear your browser data you can&rsquo;t get back in (once you add your email in &lsquo;My account&rsquo;, it works like any signed-up account). If you want it deleted, open the guest account and choose &lsquo;My account → Delete account&rsquo;.</li>
         </ul>
       ),
     },
@@ -137,7 +137,7 @@ export const TERMS = {
       body: (
         <ul>
           <li>You can sign up with an email address, or during the beta use a guest account without signing up.</li>
-          <li>A guest account is saved only in that browser or device, so you can&rsquo;t get back in after clearing your browser data, or from another device.</li>
+          <li>A guest account is saved only in that browser or device, so you can&rsquo;t get back in after clearing your browser data, or from another device. Add your email and a password in &lsquo;My account&rsquo; and it becomes your own account, just as it is.</li>
           <li>You are responsible for your own account. Don&rsquo;t use anyone else&rsquo;s account.</li>
         </ul>
       ),

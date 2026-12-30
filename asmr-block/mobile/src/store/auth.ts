@@ -35,6 +35,8 @@ type AuthState = {
   signup: (email: string, password: string, nickname: string) => Promise<void>;
   /** 베타 기간만: 이 기기의 손님 계정으로 (없으면 새로 만들어) 바로 로그인 */
   betaLogin: () => Promise<void>;
+  /** 베타 손님 → 내 계정 (이메일·비밀번호 정하기) */
+  claim: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   /** 언어 바꾸기: 이 기기에 기억 + 로그인했으면 계정에도 */
   changeLanguage: (code: Lang) => Promise<void>;
@@ -112,6 +114,7 @@ export const useAuth = create<AuthState>((set, get) => ({
         // 서버가 "없는 계정"(401)이라고 할 때만 새로 만듦. 인터넷 끊김·점검 중에 새로 만들면
         // 예전 손님 계정을 덮어써서 만든 조합·코인을 다시 못 찾음
         if (!(e instanceof ApiError && e.status === 401)) throw e;
+        await betaGuest.clear();
       }
     }
     const res = await authApi.betaLogin(currentLang());
@@ -119,6 +122,13 @@ export const useAuth = create<AuthState>((set, get) => ({
     await betaGuest.save(res.email, res.password);
     await syncLanguage(res.user, false, set);
     set({ status: 'signedIn', user: res.user });
+  },
+
+  claim: async (email, password) => {
+    const user = await authApi.claim(email.trim(), password);
+    set({ user });
+    // 이제 이메일로 로그인하니 이 기기에 저장해 둔 손님 정보는 지움
+    await betaGuest.clear().catch(() => undefined);
   },
 
   logout: async () => {

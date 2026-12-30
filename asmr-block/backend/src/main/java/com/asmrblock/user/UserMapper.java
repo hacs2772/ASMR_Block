@@ -24,6 +24,9 @@ public interface UserMapper {
 
     void update(User user);
 
+    /** 베타 손님이 이메일·비밀번호를 정해 내 계정으로 (손님일 때만, 바꾼 줄 수) */
+    int claimGuest(@Param("id") Long id, @Param("email") String email, @Param("password") String password);
+
     /** 탈퇴: 개인정보를 지우고 비활성화 (블록 업로더 기록은 남김) */
     void anonymize(Long id);
 

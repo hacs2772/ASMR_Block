@@ -5,7 +5,7 @@ import { START_WAIT_MS, useAuth } from '@/store/auth';
 
 jest.mock('@/lib/config', () => ({ API_URL: 'http://api.test/api/v1' }));
 jest.mock('@/lib/pushNotice', () => ({ disablePush: jest.fn(async () => undefined), forgetPush: jest.fn(async () => undefined) }));
-jest.mock('@/api/endpoints', () => ({ authApi: { login: jest.fn(), betaLogin: jest.fn() }, userApi: { me: jest.fn(), update: jest.fn(async () => null) } }));
+jest.mock('@/api/endpoints', () => ({ authApi: { login: jest.fn(), betaLogin: jest.fn(), claim: jest.fn() }, userApi: { me: jest.fn(), update: jest.fn(async () => null) } }));
 jest.mock('@/lib/session', () => {
   let tokens: { accessToken: string; refreshToken: string } | null = null;
   return {
@@ -115,4 +115,16 @@ describe('베타로 바로 시작', () => {
     expect(betaGuest.save).toHaveBeenCalledWith('new@beta', 'new');
     expect(useAuth.getState().status).toBe('signedIn');
   });
+});
+
+it('손님이 이메일을 정하면 내 계정이 되고, 저장해 둔 손님 정보는 지움 (실패하면 그대로)', async () => {
+  jest.mocked(betaGuest.clear).mockReset().mockResolvedValue(undefined);
+  jest.mocked(authApi.claim).mockRejectedValueOnce(new ApiError(409, 'CONFLICT', '이미 있음'));
+  await expect(useAuth.getState().claim('me@a.b', 'password123')).rejects.toThrow('이미 있음');
+  expect(betaGuest.clear).not.toHaveBeenCalled();
+  jest.mocked(authApi.claim).mockResolvedValueOnce({ ...me, guest: false } as never);
+  await useAuth.getState().claim(' me@a.b ', 'password123');
+  expect(authApi.claim).toHaveBeenLastCalledWith('me@a.b', 'password123');
+  expect(betaGuest.clear).toHaveBeenCalled();
+  expect(useAuth.getState().user).toMatchObject({ guest: false });
 });

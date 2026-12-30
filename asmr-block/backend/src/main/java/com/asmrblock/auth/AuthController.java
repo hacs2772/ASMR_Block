@@ -4,6 +4,7 @@ import com.asmrblock.common.ClientIp;
 import jakarta.servlet.http.HttpServletRequest;
 import com.asmrblock.auth.AuthDtos.BetaLoginResponse;
 import com.asmrblock.auth.AuthDtos.BetaStatus;
+import com.asmrblock.auth.AuthDtos.ClaimRequest;
 import com.asmrblock.auth.AuthDtos.LoginRequest;
 import com.asmrblock.auth.AuthDtos.LoginResponse;
 import com.asmrblock.auth.AuthDtos.RefreshTokenRequest;
@@ -14,6 +15,7 @@ import com.asmrblock.user.UserResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -45,6 +47,12 @@ public class AuthController {
     @PostMapping("/beta-login")
     public ApiResponse<BetaLoginResponse> betaLogin(HttpServletRequest http, @RequestParam(required = false) String lang) {
         return ApiResponse.ok("베타 손님으로 시작했어요.", authService.betaLogin(ClientIp.of(http), lang));
+    }
+
+    // 베타 손님 → 내 계정 (로그인 필요). 베타가 끝난 뒤에도 됨
+    @PostMapping("/claim")
+    public ApiResponse<UserResponse> claim(@AuthenticationPrincipal Long userId, @Valid @RequestBody ClaimRequest request, HttpServletRequest http) {
+        return ApiResponse.ok("내 계정을 만들었어요.", userResponses.of(authService.claim(userId, request, ClientIp.of(http))));
     }
 
     // 토큰 갱신 (refreshToken도 새로 바뀜 - 둘 다 저장할 것)

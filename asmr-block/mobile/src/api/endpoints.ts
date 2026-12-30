@@ -67,6 +67,8 @@ export const authApi = {
   betaStatus: () => api<{ quickLogin: boolean }>('/auth/beta'),
   /** 베타 기간만: 가입 없이 손님 계정을 만들어 바로 로그인 (lang=en이면 손님 이름 "Guest1234"·계정 언어 en) */
   betaLogin: (lang?: string) => api<BetaLoginResponse>(`/auth/beta-login${lang ? `?lang=${lang}` : ''}`, { method: 'POST' }),
+  /** 베타 손님 → 내 계정: 이메일·비밀번호 정하기 (조합·블록·코인·로그인 그대로) */
+  claim: (email: string, password: string) => api<User>('/auth/claim', { method: 'POST', body: { email, password } }),
 };
 
 export const userApi = {

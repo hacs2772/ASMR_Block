@@ -94,7 +94,7 @@ export function TriggerPicker() {
     setListening(true);
     try {
       // 영어 화면이면 조합 이름도 영어로 (한국어는 서버가 정한 이름 그대로)
-      const names = picked.map((code) => categoryLabel(groups.find((g) => g.code === code))).filter(Boolean).join(' · ');
+      const names = picked.map((code) => shortName(categoryLabel(groups.find((g) => g.code === code)))).filter(Boolean).join(', ');
       const title = i18n.language === 'en' ? t('trigger.comboTitle', { names }).slice(0, 100) : undefined;
       const combo = await playlistApi.quickStart(picked, 60, title);
       void queryClient.invalidateQueries({ queryKey: ['playlists'] });

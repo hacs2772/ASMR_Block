@@ -97,6 +97,7 @@
 | POST | `/auth/logout` | - | 로그아웃 (refreshToken 폐기) |
 | GET | `/auth/beta` | - | **베타 기간만**: "베타로 바로 시작"을 쓸 수 있는지 `{ "quickLogin": true }` |
 | POST | `/auth/beta-login` | - | **베타 기간만**: 가입 없이 손님 계정을 만들어 바로 로그인 |
+| POST | `/auth/claim` | 필요 | **베타 손님 → 내 계정**: 이메일·비밀번호를 정함 → UserResponse |
 
 **회원가입 요청**
 ```json
@@ -132,7 +133,11 @@
 **베타로 바로 시작** `POST /auth/beta-login?lang=en` (요청 본문 없음, `lang` 선택)
 - 새 손님 계정(닉네임 `베타손님1234`, `lang=en`이면 `Guest1234` + 계정 언어 `en`)을 만들고 로그인 응답과 같은 토큰을 줌 + 인기 무료 블록 `app.beta.starter-blocks`개를 내 블록함에 담아 줌
 - 응답에 `email`, `password`도 들어 있음 → 앱/웹이 그 기기에 저장해 두었다가, 로그아웃 뒤 다시 누르면 **같은 계정으로 로그인**
-- ⚠ 정식 출시 때 `app.beta.quick-login=false`(`APP_BETA_QUICK_LOGIN=false`) → 404, 앱/웹은 `GET /auth/beta`가 false면 버튼을 숨김
+- ⚠ 정식 출시 때 `app.beta.quick-login=false`(`APP_BETA_QUICK_LOGIN=false`) → 404, 앱/웹은 `GET /auth/beta`가 false면 버튼을 숨김. 단 이 기기에 저장된 손님 계정이 있으면 "베타 때 쓰던 계정으로 들어가기"로 남음 (`POST /auth/login`으로 들어감)
+
+**베타 손님 → 내 계정** `POST /auth/claim` `{ "email": "user@example.com", "password": "password123" }`
+- 같은 사람 그대로 이메일·비밀번호만 바뀜: 조합·담은 블록·코인·로그인(토큰) 유지. 앱/웹은 저장해 둔 손님 정보를 지움
+- 규칙은 회원가입과 같음 (이미 있는 이메일 409, 접속 주소당 1시간 제한도 가입과 같이 셈). 손님이 아니면 400. 베타가 끝난 뒤에도 됨
 
 ---
 
@@ -150,8 +155,9 @@
 ```json
 { "id": 1, "email": "user@example.com", "nickname": "음악좋아", "profileImage": null,
   "language": "ko", "role": "USER", "createdAt": "2026-11-13T10:00:00",
-  "bio": "빗소리만 녹음해요", "links": ["https://youtube.com/@me"], "avatarUrl": "http://…/files/avatars/1-ab12cd34.jpg" }
+  "bio": "빗소리만 녹음해요", "links": ["https://youtube.com/@me"], "avatarUrl": "http://…/files/avatars/1-ab12cd34.jpg", "guest": false }
 ```
+- `guest`: 아직 이메일을 정하지 않은 베타 손님이면 `true`
 
 **수정 요청** (모두 선택)
 ```json
@@ -397,7 +403,7 @@
 | PUT | `/playlists/{id}` | 본인 | 수정 (트랙을 통째로 교체). 담아 온 복사본은 `isPublic: true`면 400 |
 | DELETE | `/playlists/{id}` | 본인 | 삭제 |
 | POST | `/playlists/{id}/play` | 필요 | 재생 기록 (블록과 같은 규칙) |
-| POST | `/playlists/quick-start` | 필요 | **첫 조합 바로 만들기** `{ "triggers": ["tap", "rain"], "listenMinutes": 60, "title": "My first tingles · Tapping & Typing" }` (트리거 묶음 코드 1~5개, 시간 생략 시 60분, `title`은 선택·100자까지 — 영어 화면이 영어 이름을 보냄, 없으면 아래 한국어 이름) → 201 상세. 트리거마다 많이 들은 무료 블록(상점에 보이는 것) 2개까지 내 블록함에 담고, 트리거를 돌아가며 이어 붙여 15분 안팎 한 바퀴(블록이 하나면 반복)로 **비공개** 조합 "나의 첫 팅글 · 탭핑·타건·빗소리·물"을 만들고 완성본까지 시작. 모르는 코드·무료 블록이 없는 트리거만 고르면 400 |
+| POST | `/playlists/quick-start` | 필요 | **첫 조합 바로 만들기** `{ "triggers": ["tap", "rain"], "listenMinutes": 60, "title": "My first tingles · Tapping & Typing" }` (트리거 묶음 코드 1~5개, 시간 생략 시 60분, `title`은 선택·100자까지 — 영어 화면이 영어 이름을 보냄, 없으면 "나의 첫 팅글: 빗소리, 탭핑") → 201 상세. 트리거마다 많이 들은 무료 블록(상점에 보이는 것) 2개까지 내 블록함에 담고, 트리거를 돌아가며 이어 붙여 15분 안팎 한 바퀴(블록이 하나면 반복)로 **비공개** 조합 "나의 첫 팅글 · 탭핑·타건·빗소리·물"을 만들고 완성본까지 시작. 모르는 코드·무료 블록이 없는 트리거만 고르면 400 |
 | PATCH | `/playlists/{id}/visibility` | 필요 | **공개·비공개만 바꾸기** `{ "isPublic": true }` → 상세. 내 조합만(남의 것 403). 담아 온 복사본은 공개 불가(400, 원래 조합을 공유) — 공유하기 전에 씀 |
 | POST | `/playlists/{id}/listened` | 필요 | **오래 들음** `{ "minutes": 10 }` (1~600) → `{ "counted": true }`. 웹 듣기 화면·앱 플레이어가 재생 시간을 모아 **10분·30분·1시간·2시간·4시간·8시간**을 넘을 때마다 보냄(`lib/listen`, 한꺼번에 넘으면 가장 큰 단계 하나), 같은 조합·같은 분은 6시간에 한 번만 셈. 볼 수 없는 조합이면 403 (V10 관리자 통계 "10분 넘게 들음" · V18 잠 기록 "얼마나 들었는지") |
 | POST | `/playlists/{id}/collect` | 필요 | **조합 한 번에 담기** (7.4) |
@@ -833,7 +839,7 @@ V16. 유료 블록(`price` > 0)은 **코인**으로 사요. 코인은 두 가지
 
 | Method | URL | 설명 |
 |------|------|------|
-| GET | `/me/sleep/pending` | 물어볼 어젯밤 `{ "night": "2026-11-16", "combos": [ { "id": 1, "title": "비 오는 밤", "minutes": 60 } ] }` 또는 `data: null` — 한국 시간 **새벽 4시 이후**, 어젯밤에 조합을 틀었고(재생·오래 들음 기록), 아직 답하지 않았을 때만. `minutes` = 그 조합에서 넘은 듣기 단계(틀기만 했으면 0) |
+| GET | `/me/sleep/pending` | 물어볼 어젯밤 `{ "night": "2026-11-16", "combos": [ { "id": 1, "title": "비 오는 밤", "minutes": 60 } ] }` 또는 `data: null` — 한국 시간 **새벽 4시 이후**, 어젯밤(17시~아침 7시)에 조합을 처음 튼 지 3시간이 지났고(재생·오래 들음 기록), 아직 답하지 않았을 때만 (낮에 처음 틀어 본 사람·방금 튼 사람에게는 안 물어봄). `minutes` = 그 조합에서 넘은 듣기 단계(틀기만 했으면 0) |
 | PUT | `/me/sleep/nights/{night}` | 답 남기기 `{ "rating": 3 }` — 0 건너뛰기(다시 안 물어봄) · 1 못 잤어요 · 2 그저 그래요 · 3 잘 잤어요. **지난 7일 안의 밤만**(오늘·미래 400), 다시 보내면 바꿈, 그 밤에 틀었던 조합도 같이 저장 → `{ night, rating, minutes, combos }` |
 | GET | `/me/sleep/week` | 최근 7일 (오래된 밤 → 어젯밤) `{ "nights": [ { "night", "rating"(없으면 null), "minutes", "combos" } ], "goodTriggers": [ { "code": "rain", "name": "빗소리·물" } ], "report": { … } }` — goodTriggers = 최근 30일 잘 잔 밤에 많이 들은 트리거(최대 3), report = **이번 주 리포트**(아래) |
 | GET | `/me/sleep/good-combos` | **잘 잤던 날 들은 조합** (홈 "다시 듣기") `[ { "combo": { 조합 요약 PlaylistSummaryResponse }, "goodNights": 3, "lastNight": "2026-11-16" } ]` — 최근 30일 잘 잔 밤(3)에 틀었던 조합, 잘 잔 밤이 많은 순 → 최근 순, **최대 3개**. 지금도 들을 수 있는 것만(내 조합 + 남의 공개·숨기지 않은 조합 — 지웠거나 남이 비공개로 바꾸면 빠짐), 없으면 `[]` |

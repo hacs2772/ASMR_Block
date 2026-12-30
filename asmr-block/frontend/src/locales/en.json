@@ -99,6 +99,24 @@
     "note": "This button is only here during the beta. Tapping it again in this browser brings you back to the same account.",
     "consent": "By tapping it, you agree to the <terms>Terms</terms> and <privacy>Privacy Policy</privacy>."
   },
+  "claim": {
+    "guest": "Beta guest account",
+    "title": "Make it your account",
+    "lead": "Right now this is a guest account saved only on this device. Add your email to keep your combos and coins when you switch devices.",
+    "open": "Add your email",
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "8 characters or more.",
+    "confirm": "Confirm password",
+    "short": "Use at least 8 characters.",
+    "mismatch": "The passwords don't match.",
+    "submit": "Create account",
+    "done": "Your account is ready. Log in with this email from now on.",
+    "failed": "Couldn't create your account",
+    "nudge": "This is a guest account, so your combos stay on this device only.",
+    "resume": "Back to my beta account",
+    "resumeNote": "This guest account is saved on this device. Once you're in, add your email in your profile."
+  },
   "comingSoon": {
     "title": "Not released yet",
     "body": "We're still building it. Once it's out, you can get it on {{store}}. Until then, build and listen to combos right here on the web.",
@@ -355,14 +373,14 @@
     "title": "Which sounds give you tingles?",
     "hint": "Pick up to {{max}} and we'll stack your first combo right away.",
     "loginFirst": "Log in and we'll stack it for you.",
-    "done": "Your first combo is stacked! Give us a moment to build the track.",
+    "done": "Your first combo is stacked!",
     "failed": "Couldn't stack the combo.",
     "howLong": "How long?",
     "building": "Stacking your first combo…",
     "go": "Listen now",
     "pickFirst": "Pick your triggers",
     "guestNote": "Not logged in? You'll start right away as a beta guest, no sign-up needed.",
-    "comboTitle": "My first tingles · {{names}}"
+    "comboTitle": "My first tingles: {{names}}"
   },
   "tonight": {
     "title": "Tonight's mix",

@@ -122,6 +122,27 @@ class SleepApiTest extends IntegrationTest {
     }
 
     @Test
+    @DisplayName("아침·낮에 처음 틀어 본 사람, 방금 튼 사람에게는 잘 잤는지 묻지 않음")
+    void doesNotAskRightAfterPlaying() throws Exception {
+        String token = newUser().accessToken();
+        long userId = userIdOf(token);
+        collect(token, 1);
+        long rain = combo(token, "낮에 들어 본 조합", 1);
+
+        played(userId, rain, utc(today(), 10, 45)); // 낮에 처음 들어 봄
+        at(11);
+        getWithToken("/api/v1/me/sleep/pending", token).andExpect(jsonPath("$.data").doesNotExist());
+        at(16);
+        getWithToken("/api/v1/me/sleep/pending", token).andExpect(jsonPath("$.data").doesNotExist());
+
+        played(userId, rain, utc(today(), 4, 30)); // 새벽에 틀고 잠
+        at(6);
+        getWithToken("/api/v1/me/sleep/pending", token).andExpect(jsonPath("$.data").doesNotExist());
+        at(9);
+        getWithToken("/api/v1/me/sleep/pending", token).andExpect(jsonPath("$.data.combos[0].id").value(rain));
+    }
+
+    @Test
     @DisplayName("지난 7일 안의 밤만 · 오늘·내일은 안 됨 · 답은 0~3 · 로그인 필요")
     void validation() throws Exception {
         String token = newUser().accessToken();
