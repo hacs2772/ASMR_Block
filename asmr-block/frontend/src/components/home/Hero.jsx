@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import { Trans, useTranslation } from 'react-i18next';
 import { usePreviewStore } from '../../hooks/usePreview';
 import { levelOf, turnOff, turnOn } from '../../lib/ambient';
+import { useNoFabOver } from '../common/Feedback';
 import { createHeroScene, fitScene, KEYS, spotsIn } from './heroScene';
 import lampPhoto from '../../assets/hero/lamp.webp';
 import lampTall from '../../assets/hero/lamp_m.webp';
@@ -38,6 +39,8 @@ function Hero() {
   const [night, setNight] = useState(still);
   const [lampOn, setLampOn] = useState(false);
   const [playing, setPlaying] = useState(null);
+  // 오른쪽 아래 안내 글을 떠 있는 의견 버튼이 가리지 않게 (휴대폰은 글이 왼쪽이라 안 겹침)
+  const noFab = useNoFabOver('hero', !still);
 
   useEffect(() => {
     if (still) { setNight(true); return undefined; }
@@ -95,7 +98,7 @@ function Hero() {
         <p className="mt-4 max-w-[23em] text-[16.5px] text-ink/85 [text-shadow:0_1px_20px_rgba(12,9,7,.5)] sm:mt-6 sm:text-[18px]">{t('hero.lead')}</p>
         <div className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-3 sm:mt-8">
           <Link to="/create" className="btn-main min-h-[52px] px-7" data-testid="make-combo">{t('hero.make')}</Link>
-          <Link to="/shop" className="btn-text text-[16px] text-ink"><span>{t('home.browse')}</span></Link>
+          <Link to="/shop" state={{ guide: true }} data-testid="hero-browse" className="btn-text text-[16px] text-ink"><span>{t('home.browse')}</span></Link>
         </div>
       </div>
 
@@ -109,6 +112,7 @@ function Hero() {
       {!still && (
         <p className={`page absolute inset-x-0 bottom-8 z-[3] text-[15px] text-ink/80 transition-opacity duration-300 sm:text-right ${playing || !night ? 'opacity-0' : ''}`}>
           {lampOn ? t('hero.hintLamp') : t('hero.hint')}
+          <span ref={noFab} aria-hidden="true" className="hidden h-px w-px sm:inline-block" />
         </p>
       )}
     </section>

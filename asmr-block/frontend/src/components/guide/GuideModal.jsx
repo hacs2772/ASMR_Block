@@ -15,13 +15,16 @@ export const useGuide = create((set, get) => ({
   show: (which) => set({ open: which, preparing: null }),
   close: () => {
     const which = get().open;
-    if (which === 'full') markGuideSeen('welcome');
-    else if (which && GUIDE_KEYS[which]) markGuideSeen(which);
+    // full에는 처음 안내와 고치는 법이 다 들어 있어서 둘 다 본 것으로
+    (which === 'full' ? ['welcome', 'editor'] : [which]).filter((k) => GUIDE_KEYS[k]).forEach(markGuideSeen);
     set({ open: null });
   },
 }));
 
-/** 처음이면(아직 안 봤으면) 저절로 열기. 다른 화면으로 가 버리면 그만둠 */
+/**
+ * 처음이면(아직 안 봤으면) 저절로 열기. 다른 화면으로 가 버리면 그만둠.
+ * 첫 화면은 가리지 않고 첫 버튼을 누른 다음 화면에서: 블록 상점 = welcome, 조합 만들기 = firstEditorGuide()
+ */
 export function useFirstRunGuide(which, enabled = true) {
   useEffect(() => {
     if (!enabled || guideSeen(which)) return undefined;
@@ -35,6 +38,9 @@ export function useFirstRunGuide(which, enabled = true) {
     };
   }, [which, enabled]);
 }
+
+/** 조합 만들기를 처음 열었을 때: 처음 안내를 아직 안 봤으면 처음부터 다, 봤으면 끌기·고치기만 */
+export const firstEditorGuide = () => (guideSeen('welcome') || guideSeen('editor') ? 'editor' : 'full');
 
 /** 인터넷이 아주 느려도 이만큼만 기다림 */
 const WAIT_MS = 6000;

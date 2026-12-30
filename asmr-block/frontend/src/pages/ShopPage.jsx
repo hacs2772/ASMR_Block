@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { IoSearchOutline } from 'react-icons/io5';
 import { useTranslation } from 'react-i18next';
 import { catalogApi, recommendApi } from '../api/api';
 import BlockLoader from '../components/brand/BlockLoader';
 import BlockShelves from '../components/block/BlockShelves';
+import { useFirstRunGuide } from '../components/guide/GuideModal';
 import { useStopPreviewOnLeave } from '../hooks/usePreview';
 import { categoryLabel, talkLabel } from '../lib/blocks';
 import { recommendLine } from '../lib/recommend';
@@ -20,6 +21,9 @@ const NONE = [];
 function ShopPage() {
   const { t } = useTranslation();
   useStopPreviewOnLeave();
+  // 첫 화면의 "블록 둘러보기" 버튼으로 처음 들어왔으면 한 번: 쓰는 법 안내
+  const [fromHero] = useState(!!useLocation().state?.guide);
+  useFirstRunGuide('welcome', fromHero);
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') || 'trending';
   const groupId = params.get('group') ? Number(params.get('group')) : null;

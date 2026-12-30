@@ -24,18 +24,55 @@ for (const [name, size] of /** @type {const} */ ([
 }
 
 test.describe('처음 안내 창', () => {
+  /** 안내를 아직 안 본 브라우저 */
+  const fresh = async (/** @type {import('@playwright/test').Browser} */ browser) => {
+    const context = await browser.newContext();
+    return { context, page: await context.newPage() };
+  };
+
+  test('첫 화면은 가리지 않고, "내 블록 쌓기"를 누르면 한 번만 뜸', async ({ browser }) => {
+    const { context, page } = await fresh(browser);
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(1500);
+    await expect(page.getByTestId('guide-modal')).toHaveCount(0);
+    await expect(page.getByTestId('feedback-fab')).toHaveCount(0); // 첫 화면의 안내 글을 가리지 않음
+    await page.getByTestId('make-combo').click();
+    await page.waitForURL('**/create');
+    await expect(page.getByTestId('guide-modal')).toBeVisible();
+    await expect(page.getByTestId('guide-modal').locator('.guide-dot')).toHaveCount(5); // 처음 안내 + 고치는 법
+    await page.getByTestId('guide-skip').click();
+    await page.waitForTimeout(1500);
+    await expect(page.getByTestId('guide-modal')).toHaveCount(0);
+    await page.goto('/create');
+    await page.waitForTimeout(2000);
+    await expect(page.getByTestId('guide-modal')).toHaveCount(0);
+    await context.close();
+  });
+
+  test('블록 둘러보기부터 누르면 상점에서 뜨고, 조합 만들기에서는 쌓는 법만', async ({ browser }) => {
+    const { context, page } = await fresh(browser);
+    await page.goto('/');
+    await page.getByTestId('hero-browse').click();
+    await page.waitForURL('**/shop');
+    await expect(page.getByTestId('guide-modal').locator('.guide-dot')).toHaveCount(4);
+    await page.getByTestId('guide-skip').click();
+    await page.goto('/create');
+    await expect(page.getByTestId('guide-modal').locator('.guide-dot')).toHaveCount(2);
+    await context.close();
+  });
+
   test('사진을 다 받은 뒤에 떠서 블록이 까만 네모로 보이지 않음', async ({ browser }) => {
-    const context = await browser.newContext(); // 안내를 아직 안 본 브라우저
-    const page = await context.newPage();
+    const { context, page } = await fresh(browser);
     /** @type {(() => void)[]} */
     const held = [];
     let hold = true;
-    // 비 사진만 붙잡아 둠 (안내 첫 장에 나오는 사진)
+    // 안내 첫 장에 나오는 사진만 붙잡아 둠
     await page.route(/\/static\/media\/(rain|tap|leaves|night)[^/]*\.webp$/, async (route) => {
       if (hold) await new Promise((done) => { held.push(() => done(undefined)); });
       await route.continue().catch(() => {});
     });
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.goto('/create', { waitUntil: 'domcontentloaded' });
     await expect.poll(() => held.length).toBeGreaterThan(0);
     await page.waitForTimeout(1500);
     await expect(page.getByTestId('guide-modal')).toHaveCount(0);
@@ -46,16 +83,16 @@ test.describe('처음 안내 창', () => {
   });
 
   test('사진이 끝내 안 와도 안내는 뜨고, 그전에 다른 화면으로 가면 안 뜸', async ({ browser }) => {
-    const context = await browser.newContext();
-    const page = await context.newPage();
+    const { context, page } = await fresh(browser);
     await page.route(/\/static\/media\/.*\.webp$/, () => {}); // 영영 대답 없음
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.goto('/create', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('shelf')).toBeVisible();
     await page.waitForTimeout(1000);
     await page.locator('a[href="/guide"]').first().evaluate((/** @type {HTMLElement} */ a) => a.click());
     await page.waitForURL('**/guide');
     await page.waitForTimeout(6500);
     await expect(page.getByTestId('guide-modal')).toHaveCount(0);
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.goto('/create', { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('guide-modal')).toBeVisible({ timeout: 10_000 });
     await context.close();
   });

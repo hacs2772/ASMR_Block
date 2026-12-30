@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import { catalogApi, playlistApi, recommendApi, sleepApi } from '../api/api';
 import BlockLoader from '../components/brand/BlockLoader';
 import { BlockRow } from '../components/block/BlockShelves';
-import { useFirstRunGuide } from '../components/guide/GuideModal';
 import AppSection from '../components/home/AppSection';
 import FeaturedBench from '../components/home/FeaturedBench';
 import Hero from '../components/home/Hero';
@@ -25,8 +24,6 @@ const GAP = 'mt-[clamp(88px,10vw,150px)]';
 function HomePage() {
   const { t } = useTranslation();
   useStopPreviewOnLeave();
-  // 처음 온 사람에게 한 번: 담기 → 끌어서 쌓기 → 시간 정하기 → 듣기
-  useFirstRunGuide('welcome');
   const [groups, setGroups] = useState([]);
   const [blocks, setBlocks] = useState(null);
   const [combos, setCombos] = useState(null);

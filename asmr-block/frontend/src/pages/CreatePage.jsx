@@ -9,7 +9,7 @@ import useLangChange from '../locales/useLangChange';
 import BetaLoginButton from '../components/common/BetaLoginButton';
 import Dialog from '../components/common/Dialog';
 import ListenTime from '../components/common/ListenTime';
-import { useFirstRunGuide } from '../components/guide/GuideModal';
+import { firstEditorGuide, useFirstRunGuide } from '../components/guide/GuideModal';
 import Board from '../components/editor/Board';
 import BlockShelf, { DragGhost } from '../components/editor/BlockShelf';
 import BlockSound from '../components/editor/BlockSound';
@@ -43,8 +43,8 @@ function CreatePage() {
   const saveNow = useRef(null);
   const preview = useMixPreview();
   const playing = usePreviewClock((s) => s.lit !== null);
-  // 편집기를 처음 열면 한 번: 끌어서 쌓는 법 (화면이 다 뜬 뒤에)
-  useFirstRunGuide('editor', ready);
+  // 처음 열면 한 번: 쓰는 법 안내 (화면이 다 뜬 뒤에)
+  useFirstRunGuide(firstEditorGuide(), ready);
 
   const ask = (open) => { askingNow.current = open; setAsking(open); };
 
