@@ -19,6 +19,12 @@ export function sleepStep(endsAt, now) {
   return { stop: false, volume: 1, fading: false, left };
 }
 
+/** 듣는 중에 고르는 시간(분). 앱 플레이어와 같음 (audio/sleepTimer.ts) */
+export const SLEEP_OPTIONS = [15, 30, 60, 120, 240, 480];
+
+/** 고를 수 있는 시간: 조합에 정해 둔 시간(예: 3시간)이 목록에 없으면 끼워 넣음 */
+export const sleepOptions = (listenMinutes) => [...new Set([...SLEEP_OPTIONS, ...(listenMinutes > 0 ? [listenMinutes] : [])])].sort((a, b) => a - b);
+
 /** 잠금화면 재생 위치: 브라우저가 거절하지 않게 숫자가 올바를 때만 */
 export function positionState(currentTime, duration) {
   if (!Number.isFinite(duration) || duration <= 0 || !Number.isFinite(currentTime)) return null;

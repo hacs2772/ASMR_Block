@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/AppText';
 import { BlockLoader } from '@/components/BlockLoader';
 import { libraryApi, playlistApi } from '@/api/endpoints';
+import { canDownload, removeTrack } from '@/audio/downloads';
+import { usePlayer } from '@/audio/PlayerProvider';
 import { useMixPreview } from '@/audio/useMixPreview';
 import { snapUnit } from '@/components/brand/GlassBlock';
 import { ActionPanel } from '@/components/editor/ActionPanel';
@@ -45,6 +47,7 @@ export default function EditorScreen() {
   const [origin, setOrigin] = useState({ x: 0, y: 0 });
   const [naming, setNaming] = useState(false);
   const mixPreview = useMixPreview();
+  const player = usePlayer();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const u = snapUnit(Math.max(25, Math.min(width / 11.6, 44, (height - insets.top - OTHERS) / BOARD_HEIGHT)));
@@ -114,10 +117,18 @@ export default function EditorScreen() {
 
   const handleDelete = async () => {
     if (!playlistId || !(await confirm(t('editorScreen.deleteTitle'), t('editorScreen.deleteBody'), t('editorScreen.delete'), true))) return;
-    await playlistApi.remove(playlistId).catch((e) => notify(t('editorScreen.deleteFailed'), (e as Error).message));
+    try {
+      await playlistApi.remove(playlistId);
+    } catch (e) {
+      notify(t('editorScreen.deleteFailed'), (e as Error).message);
+      return;
+    }
+    // 지운 조합은 듣던 것도, 휴대폰에 저장해 둔 것도 정리
+    if (player.nowPlaying?.playlistId === playlistId) player.stop();
+    if (canDownload) await removeTrack(playlistId).catch(() => undefined);
     queryClient.invalidateQueries({ queryKey: ['playlists'] });
     useEditor.setState({ isModified: false });
-    leave();
+    router.dismissTo('/library'); // 플레이어에서 들어왔으면 지운 조합 화면으로 돌아가지 않게
   };
 
   if (status !== 'signedIn' || sessionKey !== routeKey) {

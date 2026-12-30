@@ -379,6 +379,7 @@
     "now": "Now: {{title}}"
   },
   "misc": {
+    "loadFailed": "Couldn't load this.",
     "paused": "Paused",
     "playerBar": "Your player",
     "closePlayer": "Close player",
@@ -610,6 +611,14 @@
     "build": "Build the track",
     "edit": "Edit blocks",
     "goneHint": "The creator may have deleted it or made it private."
+  },
+  "sleepTimer": {
+    "title": "Sleep timer",
+    "off": "Off",
+    "isOff": "off",
+    "hint": "Repeats for the time you pick, then fades out. Only for this listen.",
+    "hintOff": "Keeps playing until you stop it.",
+    "hintOnce": "Stops after one round."
   },
   "creator": {
     "sort": {

@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { ToastContainer } from 'react-toastify';
 import { IoCloseOutline, IoPause, IoPlay } from 'react-icons/io5';
 import { useTranslation } from 'react-i18next';
 import { usePreviewStore } from '../../hooks/usePreview';
@@ -27,6 +28,16 @@ function NowBar() {
   const player = usePlayerBar();
   if (preview) return <PreviewBar now={preview} />;
   return player ? <PlayerBar /> : null;
+}
+
+/** 잠깐 뜨는 안내 글: 아래 띠가 있으면 그 위에 (멈춤 버튼을 가리지 않게) */
+export function Toasts() {
+  const preview = usePreviewStore((s) => !!s.now);
+  const player = usePlayerBar();
+  return (
+    <ToastContainer position="bottom-center" autoClose={2800} hideProgressBar theme="dark"
+      style={{ marginBottom: `calc(${preview || player ? '5.5rem' : '0px'} + env(safe-area-inset-bottom))` }} />
+  );
 }
 
 /** 미리듣기. Esc로도 끔 */

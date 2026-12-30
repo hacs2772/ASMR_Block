@@ -72,6 +72,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const sleepEndsAt = sleep?.endsAt ?? null;
   // 타이머가 다 돼서 멈췄는지 (다시 틀면 새로 시작) · 지금 재생을 시작한 시각 (멈춰 있으면 null)
   const timerDone = useRef(false);
+  // 한 바퀴만 듣는 조합인데 직접 고른 타이머 때문에 반복하는 중인지 (타이머가 끝나거나 끄면 반복도 원래대로)
+  const timerLoops = useRef(false);
   const playStartedAt = useRef<number | null>(null);
   // 마지막에 튼 조합과 멈춘 시각 → 재생 기록을 다시 보낼지
   const lastPlay = useRef<{ playlistId: number | null; pausedAt: number | null }>({ playlistId: null, pausedAt: null });
@@ -174,14 +176,20 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const play = useCallback(
     (track: NowPlaying) => {
       const minutes = track.listenMinutes ?? 0;
-      const repeat = minutes > 0;
+      // 직접 고른 타이머가 가는 중이면 다른 조합을 틀어도 그대로 (웹과 같음), 아니면 조합에 정해 둔 시간대로
+      const chosenLeft = sleep && !sleep.auto ? (sleep.endsAt - Date.now()) / 1000 : 0;
+      const repeat = minutes > 0 || chosenLeft > 0;
       setPlayerLoop(player, repeat);
       setLoopState(repeat);
-      if (repeat) startTimer(minutes, true);
-      else if (sleep?.auto) clearTimer(); // 앞 조합이 켜 둔 타이머는 끔
+      timerLoops.current = chosenLeft > 0 && minutes <= 0;
+      if (chosenLeft <= 0) {
+        if (minutes > 0) startTimer(minutes, true);
+        else clearTimer();
+      }
+      const seconds = chosenLeft > 0 ? chosenLeft : minutes * 60;
       if (nowPlaying?.uri !== track.uri) {
         player.replace(keptUriOf(track.uri) ?? track.uri);
-        keeper.load({ playlistId: track.playlistId, uri: keptUriOf(track.uri) ?? track.uri, repeat: repeat && minutes * 60 > track.duration });
+        keeper.load({ playlistId: track.playlistId, uri: keptUriOf(track.uri) ?? track.uri, repeat: repeat && seconds > track.duration });
         keeper.resume();
         player.play();
       } else {
@@ -200,7 +208,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         }
       }
     },
-    [player, keeper, nowPlaying?.uri, sleep?.auto, startTimer, clearTimer, resume],
+    [player, keeper, nowPlaying?.uri, sleep, startTimer, clearTimer, resume],
   );
 
   const pause = useCallback(() => {
@@ -251,6 +259,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const setLoop = useCallback(
     (value: boolean) => {
+      timerLoops.current = false;
       setPlayerLoop(player, value);
       keeper.setRepeat(value);
       setLoopState(value);
@@ -258,8 +267,17 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     [player, keeper],
   );
 
-  const startSleepTimer = useCallback((minutes: number) => startTimer(minutes, false), [startTimer]);
-  const cancelSleepTimer = clearTimer;
+  // 직접 고르면 그 시간 동안 반복 (한 바퀴만 듣는 조합이 1시간을 골랐는데 17분 만에 끝나지 않게)
+  const startSleepTimer = useCallback((minutes: number) => {
+    const loops = timerLoops.current || !loop;
+    startTimer(minutes, false);
+    setLoop(true);
+    timerLoops.current = loops;
+  }, [startTimer, setLoop, loop]);
+  const cancelSleepTimer = useCallback(() => {
+    clearTimer();
+    if (timerLoops.current) setLoop(false);
+  }, [clearTimer, setLoop]);
 
   // 수면 타이머: 1초마다 남은 시간에 맞춰 볼륨 조절, 끝나면 정지
   const listenMinutes = nowPlaying?.listenMinutes ?? 0;
@@ -276,15 +294,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       if (state === 'stale') {
         // 어젯밤에 멈춰 둔 타이머인데 오늘 다시 틀었음 → 그 시간만큼 새로
         if (listenMinutes > 0) startTimer(listenMinutes, true);
-        else clearTimer();
+        else cancelSleepTimer();
         return;
       }
       pause();
-      clearTimer();
+      cancelSleepTimer();
       timerDone.current = true;
     }, 1000);
     return () => clearInterval(timer);
-  }, [sleepEndsAt, player, pause, listenMinutes, startTimer, clearTimer]);
+  }, [sleepEndsAt, player, pause, listenMinutes, startTimer, cancelSleepTimer]);
 
   // 타이머가 다 돼서 멈춘 조합을 다시 틀면 (화면·미니 플레이어·잠금화면 어디서든) 타이머도 다시
   const playing = playingId !== null;

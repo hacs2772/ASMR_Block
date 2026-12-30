@@ -16,6 +16,7 @@ import BlockSound from '../components/editor/BlockSound';
 import { useMixPreview, usePreviewClock } from '../components/editor/useMixPreview';
 import { autoTitle, cycleLength, LISTEN_OPTIONS, listenOptionLabel, mainLayout, MAX_TOTAL_SECONDS, toSaveRequest } from '../lib/editorLogic';
 import { formatLength } from '../lib/blocks';
+import { dropFromPlayer } from '../store/playerStore';
 import useAuthStore from '../store/authStore';
 import useEditorStore from '../store/editorStore';
 
@@ -122,7 +123,8 @@ function CreatePage() {
       const request = toSaveRequest(useEditorStore.getState());
       const saved = s.playlistId ? await playlistApi.update(s.playlistId, request) : await playlistApi.create(request);
       useEditorStore.getState().markSaved(saved.id);
-      await playlistApi.requestRender(saved.id).catch(() => null);
+      const render = await playlistApi.requestRender(saved.id).catch(() => null);
+      if (s.playlistId) dropFromPlayer(saved.id, render?.fileUrl); // 고친 조합을 듣던 중이면 옛 소리는 내림
       toast.success(t('create.saved'));
       navigate(`/listen/${saved.id}`);
     } catch (e) {

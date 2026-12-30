@@ -5,18 +5,20 @@ import { Trans, useTranslation } from 'react-i18next';
 import { errorMessage, playlistApi } from '../api/api';
 import BlockLoader from '../components/brand/BlockLoader';
 import useLangChange from '../locales/useLangChange';
+import LoadFailed from '../components/common/LoadFailed';
 import BetaLoginButton from '../components/common/BetaLoginButton';
 import BlockVideoPanel from '../components/playlist/BlockVideoPanel';
 import { CollectComboButton } from '../components/playlist/ComboCard';
 import ListenBench from '../components/playlist/ListenBench';
 import ShareButton from '../components/playlist/ShareButton';
+import { useSleepTimer } from '../components/playlist/SleepTimer';
 import TingleMarkButton from '../components/playlist/TingleMarkButton';
 import { useNoFabOver } from '../components/common/Feedback';
 import { ReportButton } from '../components/common/Report';
 import { formatDuration, formatLength, listenLabel } from '../lib/blocks';
 import { FADE_SECONDS } from '../lib/sleep';
 import useAuthStore from '../store/authStore';
-import { loadPlayer, seekPlayer, startPlayer, togglePlayer, usePlayer } from '../store/playerStore';
+import { dropFromPlayer, loadPlayer, seekPlayer, startPlayer, togglePlayer, usePlayer } from '../store/playerStore';
 
 const isWorking = (r) => r?.status === 'PENDING' || r?.status === 'PROCESSING';
 
@@ -31,12 +33,19 @@ function ListenPage() {
   return <Listen key={id} id={id} />;
 }
 
+/** 이 조합이 플레이어에 올라가 있으면 그 내용 */
+const loaded = (id) => {
+  const s = usePlayer.getState();
+  return s.combo && s.url && String(s.combo.id) === String(id) ? s : null;
+};
+
 function Listen({ id }) {
   const { t } = useTranslation();
   const { isAuthenticated, user } = useAuthStore();
-  const [combo, setCombo] = useState(null);
-  const [error, setError] = useState(null);
-  const [render, setRender] = useState(null);
+  // 듣고 있던 조합이면 플레이어가 아는 것으로 바로 그림 (인터넷이 끊겨 있어도 멈춤 버튼이 보이게)
+  const [combo, setCombo] = useState(() => loaded(id)?.combo ?? null);
+  const [render, setRender] = useState(() => (loaded(id) ? { status: 'DONE', fileUrl: loaded(id).url } : null));
+  const [error, setError] = useState(null); // { message, gone } gone = 지워졌거나 비공개
   const [requesting, setRequesting] = useState(false);
   // 이 조합이 플레이어에 올라가 있을 때만 플레이어의 시간·상태를 보여 줌 (다른 조합을 듣는 중이면 그 소리는 그대로)
   const player = usePlayer();
@@ -54,10 +63,15 @@ function Listen({ id }) {
     return () => document.removeEventListener('visibilitychange', onHide);
   }, []);
 
-  useEffect(() => {
-    setCombo(null);
-    playlistApi.get(id).then((c) => { setCombo(c); setRender(c.render); }).catch((e) => setError(errorMessage(e)));
+  const load = useCallback(() => {
+    setError(null);
+    playlistApi.get(id).then((c) => { setCombo(c); setRender(c.render); }).catch((e) => {
+      const gone = [400, 403, 404].includes(e?.response?.status);
+      if (gone) dropFromPlayer(id);
+      if (gone || !loaded(id)) setError({ message: errorMessage(e), gone });
+    });
   }, [id]);
+  useEffect(load, [load]);
   // 언어를 바꾸면 조합·블록 이름만 새 언어로 (듣던 소리는 그대로)
   useLangChange(() => { playlistApi.get(id).then(setCombo).catch(() => {}); });
 
@@ -79,7 +93,7 @@ function Listen({ id }) {
   }, [id, render]);
 
   // 완성본이 준비되면 플레이어에 올려 둠. 다른 조합을 듣는 중이면 그대로 두고, 여기서 재생을 누를 때 바꿈
-  const ready = render?.status === 'DONE' && render.fileUrl;
+  const ready = (render?.status === 'DONE' && render.fileUrl) || (here && player.started && player.url);
   useEffect(() => {
     if (!combo || !ready) return;
     const now = usePlayer.getState();
@@ -98,13 +112,15 @@ function Listen({ id }) {
   };
   const time = here ? { current: player.current, duration: player.duration } : { current: 0, duration: combo?.totalDuration || 0 };
   const left = endsAt ? Math.max(0, Math.round((endsAt - player.now) / 1000)) : null;
+  const sleepTimer = useSleepTimer();
   const fading = playing && left !== null && left < FADE_SECONDS;
   useEffect(() => { if (fading) setShowVideo(false); }, [fading]);
 
+  if (error && !error.gone) return <LoadFailed message={error.message} onRetry={load} className="page pt-20 sm:pt-28" />;
   if (error) {
     return (
       <div className="page pt-20 sm:pt-28">
-        <h1 className="h-page">{error}</h1>
+        <h1 className="h-page">{error.message}</h1>
         <p className="mt-3 max-w-[30em] text-muted">{t('listen.goneHint')}</p>
         <Link to="/combos" className="btn-text mt-5"><span>{t('home.combosMore')}</span></Link>
       </div>
@@ -156,6 +172,7 @@ function Listen({ id }) {
             </div>
             <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4">
               <TingleMarkButton combo={combo} seconds={time.current} />
+              {here && sleepTimer.button}
               {videoCount > 0 && (
                 <button type="button" onClick={() => setShowVideo((v) => !v)} aria-pressed={showVideo} data-testid="video-toggle"
                   className="flex min-h-[44px] items-center gap-3 text-[15px] text-ink">
@@ -164,7 +181,7 @@ function Listen({ id }) {
                 </button>
               )}
             </div>
-            <p className="mt-3 text-[14px] text-faint">{t('tingleMark.hint')}</p>
+            {(here && sleepTimer.panel) || <p className="mt-3 text-[14px] text-faint">{t('tingleMark.hint')}</p>}
           </>
         ) : working ? (
           <div className="mt-7 max-w-md">

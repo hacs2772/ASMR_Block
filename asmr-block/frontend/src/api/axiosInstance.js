@@ -66,6 +66,7 @@ axiosInstance.interceptors.response.use(
     if (axios.isCancel(error)) return Promise.reject(error);
     if (!error.response) {
       reportServerTrouble();
+      error.message = i18n.t('server.offline'); // "Network Error" 대신 화면 언어로
       return Promise.reject(error);
     }
     if (isMaintenanceResponse(error.response.status, error.response.data)) {

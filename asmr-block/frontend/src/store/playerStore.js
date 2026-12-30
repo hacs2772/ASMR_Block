@@ -11,15 +11,17 @@ import useAuthStore from './authStore';
 /**
  * 조합 플레이어 (사이트 전체에 하나): 듣기 화면을 나가도 소리·잠들기 타이머가 그대로 이어짐.
  * 다른 화면에서는 아래 띠(components/common/NowBar)로 멈추고, 듣기 화면(pages/ListenPage)이 큰 조절판.
- * combo = 올려 둔 조합, started = 한 번이라도 틀었는지, lost = 인터넷이 끊겨 다시 잇는 중
+ * combo = 올려 둔 조합, started = 한 번이라도 틀었는지, lost = 인터넷이 끊겨 다시 잇는 중,
+ * sleep = 듣는 중에 직접 고른 잠들기 타이머(분, 0 = 끄기). 안 골랐으면 null → 조합에 정해 둔 시간(listenMinutes)대로
  */
-const EMPTY = { combo: null, url: null, started: false, playing: false, lost: false, current: 0, duration: 0, endsAt: null, now: 0 };
+const EMPTY = { combo: null, url: null, started: false, playing: false, lost: false, current: 0, duration: 0, sleep: null, endsAt: null, now: 0 };
 export const usePlayer = create(() => EMPTY);
 const get = usePlayer.getState;
 const set = usePlayer.setState;
 
 let audio = null;
 let ticker = 0;
+let chosenAt = 0;        // 타이머를 직접 고른 시각
 let pausedAt = null;     // 마지막으로 멈춘 시각 (아직 안 틀었으면 null)
 let meter = createListenMeter();
 let lostSince = null;    // 끊긴 시각 (멀쩡하면 null)
@@ -69,7 +71,7 @@ function applySleep() {
   if (step.stop) {
     pausePlayer();
     audio.volume = 1;
-    set({ endsAt: null });
+    set({ endsAt: null, sleep: null }); // 직접 고른 시간은 한 번만, 다음에 틀면 조합에 정해 둔 대로
     return true;
   }
   if (audio.volume !== step.volume) audio.volume = step.volume;
@@ -193,10 +195,26 @@ export function loadPlayer(combo, url) {
     lockScreen(combo);
     return;
   }
+  // 직접 고른 타이머가 가는 중이면 다른 조합을 틀어도 그대로 (앱과 같음)
+  const keep = now.sleep && now.endsAt > Date.now() ? { sleep: now.sleep, endsAt: now.endsAt, now: Date.now() } : null;
   resetPlayer();
   a.src = url;
-  set({ combo, url });
+  set({ combo, url, ...keep });
   lockScreen(combo);
+}
+
+/** 지금 적용되는 시간(분): 직접 고른 것 → 조합에 정해 둔 것. 0 = 타이머 없음 */
+export const sleepMinutes = (s) => s.sleep ?? s.combo?.listenMinutes ?? 0;
+/** 반복할지: 타이머가 있거나, 반복하던 조합의 타이머만 껐을 때 */
+const repeats = () => sleepMinutes(get()) > 0 || get().combo?.listenMinutes > 0;
+
+/** 듣는 중 잠들기 타이머 바꾸기 (0 = 끄기). 조합에 정해 둔 시간은 그대로. 멈춰 있으면 다시 틀 때부터 셈 */
+export function setSleepTimer(minutes) {
+  if (!audio || !get().combo) return;
+  chosenAt = Date.now();
+  set({ sleep: minutes, endsAt: minutes > 0 && get().playing ? chosenAt + minutes * 60 * 1000 : null, now: chosenAt });
+  audio.loop = repeats();
+  audio.volume = 1; // 스르르 작아지는 중이었으면 원래대로
 }
 
 export function startPlayer() {
@@ -205,9 +223,14 @@ export function startPlayer() {
   quiet('player');
   const a = element();
   a.volume = 1;
-  a.loop = combo.listenMinutes > 0;
   // 타이머가 없거나, 멈춰 둔 사이 이미 지났으면(어젯밤에 멈추고 오늘 다시 틀 때) 새로 시작
-  if (combo.listenMinutes > 0 && !(get().endsAt > Date.now())) set({ endsAt: Date.now() + combo.listenMinutes * 60 * 1000 });
+  if (!(get().endsAt > Date.now())) {
+    // 어젯밤에 고르고 멈춘 것은 오늘까지 가져오지 않음 (꺼 둔 채면 밤새 안 꺼짐)
+    if (pausedAt !== null && chosenAt < pausedAt && isNewPlay(pausedAt, Date.now())) set({ sleep: null });
+    const minutes = sleepMinutes(get());
+    set({ endsAt: minutes > 0 ? Date.now() + minutes * 60 * 1000 : null });
+  }
+  a.loop = repeats();
   // 아이폰: 무음 스위치를 켜 둬도 소리가 나도록 "재생" 종류로 (지원하는 브라우저만)
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* 괜찮음 */ }
   if (a.error) reload(); // 끊긴 채 멈춰 둔 소리는 다시 받아서
@@ -254,6 +277,12 @@ export function closePlayer() {
   audio.removeAttribute('src');
   audio.load();
   lockScreen(null);
+}
+
+/** 지웠거나, 고쳐서 소리가 달라진 조합이면 내림 (옛 소리가 띠에 남지 않게). url = 새 소리 주소 */
+export function dropFromPlayer(id, url = null) {
+  const now = get();
+  if (String(now.combo?.id) === String(id) && (!url || now.url !== url)) closePlayer();
 }
 
 onQuiet('player', pausePlayer);

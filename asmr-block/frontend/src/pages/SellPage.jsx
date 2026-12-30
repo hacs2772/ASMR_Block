@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { sellerApi } from '../api/api';
+import { errorMessage, sellerApi } from '../api/api';
 import BetaLoginButton from '../components/common/BetaLoginButton';
+import LoadFailed from '../components/common/LoadFailed';
 import { SampleBlock } from '../components/home/SellSection';
 import MyUploads from '../components/sell/MyUploads';
 import UploadForm from '../components/sell/UploadForm';
@@ -21,7 +22,11 @@ function SellPage() {
   const [mine, setMine] = useState(null);
 
   useEffect(() => { sellerApi.policy().then(setPolicy).catch(() => {}); }, []);
-  const loadMine = useCallback(() => sellerApi.mine().then((p) => setMine(p.content)).catch(() => setMine([])), []);
+  const [failed, setFailed] = useState(null);
+  const loadMine = useCallback(() => {
+    setFailed(null);
+    return sellerApi.mine().then((p) => setMine(p.content)).catch((e) => setFailed(errorMessage(e)));
+  }, []);
   useEffect(() => { if (isAuthenticated) loadMine(); }, [isAuthenticated, loadMine]);
   // 올리고 나면 방금 올린 블록(검수 중)이 보이게
   const showMine = () => loadMine().then(() => document.getElementById('mine-list')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
@@ -57,7 +62,7 @@ function SellPage() {
       {head}
       <div className="mt-12"><UploadForm policy={policy} onUploaded={showMine} /></div>
       <WantedSounds className="mt-24" />
-      <MyUploads mine={mine} setMine={setMine} maxPrice={policy?.maxPrice ?? 100} />
+      {failed && !mine ? <LoadFailed message={failed} onRetry={loadMine} className="mt-24 border-t border-line pt-6" /> : <MyUploads mine={mine} setMine={setMine} maxPrice={policy?.maxPrice ?? 100} />}
     </div>
   );
 }

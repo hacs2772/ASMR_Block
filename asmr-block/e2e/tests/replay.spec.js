@@ -170,4 +170,26 @@ test.describe('앱', () => {
     const now = (await api(request, 'GET', `/playlists/${combo.id}/render`, user.token)).fileUrl.split('/').pop();
     await expect.poll(() => files.some((f) => f.includes(now))).toBe(true);
   });
+
+  test('한 바퀴만 듣는 조합도 타이머를 고르면 반복하고, 듣던 조합을 지우면 소리도 사라짐', async ({ page, request }) => {
+    const user = await newUser(request, 'replay');
+    const combo = await nightCombo(request, user, { listenMinutes: 0 });
+    await loginApp(page, user);
+    await page.getByTestId(`hero-${combo.id}`).click();
+    await expect(page.getByRole('button', { name: /^(멈춤|일시정지)$/ }).last()).toBeVisible();
+    const loop = page.getByTestId('player-loop');
+    await expect(loop).toHaveAttribute('aria-label', '반복 재생');
+    await page.getByTestId('player-timer').click();
+    await page.getByTestId('player-timer-60').click();
+    await expect(loop).toHaveAttribute('aria-label', '반복 재생 켜짐');
+    await page.getByTestId('player-timer-off').click();
+    await expect(loop).toHaveAttribute('aria-label', '반복 재생');
+
+    page.on('dialog', (d) => d.accept());
+    await page.getByRole('button', { name: /^편집$/ }).click();
+    await page.getByText('이 조합 삭제').click();
+    await page.waitForURL(/\/library$/);
+    await expect(page.getByTestId('mini-player')).toHaveCount(0);
+    expect((await api(request, 'GET', '/playlists?size=10', user.token)).content).toHaveLength(0);
+  });
 });

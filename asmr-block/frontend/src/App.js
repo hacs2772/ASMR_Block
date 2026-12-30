@@ -1,13 +1,12 @@
 import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter as Router, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
-import { ToastContainer } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import 'react-toastify/dist/ReactToastify.css';
 
 import { VideoModal } from './components/block/VideoModal';
 import { ComingSoonModal } from './components/common/ComingSoon';
 import { FeedbackFab, FeedbackModal } from './components/common/Feedback';
-import NowBar from './components/common/NowBar';
+import NowBar, { Toasts } from './components/common/NowBar';
 import { ReportModal } from './components/common/Report';
 import { BuyModal } from './components/coin/BuyModal';
 import { InstallModal, listenInstallPrompt } from './components/common/Install';
@@ -159,7 +158,7 @@ function App() {
         <GuideModal />
         <NowBar />
         <FeedbackFab />
-        <ToastContainer position="bottom-center" autoClose={2800} hideProgressBar theme="dark" style={{ marginBottom: 'env(safe-area-inset-bottom)' }} />
+        <Toasts />
       </div>
     </Router>
   );

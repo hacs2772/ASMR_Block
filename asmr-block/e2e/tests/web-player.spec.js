@@ -116,6 +116,51 @@ test('끊긴 채 멈추면 그대로 멈춰 있고, 다시 누르면 듣던 자�
   await expect.poll(async () => (await sound(page)).at).toBeGreaterThan(39.5);
 });
 
+test('듣는 중 잠들기 타이머: 고르고, 끄고, 다른 화면에도 보임', async ({ page, request }) => {
+  const user = await newUser(request, 'player');
+  const combo = await readyCombo(request, user);
+  await loginWeb(page, user);
+  await page.goto(`/listen/${combo.id}`);
+  await page.getByTestId('listen-play').click();
+  await expect(page.getByTestId('sleep-timer-now')).toHaveText('1시간');
+  await page.getByTestId('sleep-timer').click();
+  await page.getByTestId('sleep-timer-15').click();
+  await expect(page.getByTestId('sleep-timer-now')).toHaveText('15분');
+  await expect(page.getByText(/^1[45]분( \d+초)? 뒤에 스르르 꺼져요$/)).toBeVisible();
+  await page.locator('a[href="/shop"]:visible').first().click();
+  await expect(page.getByTestId('player-bar')).toContainText('15분 뒤에');
+  await page.getByTestId('player-bar-open').click();
+  await page.getByTestId('sleep-timer').click();
+  await page.getByTestId('sleep-timer-0').click();
+  await expect(page.getByTestId('sleep-timer-now')).toHaveText('꺼짐');
+  await expect(page.getByText('뒤에 스르르 꺼져요')).toHaveCount(0);
+  expect((await sound(page)).paused).toBe(false);
+});
+
+test('듣던 조합을 지우면 소리도 띠도 사라지고, 인터넷이 끊기면 조합이 없다고 하지 않음', async ({ page, request }) => {
+  const user = await newUser(request, 'player');
+  const a = await readyCombo(request, user, '지울 조합');
+  await readyCombo(request, user, '남는 조합');
+  await loginWeb(page, user);
+  await page.goto(`/listen/${a.id}`);
+  await page.getByTestId('listen-play').click();
+  await expect.poll(async () => (await sound(page)).paused).toBe(false);
+  await page.evaluate(() => { window.history.pushState({}, '', '/me/combos'); window.dispatchEvent(new PopStateEvent('popstate')); });
+  await expect(page.getByTestId('player-bar')).toContainText('지울 조합');
+  page.once('dialog', (d) => d.accept());
+  await page.getByTestId(`my-combo-${a.id}`).getByRole('button', { name: '삭제' }).click();
+  await expect(page.getByTestId('player-bar')).toHaveCount(0);
+  expect((await sound(page)).paused).toBe(true);
+  await expect(page.getByTestId(`my-combo-${a.id}`)).toHaveCount(0);
+
+  await page.route(/\/api\/v1\/playlists\?/, (r) => r.abort());
+  await page.reload();
+  await expect(page.getByTestId('load-failed')).toContainText('인터넷에 연결되지 않았어요');
+  await page.unrouteAll();
+  await page.getByTestId('load-retry').click();
+  await expect(page.getByText('남는 조합')).toBeVisible();
+});
+
 test.describe('아이폰 홈 화면에서 연 사이트', () => {
   test.use({
     viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true,

@@ -2,11 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { InstallBanner, ReturnBanner } from '../components/common/Install';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { catalogApi, playlistApi, recommendApi, sleepApi } from '../api/api';
+import { catalogApi, errorMessage, playlistApi, recommendApi, sleepApi } from '../api/api';
 import BlockLoader from '../components/brand/BlockLoader';
 import { BlockRow } from '../components/block/BlockShelves';
 import AppSection from '../components/home/AppSection';
 import FeaturedBench from '../components/home/FeaturedBench';
+import LoadFailed from '../components/common/LoadFailed';
 import Hero from '../components/home/Hero';
 import QuickStart from '../components/home/QuickStart';
 import SellSection from '../components/home/SellSection';
@@ -34,18 +35,21 @@ function HomePage() {
   const [mine, setMine] = useState(isAuthenticated ? null : []);
   // 아침 카드(어젯밤 잘 잤어요?)도 같이 받아서 한 번에 그림. 뒤늦게 위로 끼어들면 보던 화면이 밀림 (늦으면 1초까지만 기다림)
   const [night, setNight] = useState(null);
+  const [failed, setFailed] = useState(null); // 내 조합을 못 받음 → 처음 온 사람 화면이 아니라 이유를 보여 줌
+  const [again, setAgain] = useState(0);
   useEffect(() => {
     setNight(null);
+    setFailed(null);
     if (!isAuthenticated) { setMine([]); return undefined; }
     let alive = true;
     const asked = sleepApi.pending().catch(() => null).then((n) => { if (alive) setNight(n); });
     const late = new Promise((done) => { setTimeout(done, 1000); });
-    playlistApi.mine().then((p) => p.content || []).catch(() => []).then(async (list) => {
+    playlistApi.mine().then((p) => p.content || []).catch((e) => { if (alive) setFailed(errorMessage(e)); return []; }).then(async (list) => {
       await Promise.race([asked, late]);
       if (alive) setMine(list);
     });
     return () => { alive = false; };
-  }, [isAuthenticated]);
+  }, [isAuthenticated, again]);
   const returning = isAuthenticated && mine?.length > 0;
   // 추천 조합 칸에는 남의 조합을 (내 조합은 바로 위에 있음, 남의 것이 없으면 그대로)
   const others = combos?.filter((c) => c.owner?.id !== user?.id) || [];
@@ -79,7 +83,8 @@ function HomePage() {
     <div>
       {/* 아침 한 번: 어젯밤 잘 잤어요? (어젯밤 조합을 틀었을 때만) */}
       {returning && sleepCheck}
-      {returning ? <MyCombosNow combos={mine} nickname={user?.nickname} /> : <Hero />}
+      {returning ? <MyCombosNow combos={mine} nickname={user?.nickname} />
+        : failed ? <LoadFailed message={failed} onRetry={() => setAgain((n) => n + 1)} className="page pb-10 pt-14 sm:pt-20" /> : <Hero />}
       <InstallBanner />
       <ReturnBanner />
       {!returning && sleepCheck}
@@ -91,7 +96,7 @@ function HomePage() {
       {returning && <Tonight className={GAP} />}
 
       {/* 첫 조합 바로 만들기: 트리거를 고르면 바로 쌓아서 듣기 */}
-      {groups.length > 0 && !returning && <QuickStart groups={groups} className="mt-14 sm:mt-20" />}
+      {groups.length > 0 && !returning && !failed && <QuickStart groups={groups} className="mt-14 sm:mt-20" />}
 
       {featured.length > 0 && <div className={GAP}><FeaturedBench combos={featured} /></div>}
 
