@@ -7,7 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
-const { APP, BODY, BATTERY, inline, sleep, newUser, item, onTop, stack, openApp, playPart } = require('./app-shots');
+const { APP, BODY, BATTERY, inline, sleep, newUser, item, onTop, stack, openApp, snap, playPart } = require('./app-shots');
 
 const OUT = path.resolve(process.argv[2] || '.');
 const COMBOS = {
@@ -26,15 +26,15 @@ async function shoot(browser, lang) {
   ]);
   // 아이폰처럼 위 상태 표시줄 47 · 아래 빈 줄 34를 뺀 크기 (아래쪽은 나무 받침에 가려짐)
   const page = await openApp(browser, lang, user, main.id, { width: 390, height: 763 });
-  const shots = { b: await page.screenshot() };
+  const shots = { b: await snap(page) };
   await page.goto(`${APP}/editor/${main.id}`);
   await sleep(3500);
-  shots.c = await page.screenshot();
+  shots.c = await snap(page);
   await page.goto(`${APP}/player/${main.id}`);
   await sleep(3000);
   await playPart(page);
-  shots.a = await page.screenshot();
-  await page.context().close();
+  shots.a = await snap(page);
+  await page.page().context().close();
 
   const frame = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
   for (const name of ['a', 'b', 'c']) {

@@ -13,7 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
-const { APP, BODY, BATTERY, inline, sleep, call, newUser, item, onTop, stack, openApp, playPart } = require('./app-shots');
+const { APP, BODY, BATTERY, inline, sleep, call, newUser, item, onTop, stack, openApp, snap, playPart } = require('./app-shots');
 
 const OUT = path.resolve(process.env.OUT || path.join(__dirname, '..', '..', 'store'));
 const HERO = path.join(__dirname, '..', '..', 'frontend', 'src', 'assets', 'hero');
@@ -32,9 +32,12 @@ const SCREENS = [
   { name: 'combos', light: '#B07CFF', ko: ['남이 쌓은 조합도<br>한 번에 담기', '들어 보고 마음에 들면 내 조합으로'], en: ['Keep a whole combo<br>in one tap', 'Listen first, save what you like'] },
 ];
 
+/** 찍는 앱 화면의 높이 (가로 390, 상태 표시줄 빼고. 요즘 아이폰과 같은 비율) */
+const SCREEN = 790;
+
 const COMBOS = {
   ko: ['잠들기 전 탭핑 + 빗소리', '비 오는 숲속의 밤'],
-  en: ['Tapping + rain before bed', 'Rainy forest night'],
+  en: ['Tapping in the rain', 'Rainy forest night'],
 };
 const TONIGHT_LINE = { ko: '비 오는 날 카페에서 책 읽는 느낌', en: 'Reading in a café on a rainy day' };
 const FEATURE = {
@@ -56,27 +59,34 @@ async function prepare(lang) {
   return { user, main };
 }
 
-/** 앱 화면 찍기 (390×750의 3배, 위에 상태 표시줄 44를 붙여 휴대폰 한 화면으로) */
+/** 앱 화면 찍기 (3배, 위에 상태 표시줄 44를 붙여 휴대폰 한 화면으로) */
 async function capture(browser, lang, { user, main }) {
-  const page = await openApp(browser, lang, user, main.id, { width: 390, height: 750 });
+  const page = await openApp(browser, lang, user, main.id, { width: 390, height: SCREEN });
   const shots = {};
-  const snap = async (name) => { shots[name] = await page.screenshot({ type: 'png' }); };
+  const keep = async (name) => { shots[name] = await snap(page); };
 
-  await snap('home');
+  await keep('home');
   await page.getByTestId('tonight').scrollIntoViewIfNeeded();
   await page.getByTestId('tonight-input').fill(TONIGHT_LINE[lang]);
   await page.evaluate(() => document.activeElement && document.activeElement.blur());
-  await page.getByTestId('tonight').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  // 조합 이름 줄이 머리글 바로 아래에 오게 (머리글 뒤로 블록 사진이 반쯤 걸리지 않게)
+  const head = await page.getByTestId('tab-header').boundingBox();
+  const name = await page.getByText(COMBOS[lang][0], { exact: true }).first().boundingBox();
+  await page.getByTestId('tonight').evaluate((el, by) => {
+    let box = el.parentElement;
+    while (box && !(box.scrollHeight > box.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+    if (box) box.scrollTop += by;
+  }, name.y - (head.y + head.height) - 17);
   await sleep(600);
-  await snap('tonight');
+  await keep('tonight');
 
   for (const [route, name, wait] of [['/explore', 'shop', 2500], [`/editor/${main.id}`, 'editor', 3500], [`/player/${main.id}`, 'player', 3000], ['/combos', 'combos', 2500]]) {
     await page.goto(APP + route);
     await sleep(wait);
     if (name === 'player') await playPart(page);
-    await snap(name);
+    await keep(name);
   }
-  await page.context().close();
+  await page.page().context().close();
   return shots;
 }
 
@@ -93,11 +103,11 @@ function frameHtml(png, light, [title, sub], width, height) {
   const size = Math.round(width * 0.083);
   const phoneTop = Math.round(top + size * 2.5 + width * 0.105);
   const phoneHeight = height - phoneTop - Math.round(height * 0.035);
-  const k = phoneHeight / (750 + 44 + 14);   // 화면 1pt = k px (테두리 7씩)
+  const k = phoneHeight / (SCREEN + 44 + 14);   // 화면 1pt = k px (테두리 7씩)
   return `<!doctype html><html><head><meta charset="utf-8"><style>${base()}
     body { width: ${width}px; height: ${height}px; text-align: center; }
     .wall { position: absolute; left: 0; top: 0; width: 100%; height: 62%; object-fit: cover; object-position: 50% 0; filter: brightness(1.7) saturate(.6);
-      -webkit-mask-image: linear-gradient(#000 55%, transparent); opacity: .75; }
+      -webkit-mask-image: linear-gradient(#000 40%, transparent 78%); opacity: .75; }
     .light { position: absolute; left: -25%; right: -25%; top: ${Math.round(height * 0.12)}px; height: ${Math.round(height * 0.62)}px;
       background: radial-gradient(50% 50% at 50% 46%, ${light}D8, ${light}7A 42%, ${light}2B 66%, transparent 88%); }
     h1 { position: absolute; left: 0; right: 0; top: ${top}px; font-size: ${size}px; line-height: 1.25; }

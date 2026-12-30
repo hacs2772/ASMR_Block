@@ -13,6 +13,8 @@ const fs = require('fs');
 const API = (process.env.API || 'http://localhost:8080/api/v1').replace(/\/$/, '');
 const APP = (process.env.APP || 'http://localhost:8081').replace(/\/$/, '');
 const BODY = process.env.BODY_FONT;
+/** 앱 칸 둘레에 두는 여백 (흐린 유리가 끝까지 제대로 그려지게) */
+const EDGE = 80;
 
 const inline = (file, type) => `data:${type};base64,${fs.readFileSync(file).toString('base64')}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -69,9 +71,13 @@ async function stack(token, lang, combos) {
   return made;
 }
 
-/** 휴대폰 크기 브라우저로 로그인하고, 홈에 그 조합이 크게 보일 때까지 기다림 */
+/**
+ * 휴대폰 크기 화면으로 로그인하고, 홈에 그 조합이 크게 보일 때까지 기다림.
+ * 돌려주는 것 = 앱이 든 칸(frame): goto·getByTestId 등은 그대로, 사진은 snap(app)으로.
+ * (앱을 더 큰 창 안의 칸에 넣는 까닭: 그래픽 카드 없는 브라우저는 창 끝에 붙은 흐린 유리(아래 탭)를 덜 흐리게 그려서 뒤 글자가 겹쳐 보임)
+ */
 async function openApp(browser, lang, user, comboId, viewport) {
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 3, locale: lang === 'ko' ? 'ko-KR' : 'en-US' });
+  const ctx = await browser.newContext({ viewport: { width: viewport.width + 2 * EDGE, height: viewport.height + 2 * EDGE }, deviceScaleFactor: 3, locale: lang === 'ko' ? 'ko-KR' : 'en-US' });
   await ctx.addInitScript(() => {
     try { localStorage.setItem('asmr.guide.welcome.v1', 'done'); localStorage.setItem('asmr.guide.editor.v1', 'done'); } catch { /* 없어도 됨 */ }
   });
@@ -85,8 +91,11 @@ async function openApp(browser, lang, user, comboId, viewport) {
     const body = (await res.text()).replaceAll('ASMR Block 샘플', 'ASMR Block').replaceAll(' · 샘플 소리', '').replaceAll(' · sample sound', '');
     return route.fulfill({ response: res, body });
   });
-  const page = await ctx.newPage();
-  await page.goto(APP + '/');
+  await ctx.route(`${APP}/__frame`, (route) => route.fulfill({ contentType: 'text/html', body:
+    `<body style="margin:${EDGE}px;background:#0F0C0A"><iframe name="app" src="/" style="display:block;border:0;width:${viewport.width}px;height:${viewport.height}px"></iframe></body>` }));
+  const outer = await ctx.newPage();
+  await outer.goto(`${APP}/__frame`);
+  const page = outer.frame({ name: 'app' });
   await page.getByTestId('home-login').click();
   await page.getByPlaceholder('email@example.com').fill(user.email);
   await page.locator('input[type="password"]').fill(user.password);
@@ -97,16 +106,19 @@ async function openApp(browser, lang, user, comboId, viewport) {
   return page;
 }
 
+/** 앱이 든 칸만 찍기 */
+const snap = (app) => app.page().locator('iframe').screenshot({ type: 'png' });
+
 /** 틀어 놓은 모습: 첫 블록 위에 다른 소리가 겹치는 곳(2분쯤)부터 재생 → 들리는 블록에만 불이 켜짐 */
 async function playPart(page) {
   await page.getByTestId('player-play').click();
   await sleep(700);
   const art = await page.getByTestId('timeline-art').boundingBox();
-  await page.mouse.click(art.x + 114, art.y + art.height - 90);
+  await page.page().mouse.click(art.x + 114, art.y + art.height - 90);
   await sleep(2500);
 }
 
 /** 상태 표시줄의 배터리 */
 const BATTERY = '<svg viewBox="0 0 25 12" fill="none"><rect x=".5" y=".5" width="21" height="11" rx="3.2" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="15" height="8" rx="1.9" fill="currentColor"/><path d="M23.2 4v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" fill="currentColor" opacity=".5"/></svg>';
 
-module.exports = { APP, BODY, BATTERY, inline, sleep, call, newUser, item, onTop, stack, openApp, playPart };
+module.exports = { APP, BODY, BATTERY, inline, sleep, call, newUser, item, onTop, stack, openApp, snap, playPart };
