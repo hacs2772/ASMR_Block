@@ -87,5 +87,5 @@ test('휴대폰 녹음: 녹음 버튼 소리는 미리 빼 두고, 저절로 붙
   await expect(page.getByTestId('sell-title')).toHaveValue('');
   // 의견 버튼이 손잡이를 덮지 않음
   await expect(page.getByTestId('trimmer')).toBeInViewport();
-  await expect(page.getByTestId('feedback-fab')).toHaveCount(0);
+  await expect(page.getByTestId('feedback-fab')).toBeHidden();
 });

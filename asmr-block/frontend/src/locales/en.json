@@ -34,6 +34,14 @@
     "betaFailed": "Couldn't start the beta.",
     "signupFailed": "Couldn't sign up."
   },
+  "tabs": {
+    "label": "Tabs",
+    "home": "Home",
+    "shop": "Shop",
+    "combos": "Combos",
+    "edit": "Build",
+    "sell": "Sell"
+  },
   "nav": {
     "back": "Back",
     "shop": "Block Shop",
@@ -195,7 +203,6 @@
     "title": "Report",
     "what": "What are you reporting?",
     "thisTarget": "This {{type}}",
-    "owner": "Uploader @{{nickname}}",
     "reasons": "Reason",
     "detail": "Details help us check faster (optional, e.g. a link to the original video)",
     "anonymous": "The person you report won't know it was you.",
@@ -404,7 +411,7 @@
     "lead": "What kind of night do you want? Describe it in one line and we'll pick matching blocks and stack them in two rows.",
     "leadAi": "What kind of night do you want? Describe it in one line and we'll pick matching blocks and stack them in two rows.",
     "inputLabel": "The feeling you want tonight",
-    "placeholder": "e.g. Reading in a café on a rainy day",
+    "placeholder": "e.g. A café on a rainy day",
     "go": "Stack this feeling",
     "taste": "Stack my taste",
     "building": "Stacking…",
@@ -446,7 +453,7 @@
     "mainRow": "Main row",
     "layerRow": "Block on top",
     "playing": "Playing",
-    "empty": "Tap a block below to snap in the first one",
+    "empty": "Tap a block below to add it",
     "airHint": "Tap to put a block on top here"
   },
   "trim": {
@@ -1163,7 +1170,7 @@
     "bio": "One-line intro",
     "bioPlaceholder": "e.g. I record on rainy nights",
     "links": "Links (up to 3)",
-    "linkPlaceholder": "youtube.com/@channel",
+    "linkPlaceholder": "youtube.com/@me",
     "save": "Save profile",
     "saved": "Profile saved",
     "view": "View my creator page",

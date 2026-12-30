@@ -59,7 +59,7 @@ function Board() {
             {/* 블록 위 빈 곳: 누르면 "여기에 얹기" (끌기가 어려운 사람도 둘째 줄을 쌓을 수 있게) */}
             {main.length > 0 && <div className="board-air" onClick={onAirClick} role="presentation" title={t('board.airHint')} data-testid="lane" />}
             {empty && !slot && (
-              <span className="drop-slot" style={{ '--x': 0, '--n': 4 }}><span className="absolute inset-0 flex items-center px-4 text-[15px] leading-snug text-muted">{t('board.empty')}</span></span>
+              <span className="drop-slot" style={{ '--x': 0, '--n': 6 }}><span className="absolute inset-0 flex items-center px-4 text-[15px] leading-snug text-muted">{t('board.empty')}</span></span>
             )}
             {main.map((item) => (
               <BoardBrick key={item.key} row="main" item={item} place={places.get(item.key) || slot} moving={source?.key === item.key} u={u} enter={!initialKeys.has(item.key)} />

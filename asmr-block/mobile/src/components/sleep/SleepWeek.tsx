@@ -8,7 +8,7 @@ import { sleepApi } from '@/api/endpoints';
 import { queries } from '@/api/queries';
 import { Setting } from '@/components/profile/Setting';
 import { GoodComboRow } from '@/components/sleep/GoodNightCombos';
-import { Figures, LitDot, TextTabs } from '@/components/ui';
+import { Figures, LitDot, Segmented } from '@/components/ui';
 import { notify } from '@/lib/dialog';
 import { categoryName } from '@/lib/labels';
 import type { SleepReport } from '@/api/types';
@@ -73,7 +73,7 @@ export function SleepWeek() {
           {selected.combos.length > 0 ? (
             <Text style={styles.line} numberOfLines={1}>{t('sleepLog.listenedCombos', { combos: selected.combos.map((c) => c.title).join(', ') })}</Text>
           ) : null}
-          <TextTabs wrap edge={0} value={ratingOf(selected.rating)?.key ?? null}
+          <Segmented style={{ marginTop: 12 }} value={ratingOf(selected.rating)?.key ?? null}
             onChange={(key) => { const r = RATINGS.find((x) => x.key === key); if (r) void rate(selected.night, r.value); }}
             items={RATINGS.map((r) => ({ key: r.key, label: t(`sleepLog.${r.key}`), testID: `sleep-rate-${r.key}` }))} />
         </View>

@@ -1,9 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState, type ComponentProps, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
+import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { Text } from '@/components/AppText';
+import { NATIVE } from '@/components/brand/light';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { lightOf } from '@/lib/glass';
+import { tick } from '@/lib/haptics';
 import { colors, display, glow, radius, space } from '@/theme';
 
 /**
@@ -51,7 +54,7 @@ export function Button({ title, onPress, variant = 'primary', icon, loading, dis
   );
 }
 
-/** 글자 버튼 (얇은 밑줄) */
+/** 글자 버튼: 밑줄 없이 불빛 색 글자 */
 export function TextButton({ title, onPress, disabled, loading, color = colors.primaryText, style, textStyle, testID, accessibilityLabel, role = 'button' }: {
   title: string; onPress: () => void; disabled?: boolean; loading?: boolean; color?: string; style?: StyleProp<ViewStyle>; textStyle?: StyleProp<TextStyle>;
   testID?: string; accessibilityLabel?: string; role?: 'button' | 'link';
@@ -59,7 +62,7 @@ export function TextButton({ title, onPress, disabled, loading, color = colors.p
   return (
     <Pressable testID={testID} accessibilityRole={role} accessibilityLabel={accessibilityLabel ?? title} onPress={onPress} disabled={disabled || loading} hitSlop={6}
       style={({ pressed }) => [styles.textButton, pressed && { opacity: 0.6 }, (disabled || loading) && styles.off, style]}>
-      <View style={styles.underline}><Text style={[styles.textButtonText, { color }, textStyle]}>{title}</Text></View>
+      <Text style={[styles.textButtonText, { color }, textStyle]}>{title}</Text>
     </Pressable>
   );
 }
@@ -209,14 +212,99 @@ export function Figures({ items, columns = 2, style }: { items: FigureItem[]; co
   );
 }
 
-/** 켜고 끄기 */
+/** 값이 바뀌면 그 자리로 미끄러지는 0~1 ("동작 줄이기"면 바로) */
+function useSlide(to: number) {
+  const calm = useReduceMotion();
+  const [at] = useState(() => new Animated.Value(to));
+  useEffect(() => {
+    if (calm) { at.setValue(to); return undefined; }
+    const run = Animated.timing(at, { toValue: to, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVE });
+    run.start();
+    return () => run.stop();
+  }, [at, calm, to]);
+  return at;
+}
+
+const SWITCH = { width: 51, height: 31, knob: 27 };
+/** 켜고 끄기 (아이폰 스위치와 같은 크기) */
 export function Toggle({ value, onChange, label, disabled, testID }: { value: boolean; onChange: (value: boolean) => void; label: string; disabled?: boolean; testID?: string }) {
+  const at = useSlide(value ? 1 : 0);
   return (
     <Pressable accessibilityRole="switch" accessibilityState={{ checked: value, disabled: !!disabled }} aria-checked={value} accessibilityLabel={label}
-      onPress={() => onChange(!value)} disabled={disabled} hitSlop={10} testID={testID}
-      style={[styles.track, { backgroundColor: value ? colors.switchOn : colors.switchOff }, disabled && styles.off]}>
-      <View style={[styles.knob, value ? styles.knobOn : null]} />
+      onPress={() => { tick(); onChange(!value); }} disabled={disabled} hitSlop={10} testID={testID} style={[styles.track, disabled && styles.off]}>
+      <Animated.View style={[styles.trackOn, { opacity: at }]} />
+      <Animated.View style={[styles.knob, { backgroundColor: value ? colors.knobOn : colors.knobOff },
+        { transform: [{ translateX: at.interpolate({ inputRange: [0, 1], outputRange: [0, SWITCH.width - SWITCH.knob - 4] }) }] }]} />
     </Pressable>
+  );
+}
+
+/** 둘·셋(많아야 넷) 중 하나: 한 홈 안에서 고른 칸이 미끄러짐. 고를 것이 많거나 길면 TextTabs */
+export function Segmented<K extends string>({ items, value, onChange, style, testID }: {
+  items: { key: K; label: string; testID?: string }[]; value: K | null; onChange: (key: K) => void; style?: StyleProp<ViewStyle>; testID?: string;
+}) {
+  const [width, setWidth] = useState(0);
+  const index = items.findIndex((it) => it.key === value);
+  const at = useSlide(Math.max(0, index));
+  const cell = (width - 4) / items.length;
+  return (
+    <View style={[styles.segments, style]} testID={testID} accessibilityRole="tablist" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      {index >= 0 && width > 0 ? <Animated.View style={[styles.segmentOn, { width: cell, transform: [{ translateX: Animated.multiply(at, cell) }] }]} /> : null}
+      {items.map((it) => (
+        <Pressable key={it.key} accessibilityRole="tab" accessibilityState={{ selected: value === it.key }} aria-selected={value === it.key} hitSlop={{ top: 4, bottom: 4 }}
+          onPress={() => { if (value !== it.key) tick(); onChange(it.key); }} style={styles.segment} testID={it.testID}>
+          <Text style={[styles.segmentText, value === it.key && { color: colors.text }]} numberOfLines={1}>{it.label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/** 묶음 목록 (설정처럼 줄이 이어진 판): 안에 ListRow. 줄 사이 선은 글이 시작하는 곳부터 */
+export function ListGroup({ title, note, children, style, testID }: { title?: string; note?: string; children: ReactNode; style?: StyleProp<ViewStyle>; testID?: string }) {
+  return (
+    <View style={style} testID={testID}>
+      {title ? <Text style={styles.groupTitle} accessibilityRole="header">{title}</Text> : null}
+      <View style={styles.group}>{children}</View>
+      {note ? <Text style={styles.groupNote}>{note}</Text> : null}
+    </View>
+  );
+}
+
+/** 목록 한 줄: 이름 + (작은 설명), 오른쪽에 값·스위치. onPress를 주면 눌러서 들어가는 줄(› 표시) */
+export function ListRow({ title, hint, value, onPress, children, first, color, testID, valueTestID, accessibilityLabel, role = 'link' }: {
+  title: string; hint?: string | null; value?: string | null; onPress?: () => void; children?: ReactNode;
+  /** 묶음의 맨 윗줄 (위에 선이 없음) */
+  first?: boolean;
+  /** 글자 색 (그 자리에서 하는 일이면 불빛 색, 이때는 › 없음) */
+  color?: string; testID?: string; valueTestID?: string; accessibilityLabel?: string; role?: 'link' | 'button';
+}) {
+  const body = (
+    <View style={[styles.listRow, first && { borderTopWidth: 0 }]}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={[styles.settingTitle, color ? { color } : null]}>{title}</Text>
+        {hint ? <Text style={styles.settingHint}>{hint}</Text> : null}
+      </View>
+      {value ? <Text style={styles.listValue} numberOfLines={1} testID={valueTestID}>{value}</Text> : null}
+      {children}
+      {onPress && !color ? <Ionicons name="chevron-forward" size={17} color={colors.faint} style={{ marginLeft: -6, marginRight: -4 }} /> : null}
+    </View>
+  );
+  if (!onPress) return <View testID={testID}>{body}</View>;
+  return (
+    <Pressable accessibilityRole={role} accessibilityLabel={accessibilityLabel} onPress={onPress} testID={testID}
+      style={({ pressed }) => (pressed ? { backgroundColor: colors.press } : null)}>{body}</Pressable>
+  );
+}
+
+/** 찾기 칸: 돋보기 + 글, 쓰면 오른쪽에 지우기 */
+export function SearchField({ value, onChangeText, clearLabel, style, ...props }: Omit<TextInputProps, 'style'> & { value: string; onChangeText: (text: string) => void; clearLabel: string; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[styles.search, style]}>
+      <Ionicons name="search" size={18} color={colors.muted} />
+      <TextInput placeholderTextColor={colors.muted} maxFontSizeMultiplier={1.35} {...props} value={value} onChangeText={onChangeText} returnKeyType="search" style={styles.searchInput} />
+      {value ? <IconButton icon="close-circle" size={18} color={colors.muted} label={clearLabel} onPress={() => onChangeText('')} style={{ marginRight: -4 }} /> : null}
+    </View>
   );
 }
 
@@ -237,7 +325,7 @@ export function SettingRow({ title, hint, children, style, testID }: { title: st
 export function Field({ style, onFocus, onBlur, ...props }: TextInputProps) {
   const [focused, setFocused] = useState(false);
   return (
-    <TextInput placeholderTextColor={colors.faint} {...props}
+    <TextInput placeholderTextColor={colors.muted} maxFontSizeMultiplier={1.35} {...props}
       onFocus={(e) => { setFocused(true); onFocus?.(e); }} onBlur={(e) => { setFocused(false); onBlur?.(e); }}
       style={[styles.field, props.multiline && styles.fieldTall, focused && styles.fieldOn, style]} />
   );
@@ -284,25 +372,24 @@ const styles = StyleSheet.create({
   setting: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 60, paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.border },
   settingTitle: { color: colors.text, fontSize: 16, lineHeight: 22 },
   settingHint: { color: colors.muted, fontSize: 14, lineHeight: 20, marginTop: 2 },
-  button: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, paddingHorizontal: 18, borderRadius: radius.md },
+  button: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, paddingHorizontal: 18, borderRadius: radius.md },
   compact: { minHeight: 40, paddingHorizontal: 15, borderRadius: 9 },
   main: { boxShadow: glow.button },
   fill: { borderRadius: radius.md },
   line: { borderWidth: 1, borderColor: colors.hairStrong, backgroundColor: colors.wash },
-  pressed: { transform: [{ translateY: 1 }], opacity: 0.86 },
+  pressed: { transform: [{ scale: 0.985 }], opacity: 0.8 },
   off: { opacity: 0.4 },
   buttonText: { fontSize: 16, lineHeight: 21, fontWeight: '500', flexShrink: 1 },
   mainText: { fontWeight: '600' },
   compactText: { fontSize: 15, lineHeight: 20 },
   textButton: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  underline: { borderBottomWidth: 1, borderBottomColor: colors.underline },
-  textButtonText: { fontSize: 15, lineHeight: 21 },
+  textButtonText: { fontSize: 16, lineHeight: 22 },
   iconButton: { padding: 6, alignItems: 'center', justifyContent: 'center' },
   play: { alignItems: 'center', justifyContent: 'center', boxShadow: glow.play },
   dotGlow: { boxShadow: glow.dot },
   chip: {
     minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 13, borderRadius: 9,
-    borderWidth: 1, borderColor: colors.hair,
+    borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.fill,
   },
   chipSmall: { minHeight: 36, paddingHorizontal: 12 },
   chipOn: { borderColor: colors.litLine, backgroundColor: colors.primarySoft },
@@ -328,19 +415,34 @@ const styles = StyleSheet.create({
   foldHead: { minHeight: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
   foldTitle: { color: colors.text, fontSize: 16, lineHeight: 22, fontWeight: '500', flexShrink: 1 },
   figures: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 24 },
-  figure: { minWidth: 0, paddingRight: 8 },
+  // 이름이 두 줄인 칸이 있어도 숫자 높이는 나란히
+  figure: { minWidth: 0, paddingRight: 8, justifyContent: 'space-between' },
   figureLine: { paddingLeft: 20, borderLeftWidth: 1, borderLeftColor: colors.hair },
   figureLine3: { paddingLeft: 14, borderLeftWidth: 1, borderLeftColor: colors.hair },
   figureLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 22 },
   figureLabel: { color: colors.muted, fontSize: 15, lineHeight: 21, flexShrink: 1 },
   figureValue: { ...display(26, 1.3), marginTop: 2 },
   figureSub: { color: colors.faint, fontSize: 14, lineHeight: 20 },
-  track: { width: 46, height: 26, borderRadius: 13, justifyContent: 'center' },
-  knob: { width: 20, height: 20, borderRadius: 10, marginLeft: 3, backgroundColor: colors.knobOff },
-  knobOn: { marginLeft: 23, backgroundColor: colors.knobOn, boxShadow: glow.knob },
+  track: { width: SWITCH.width, height: SWITCH.height, borderRadius: SWITCH.height / 2, justifyContent: 'center', backgroundColor: colors.switchOff },
+  trackOn: { ...StyleSheet.absoluteFill, borderRadius: SWITCH.height / 2, backgroundColor: colors.switchOn },
+  knob: { width: SWITCH.knob, height: SWITCH.knob, borderRadius: SWITCH.knob / 2, marginLeft: 2, boxShadow: glow.knob },
+  segments: { flexDirection: 'row', padding: 2, borderRadius: 10, backgroundColor: colors.fill },
+  segmentOn: { position: 'absolute', left: 2, top: 2, bottom: 2, borderRadius: 8, backgroundColor: colors.segment, boxShadow: glow.knob },
+  segment: { flex: 1, minHeight: 36, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
+  segmentText: { color: colors.muted, fontSize: 15, lineHeight: 20, fontWeight: '500' },
+  group: { borderRadius: radius.lg, backgroundColor: colors.card, overflow: 'hidden' },
+  groupTitle: { ...display(20), marginBottom: 12 },
+  groupNote: { color: colors.faint, fontSize: 14, lineHeight: 20, marginTop: 10, marginHorizontal: 16 },
+  listRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52, marginLeft: 16, paddingRight: 16, paddingVertical: 11,
+    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderStrong,
+  },
+  listValue: { color: colors.muted, fontSize: 16, lineHeight: 22, flexShrink: 1, maxWidth: '58%' },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 44, paddingLeft: 13, paddingRight: 8, borderRadius: 11, backgroundColor: colors.fill },
+  searchInput: { flex: 1, minWidth: 0, minHeight: 44, color: colors.text, fontSize: 16, paddingVertical: 0 },
   field: {
     color: colors.text, fontSize: 16, minHeight: 50, paddingHorizontal: 15, paddingVertical: 12, borderRadius: radius.md,
-    borderWidth: 1, borderColor: colors.hairStrong, backgroundColor: colors.wash,
+    borderWidth: 1, borderColor: colors.hair, backgroundColor: colors.fill,
   },
   fieldTall: { minHeight: 96, textAlignVertical: 'top', lineHeight: 23 },
   fieldOn: { borderColor: colors.litLineStrong },

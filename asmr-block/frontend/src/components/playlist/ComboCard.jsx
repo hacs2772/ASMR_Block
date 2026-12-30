@@ -4,7 +4,7 @@ import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { errorMessage, playlistApi } from '../../api/api';
 import useGoLogin from '../../hooks/useGoLogin';
-import { formatLength, listenLabel } from '../../lib/blocks';
+import { formatLength, keepFacts, listenLabel } from '../../lib/blocks';
 import useAuthStore from '../../store/authStore';
 import Bench from '../brand/Bench';
 import { useBuy } from '../coin/BuyModal';
@@ -18,7 +18,7 @@ function ComboCard({ combo, showOwner = true, status, actions, testId }) {
   const meta = [
     t('common.loop', { length: formatLength(combo.totalDuration) }),
     combo.listenMinutes > 0 ? t('common.repeat', { time: listenLabel(combo.listenMinutes) }) : null,
-  ].filter(Boolean).join(', ');
+  ].filter(Boolean).map(keepFacts).join(', ');
   const heard = [
     combo.collect?.collectCount > 0 ? t('combo.collectors', { count: combo.collect.collectCount }) : null,
     combo.recentPlays ? t('combo.weekPlays', { count: combo.recentPlays }) : null,
@@ -29,10 +29,10 @@ function ComboCard({ combo, showOwner = true, status, actions, testId }) {
       <Link to={`/listen/${combo.id}`} className="lightable bench-card" aria-label={t('combo.listenTo', { title: combo.title })}>
         <Bench combo={combo} u={24} glow style={{ '--s': 1.5, '--h': 7.4 }} />
       </Link>
-      <div className="mt-4 flex items-start gap-5">
-        <div className="min-w-0 flex-1">
+      <div className="mt-4 flex flex-wrap items-start gap-x-5 gap-y-1">
+        <div className="min-w-[190px] flex-1">
           <Link to={`/listen/${combo.id}`} className="line-clamp-2 text-[19px] font-medium leading-snug hover:text-lamp-text">{combo.title}</Link>
-          <p className="mt-1 text-[15px] text-muted">{meta}{showOwner && combo.owner?.nickname ? `, @${combo.owner.nickname}` : ''}</p>
+          <p className="mt-1 text-[15px] text-muted">{meta}{showOwner && combo.owner?.nickname ? <>, <span className="inline-block max-w-full truncate align-bottom">@{combo.owner.nickname}</span></> : ''}</p>
           {(status || heard.length > 0) && <p className="mt-0.5 text-[14px] text-faint">{status || heard.join(', ')}</p>}
         </div>
         {actions || <CollectComboButton combo={combo} className="mt-0.5 shrink-0" />}

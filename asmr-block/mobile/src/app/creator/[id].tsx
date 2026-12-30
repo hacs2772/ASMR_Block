@@ -9,13 +9,14 @@ import { usePreview } from '@/audio/usePreview';
 import { BlockLoader } from '@/components/BlockLoader';
 import { BlockLabel, ShelfRow, SingleShelf, useShelves } from '@/components/BlockShelf';
 import { headerEnd } from '@/components/HeaderActions';
-import { Button, EmptyState, IconButton, SectionTitle, TextButton, TextTabs } from '@/components/ui';
+import { Button, EmptyState, IconButton, SectionTitle, TextButton, Segmented } from '@/components/ui';
 import { notify } from '@/lib/dialog';
 import { shareLink, shareLinks } from '@/lib/share';
 import { useAuth } from '@/store/auth';
 import { useHidden } from '@/store/hidden';
 import { colors, display, space } from '@/theme';
 import { useTranslation } from 'react-i18next';
+import { keepFacts } from '@/lib/format';
 import { categoryName } from '@/lib/labels';
 import { SimilarBlocks } from '@/components/SimilarBlocks';
 import { CreatorLinks } from '@/components/CreatorLinks';
@@ -123,12 +124,12 @@ export default function CreatorScreen() {
         {c.bio ? <Text style={styles.bio} testID="creator-bio">{c.bio}</Text> : null}
         {triggers ? <Text style={styles.records}>{t('creator.records', { triggers })}</Text> : null}
         <CreatorLinks links={c.links} nickname={c.nickname} />
-        <Text style={styles.stats} testID="creator-stats">{t('creator.stats', { blocks: c.blockCount, collectors: c.collectorCount, plays: c.playCount })}</Text>
-        <Text style={[styles.stats, { marginTop: 0 }]} testID="creator-follow-stats">{t('creator.more', { followers: c.followerCount ?? 0, tingles: c.tingleCount ?? 0 })}</Text>
+        <Text style={styles.stats} testID="creator-stats">{keepFacts(t('creator.stats', { blocks: c.blockCount, collectors: c.collectorCount, plays: c.playCount }))}</Text>
+        <Text style={[styles.stats, { marginTop: 0 }]} testID="creator-follow-stats">{keepFacts(t('creator.more', { followers: c.followerCount ?? 0, tingles: c.tingleCount ?? 0 }))}</Text>
         {mine ? (
           <View style={styles.actions}>
             <Button title={t('creator.upload')} onPress={() => router.navigate('/upload')} />
-            <TextButton title={t('cprofile.edit')} onPress={() => router.push('/profile')} testID="creator-edit-profile" />
+            <TextButton title={t('cprofile.edit')} onPress={() => router.push('/settings/creator')} testID="creator-edit-profile" />
           </View>
         ) : null}
         {!mine && !c.hidden ? (
@@ -157,7 +158,7 @@ export default function CreatorScreen() {
       {c.hidden ? null : (
         <View style={styles.section}>
           <SectionTitle style={[styles.shelfTitle, { marginBottom: 2 }]}>{top ? t('creator.others') : t('creator.uploaded')}</SectionTitle>
-          {blocks.length > 1 ? <TextTabs value={sort} onChange={setSort} items={SORTS.map((key) => ({ key, label: t(`creator.sort.${key}`) }))} /> : null}
+          {blocks.length > 1 ? <Segmented style={styles.sorts} value={sort} onChange={setSort} items={SORTS.map((key) => ({ key, label: t(`creator.sort.${key}`) }))} /> : null}
         </View>
       )}
     </View>
@@ -201,5 +202,6 @@ const styles = StyleSheet.create({
   hiddenText: { color: colors.muted, fontSize: 15, lineHeight: 23 },
   section: { marginTop: 44 },
   shelfTitle: { marginHorizontal: space.page, marginBottom: 0 },
+  sorts: { marginHorizontal: space.page, marginTop: 12 },
   empty: { color: colors.muted, fontSize: 15, lineHeight: 23, marginTop: 12 },
 });

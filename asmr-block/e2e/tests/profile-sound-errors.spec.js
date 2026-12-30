@@ -151,6 +151,7 @@ test.describe('앱', () => {
     await expectNoSideScroll(page);
 
     await page.goto('/profile');
+    await page.getByTestId('open-creator-profile').click();
     await expect(page.getByTestId('creator-profile')).toBeVisible();
     await page.getByTestId('cprofile-bio').fill('앱에서 쓴 소개예요');
     await page.getByTestId('cprofile-link-0').fill('instagram.com/asmrblock_e2e');

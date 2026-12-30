@@ -99,7 +99,7 @@ function RequestsPage() {
         </div>
       )}
 
-      <div className="tabs no-bar mt-14 overflow-x-auto" role="tablist">
+      <div className="segs mt-14" role="tablist">
         {SORTS.map((s) => (
           <button key={s} type="button" role="tab" aria-selected={sort === s} className="tab"
             onClick={() => setSort(s)} data-testid={`requests-sort-${s}`}>{t(`requests.sort.${s}`)}</button>

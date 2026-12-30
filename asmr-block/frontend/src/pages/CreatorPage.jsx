@@ -8,7 +8,7 @@ import BlockLoader from '../components/brand/BlockLoader';
 import BlockShelves from '../components/block/BlockShelves';
 import SimilarBlocks from '../components/block/SimilarBlocks';
 import { useStopPreviewOnLeave } from '../hooks/usePreview';
-import { categoryName, unbroken } from '../lib/blocks';
+import { categoryName, keepFacts, unbroken } from '../lib/blocks';
 import { shareLink, shareLinks } from '../lib/share';
 import useHiddenStore from '../store/hiddenStore';
 import useAuthStore from '../store/authStore';
@@ -127,9 +127,9 @@ function CreatorPage() {
         {triggers.length > 0 && <p className={`${creator.bio ? 'mt-1.5' : 'mt-5'} text-muted`}>{t('creator.records', { triggers: triggers.join(', ') })}</p>}
         <CreatorLinks links={creator.links} nickname={creator.nickname} />
         <p className="mt-3 text-[15px] text-faint">
-          <span data-testid="creator-stats">{t('creator.stats', { blocks: creator.blockCount, collectors: creator.collectorCount, plays: creator.playCount })}</span>
+          <span data-testid="creator-stats">{keepFacts(t('creator.stats', { blocks: creator.blockCount, collectors: creator.collectorCount, plays: creator.playCount }))}</span>
           {'\u00A0· '}
-          <span data-testid="creator-follow-stats">{t('creator.more', { followers: creator.followerCount ?? 0, tingles: creator.tingleCount ?? 0 })}</span>
+          <span data-testid="creator-follow-stats">{keepFacts(t('creator.more', { followers: creator.followerCount ?? 0, tingles: creator.tingleCount ?? 0 }))}</span>
         </p>
 
         <div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-2">
@@ -171,7 +171,7 @@ function CreatorPage() {
         <section className="mt-16">
           <div className="page flex flex-wrap items-end justify-between gap-x-10 gap-y-2">
             <h2 className="h-section">{pinned ? t('creator.others') : t('creator.uploaded')}</h2>
-            <div className="tabs">
+            <div className="segs mt-1">
               {SORTS.map((s) => <button key={s} type="button" className="tab" aria-pressed={sort === s} onClick={() => setSort(s)}>{t(`creator.sort.${s}`)}</button>)}
             </div>
           </div>

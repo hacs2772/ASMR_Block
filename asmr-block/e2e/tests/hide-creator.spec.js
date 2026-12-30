@@ -93,8 +93,11 @@ test.describe('앱', () => {
     await expect(page.getByTestId(`block-${a.blockId}`)).toHaveCount(0);
 
     await page.goto('/profile');
+    await page.getByTestId('open-hidden').click();
     await expect(page.getByTestId('hidden-creators')).toContainText(a.creator.nickname);
     await page.getByTestId(`unhide-${a.id}`).click();
+    // 마지막 사람을 다시 보이게 하면 내 정보로 돌아가고 줄도 사라짐
     await expect(page.getByTestId('hidden-creators')).toHaveCount(0);
+    await expect(page.getByTestId('open-hidden')).toHaveCount(0);
   });
 });

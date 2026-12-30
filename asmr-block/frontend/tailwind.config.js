@@ -13,7 +13,7 @@ module.exports = {
         'line-strong': '#51483f',
         plate: '#0a0807',        // 한 단계 깊은 바탕 (사진 자리·입력 칸)
         paper: '#f5f0e7',
-        lamp: { DEFAULT: '#ffe3b3', soft: 'rgba(255,226,178,0.1)', text: '#ffe9c9' },
+        lamp: { DEFAULT: '#ffe3b3', soft: 'rgba(255,226,178,0.1)', text: '#ffcf8a' },
         ink: '#f5f0e7',
         muted: '#aea89f',
         faint: '#928b81',        // 작은 글씨도 바탕·카드에서 대비 4.5:1 넘게 (접근성)

@@ -74,7 +74,7 @@ export function useNoFabOver(name, on = true) {
   return ref;
 }
 
-/** 화면 오른쪽 아래 작은 "의견" 버튼 (편집기·관리자 화면, 소리를 듣는 동안, 가리면 안 되는 줄이 보일 때는 숨김) */
+/** 화면 오른쪽 아래 작은 "의견" 버튼 (본문 옆에 빈자리가 있는 넓은 PC만. 좁으면 글과 버튼을 가려서 없음: 메뉴·바닥글의 "의견 보내기"로. 편집기·관리자 화면, 소리를 듣는 동안, 가리면 안 되는 줄이 보일 때는 숨김) */
 export function FeedbackFab() {
   const { t } = useTranslation();
   const open = useFeedback((s) => s.open);
@@ -86,7 +86,7 @@ export function FeedbackFab() {
   return (
     <button type="button" onClick={open} data-testid="feedback-fab" aria-label={t('feedback.title')} title={t('feedback.title')}
       style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}
-      className="fixed right-4 z-40 flex h-12 w-12 items-center justify-center rounded-[13px] bg-card-active/95 text-ink/80 shadow-[0_0_0_1px_rgba(245,240,231,.14),0_10px_30px_rgba(0,0,0,.45)] transition hover:text-ink sm:right-8">
+      className="fixed right-4 z-40 hidden h-12 w-12 items-center justify-center rounded-[13px] bg-card-active/95 text-ink/80 shadow-[0_0_0_1px_rgba(245,240,231,.14),0_10px_30px_rgba(0,0,0,.45)] transition hover:text-ink min-[1440px]:right-6 min-[1440px]:flex">
       <IoChatbubbleOutline size={20} />
     </button>
   );

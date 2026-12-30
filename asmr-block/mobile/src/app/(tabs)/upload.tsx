@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { requestApi } from '@/api/endpoints';
 import type { SoundRequest } from '@/api/types';
@@ -8,6 +8,7 @@ import { Text } from '@/components/AppText';
 import { BetaLoginButton, useBetaOpen } from '@/components/BetaLoginButton';
 import { SingleShelf } from '@/components/BlockShelf';
 import { Button, TextButton } from '@/components/ui';
+import { LargeTitle, useTabScroll } from '@/components/TabScreen';
 import { MyUploads } from '@/components/upload/MyUploads';
 import { UploadForm } from '@/components/upload/UploadForm';
 import { WantedSounds } from '@/components/upload/WantedSounds';
@@ -32,18 +33,18 @@ export default function UploadScreen() {
   const [answering, setAnswering] = useState<SoundRequest | null>(null);
   const [groupId, setGroupId] = useState<number | null>(null);
   const params = useLocalSearchParams<{ request?: string }>();
-  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const { ref: scrollRef, top, scroll } = useTabScroll('upload');
   const formY = useRef(0);
   // 올리고 나면 방금 올린 블록(검수 중)이 보이게
   const mineY = useRef(0);
   const showMine = () => {
     // 쓰던 칸(파형 · 사진)이 비워지며 화면이 짧아진 다음에
-    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, mineY.current - 16), animated: true }), 350);
+    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, mineY.current - top - 16), animated: true }), 350);
   };
   const answer = (r: SoundRequest) => {
     setAnswering(r);
     if (r.category && groupId === null) setGroupId(r.category.id);
-    scrollRef.current?.scrollTo({ y: Math.max(0, formY.current - 16), animated: true });
+    scrollRef.current?.scrollTo({ y: Math.max(0, formY.current - top - 16), animated: true });
   };
   useEffect(() => {
     const id = Number(params.request);
@@ -55,15 +56,18 @@ export default function UploadScreen() {
   const pull = usePullRefresh(() => Promise.all(['my-uploads', 'earnings', 'sound-requests'].map((key) => queryClient.invalidateQueries({ queryKey: [key] }))));
 
   const head = (
+    <>
+    <LargeTitle>{t('nav.sellTitle')}</LargeTitle>
     <View style={styles.pad}>
       <Text style={styles.lead}>{t('upload.lead')}</Text>
       <TextButton title={t('recLink.title')} role="link" onPress={() => router.push('/recording-guide')} testID="upload-recording-guide" />
     </View>
+    </>
   );
 
   if (status !== 'signedIn') {
     return (
-      <ScrollView style={styles.screen} contentContainerStyle={{ paddingTop: 8, paddingBottom: 40 }}>
+      <ScrollView ref={scrollRef} {...scroll} style={styles.screen}>
         {head}
         <SingleShelf block={SAMPLE} u={52} on={0.92}>
           <Text style={styles.sampleTitle}>{t('upload.sampleTitle')}</Text>
@@ -77,8 +81,8 @@ export default function UploadScreen() {
     );
   }
   return (
-    <ScrollView ref={scrollRef} style={styles.screen} contentContainerStyle={{ paddingTop: 8, paddingBottom: 56 }} keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl {...pull} />}>
+    <ScrollView ref={scrollRef} {...scroll} style={styles.screen} keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl {...pull} progressViewOffset={top} />}>
       {head}
       <View style={{ marginTop: 14 }} onLayout={(e) => { formY.current = e.nativeEvent.layout.y; }}>
         <UploadForm answering={answering} onAnswerEnd={() => setAnswering(null)} onUploaded={showMine} groupId={groupId} setGroupId={setGroupId} />

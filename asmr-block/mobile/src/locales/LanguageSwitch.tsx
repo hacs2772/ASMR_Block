@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { TextTabs } from '@/components/ui';
+import { Segmented } from '@/components/ui';
 import { useAuth } from '@/store/auth';
 import { LANGS, type Lang } from '.';
 
@@ -8,7 +8,7 @@ export function LanguageSwitch() {
   const { i18n } = useTranslation();
   const changeLanguage = useAuth((s) => s.changeLanguage);
   return (
-    <TextTabs<Lang> wrap edge={0} value={i18n.language === 'en' ? 'en' : 'ko'} onChange={(l) => void changeLanguage(l)}
+    <Segmented<Lang> style={{ width: 152 }} value={i18n.language === 'en' ? 'en' : 'ko'} onChange={(l) => void changeLanguage(l)}
       items={LANGS.map((l) => ({ key: l.code, label: l.label, testID: `lang-${l.code}` }))} />
   );
 }

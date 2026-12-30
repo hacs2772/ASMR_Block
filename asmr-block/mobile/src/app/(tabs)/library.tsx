@@ -8,6 +8,7 @@ import { BetaLoginButton, useBetaOpen } from '@/components/BetaLoginButton';
 import { BlockLoader } from '@/components/BlockLoader';
 import { ComboRow, openCombo } from '@/components/ComboCard';
 import { SavedCombos } from '@/components/SavedCombos';
+import { LargeTitle, useTabScroll } from '@/components/TabScreen';
 import { TriggerPicker } from '@/components/tingle/TriggerPicker';
 import { Button, EmptyState, SectionTitle, TextButton } from '@/components/ui';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
@@ -25,12 +26,14 @@ export default function LibraryScreen() {
   const beta = useBetaOpen();
   const mine = useQuery({ ...queries.myCombos, enabled: status === 'signedIn' });
   const pull = usePullRefresh(() => mine.refetch());
+  const { ref, top, scroll, still } = useTabScroll('library');
   const [quickOpen, setQuickOpen] = useState(false);
 
   if (status !== 'signedIn') {
     return (
-      <View style={[styles.screen, styles.inset]}>
-        <EmptyState title={t('library.loginTitle')} message={t('library.loginBody')}>
+      <View style={[styles.screen, still]}>
+        <LargeTitle>{t('nav.editTitle')}</LargeTitle>
+        <EmptyState style={[styles.inset, styles.short]} title={t('library.loginTitle')} message={t('library.loginBody')}>
           <BetaLoginButton style={{ marginTop: space.lg }} />
           <Button title={t('library.login')} variant={beta ? 'secondary' : 'primary'} onPress={() => router.push('/login')} style={{ marginTop: space.md }} />
         </EmptyState>
@@ -41,11 +44,8 @@ export default function LibraryScreen() {
   const combos = mine.data?.content ?? [];
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl {...pull} />}
-    >
+    <ScrollView ref={ref} {...scroll} style={styles.screen} refreshControl={<RefreshControl {...pull} progressViewOffset={top} />}>
+      <LargeTitle>{t('nav.editTitle')}</LargeTitle>
       <View style={styles.inset}>
         <Text style={styles.lead}>{t('library.lead')}</Text>
         <Button title={t('library.newCombo')} onPress={() => openEditor('new')} style={{ marginTop: 18 }} testID="new-playlist" />
@@ -76,7 +76,6 @@ export default function LibraryScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingBottom: 48 },
   inset: { paddingHorizontal: space.page },
   lead: { color: colors.muted, fontSize: 16, lineHeight: 24 },
   section: { marginTop: 40 },

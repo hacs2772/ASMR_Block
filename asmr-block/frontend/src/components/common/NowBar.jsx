@@ -19,8 +19,8 @@ const Photo = ({ cover, category }) => (
   <span className={`block h-10 w-14 shrink-0 rounded-[7px] bg-cover bg-center ${cover ? '' : `ph ph-${photoOf(category)}`}`}
     style={cover ? { backgroundImage: `url("${String(cover).replace(/["\\\n]/g, encodeURIComponent)}")` } : undefined} aria-hidden="true" />
 );
-const BAR = 'fade-in fixed inset-x-4 z-[45] flex items-center rounded-[13px] bg-card-active p-2 pl-2.5 shadow-[0_0_0_1px_rgba(245,240,231,.16),0_18px_50px_rgba(0,0,0,.6)] sm:left-auto sm:right-8';
-const BOTTOM = { bottom: 'calc(1.25rem + env(safe-area-inset-bottom))' };
+const BAR = 'fade-in fixed inset-x-2.5 z-[45] flex items-center rounded-[15px] bg-card-active p-2 pl-2.5 shadow-[0_0_0_1px_rgba(245,240,231,.16),0_18px_50px_rgba(0,0,0,.6)] sm:left-auto sm:right-8';
+const BOTTOM = { bottom: 'calc(var(--dock) + var(--float))' };
 
 /** 지금 들리는 소리: 어느 화면에서나 바로 끌 수 있게 아래에 작은 띠. 미리듣기(블록·첫 화면 장면)가 먼저, 없으면 듣던 조합 */
 function NowBar() {
@@ -36,7 +36,7 @@ export function Toasts() {
   const player = usePlayerBar();
   return (
     <ToastContainer position="bottom-center" autoClose={2800} hideProgressBar theme="dark"
-      style={{ marginBottom: `calc(${preview || player ? '5.5rem' : '0px'} + env(safe-area-inset-bottom))` }} />
+      style={{ marginBottom: `calc(${preview || player ? '5rem' : '0px'} + var(--dock))` }} />
   );
 }
 

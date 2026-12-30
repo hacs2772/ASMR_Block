@@ -22,3 +22,6 @@ export function formatMinutes(totalSeconds: number): string {
   const hours = i18n.t('time.hours', { count: h });
   return m === 0 ? hours : `${hours} ${i18n.t('time.minutes', { count: m })}`;
 }
+
+/** "블록 15개 · 팔로워 0명"처럼 짧은 사실을 이은 글: 사이에서만 줄이 바뀌고 한 사실은 갈라지지 않게 (웹 lib/blocks.js와 같음) */
+export const keepFacts = (text: string): string => text.split(/( · |, )/).map((part, i) => (i % 2 ? part : part.replace(/ /g, '\u00A0'))).join('');

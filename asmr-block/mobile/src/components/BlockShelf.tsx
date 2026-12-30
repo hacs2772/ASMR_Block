@@ -89,7 +89,7 @@ export function BlockLabel({ block, preview, full, hideCreator, inLibraryView, s
   const video = block.design?.hasVideo;
   const playing = preview?.previewId === block.id;
   const closeVideo = () => { setWatching(false); if (playing) preview?.toggle(block); };
-  const facts = [groupLabel(block.category), talkLabel(block.talkType), video && !block.design?.videoUrl ? t('common.video') : null].filter(Boolean).map(keepTogether).join('\u00A0· ');
+  const facts = [groupLabel(block.category), talkLabel(block.talkType), video && !block.design?.videoUrl ? t('common.video') : null].filter(Boolean).map((fact) => keepTogether(fact).replace(/\u00A0&\u00A0/, '\u00A0& ')).join('\u00A0· ');
   const note = full ? noteOf(block) : '';
   return (
     <View>
@@ -242,6 +242,6 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', minHeight: 44 },
   icons: { flexDirection: 'row', marginHorizontal: -6 },
   icon: { width: 28, height: 40, alignItems: 'center', justifyContent: 'center' },
-  sampleAdd: { alignSelf: 'flex-start', marginTop: 10, borderBottomWidth: 1, borderBottomColor: colors.underline },
+  sampleAdd: { alignSelf: 'flex-start', marginTop: 10 },
   sampleAddText: { color: colors.primaryText, fontSize: 15, lineHeight: 21 },
 });

@@ -1,6 +1,6 @@
 import i18n from '../locales';
 import en from '../locales/en.json';
-import { categoryLabel, groupDescription, groupLabel, shortName } from './blocks';
+import { categoryLabel, groupDescription, groupLabel, keepFacts, shortName } from './blocks';
 
 // 서버 블록 응답의 category 모양 (소분류 + groupCode · parentName)
 const sub = { id: 42, name: '탭핑', code: 'tap.tapping', groupCode: 'tap', parentId: 2, parentName: '탭핑·타건' };
@@ -39,6 +39,12 @@ describe('분류 이름 (화면 언어)', () => {
 test('좁은 선반의 짧은 이름: 앞 낱말만 (한 낱말이면 그대로)', () => {
   expect(['탭핑·타건', '바스락', 'Tapping & Typing', 'Crinkles', 'Places & Streets'].map(shortName)).toEqual(['탭핑', '바스락', 'Tapping', 'Crinkles', 'Places']);
   expect(shortName(undefined)).toBe('');
+});
+
+test('이어 쓴 사실은 사이에서만 줄이 바뀜 (앱 lib/format.ts와 같음)', () => {
+  expect(keepFacts('블록 15개 · 팔로워 0명')).toBe('블록\u00A015개 · 팔로워\u00A00명');
+  expect(keepFacts('한 바퀴 17분, 1시간 반복')).toBe('한\u00A0바퀴\u00A017분, 1시간\u00A0반복');
+  expect(keepFacts(null)).toBe('');
 });
 
 describe('추천 이유 한 줄', () => {

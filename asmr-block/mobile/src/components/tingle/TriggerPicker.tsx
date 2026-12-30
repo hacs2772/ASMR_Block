@@ -143,7 +143,7 @@ function TriggerRow({ groups, picked, onToggle }: { groups: CategoryGroup[]; pic
   const u = snapUnit(Math.min(40, Math.floor(pitch / 2.42)));
   const lit = (g: CategoryGroup) => (picked.includes(g.code!) ? 1 : 0.24);
   // 짧은 이름을 블록 앞면 가운데 아래에 (좁은 휴대폰에서도 옆 이름과 안 붙게)
-  const label = { width: pitch + 8, maxWidth: pitch + 8, marginLeft: STUDS * u / 2 - (pitch + 8) / 2, paddingTop: SHELF_LABEL * u, fontSize: i18n.language === 'en' ? 13 : 14 };
+  const label = { width: pitch + 8, maxWidth: pitch + 8, marginLeft: STUDS * u / 2 - (pitch + 8) / 2, paddingTop: SHELF_LABEL * u, fontSize: i18n.language === 'en' ? (width < 350 ? 12 : 13) : 14, letterSpacing: i18n.language === 'en' ? -0.3 : 0 };
   return (
     <Shelf u={u} width={width} style={{ marginBottom: 6 }}>
       {groups.map((g, i) => (
@@ -154,7 +154,7 @@ function TriggerRow({ groups, picked, onToggle }: { groups: CategoryGroup[]; pic
           <Pressable key={g.id} accessibilityRole="button" accessibilityState={{ selected: picked.includes(g.code!) }} accessibilityLabel={categoryLabel(g)}
             onPress={() => onToggle(g.code!)} hitSlop={{ top: 16 }} style={{ width: pitch }} testID={`pick-${g.code}`}>
             <GlassBlock category={g} n={STUDS} u={u} on={lit(g)} />
-            <Text numberOfLines={1} style={[styles.name, label, picked.includes(g.code!) && { color: colors.text }]}>{shortName(categoryLabel(g))}</Text>
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.05} style={[styles.name, label, picked.includes(g.code!) && { color: colors.text }]}>{shortName(categoryLabel(g))}</Text>
           </Pressable>
         ))}
       </View>

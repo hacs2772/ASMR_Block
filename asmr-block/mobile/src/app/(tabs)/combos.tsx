@@ -6,6 +6,7 @@ import { playlistApi, recommendApi } from '@/api/endpoints';
 import type { PlaylistSummary } from '@/api/types';
 import { BlockLoader } from '@/components/BlockLoader';
 import { ComboCard } from '@/components/ComboCard';
+import { LargeTitle, useTabScroll } from '@/components/TabScreen';
 import { EmptyState, TextTabs } from '@/components/ui';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { recommendLine } from '@/lib/recommend';
@@ -34,16 +35,19 @@ export default function CombosScreen() {
   });
   const list = forYou ? picks : query;
   const pull = usePullRefresh(() => list.refetch());
+  const { ref, top, scroll } = useTabScroll<FlatList<PlaylistSummary>>('combos');
 
   return (
     <FlatList
+      ref={ref}
+      {...scroll}
       style={styles.screen}
-      contentContainerStyle={styles.content}
       data={(forYou ? picks.data?.combos : query.data) ?? []}
       keyExtractor={(p) => String(p.id)}
-      refreshControl={<RefreshControl {...pull} />}
+      refreshControl={<RefreshControl {...pull} progressViewOffset={top} />}
       ListHeaderComponent={
         <View>
+          <LargeTitle>{t('nav.combosTitle')}</LargeTitle>
           <Text style={styles.lead}>{t('combos.lead')}</Text>
           <TextTabs style={{ marginTop: 6 }} value={sort} onChange={setSort}
             items={SORTS.filter((key) => key !== 'forYou' || userId !== null).map((key) => ({ key, label: t(`combos.sort.${key}`), testID: `sort-${key}` }))} />
@@ -65,7 +69,6 @@ export default function CombosScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingBottom: 48 },
   lead: { color: colors.muted, fontSize: 16, lineHeight: 24, marginHorizontal: space.page },
   reason: { color: colors.muted, fontSize: 15, lineHeight: 23, marginHorizontal: space.page, marginTop: 4 },
 });

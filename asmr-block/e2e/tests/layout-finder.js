@@ -49,14 +49,15 @@ function findLayoutProblems() {
 
   // 붙음 · 겹침
   const control = (el) => el.closest('button,a,[role=button],[role=link],[role=radio],[role=tab],[role=switch]');
-  const floating = (el) => parents(el).some((e) => ['fixed', 'sticky'].includes(style(e).position));
+  // 떠 있는 띠(비치는 머리글·아래 탭·작은 플레이어) 뒤로 내용이 지나가는 것은 괜찮음. 앱 미리보기에서는 position이 absolute라 이름으로
+  const floating = (el) => parents(el).some((e) => ['fixed', 'sticky'].includes(style(e).position) || ['bottom-bars', 'tab-header'].includes(e.dataset.testid || ''));
   pieces.forEach((a, i) => pieces.slice(i + 1).forEach((b) => {
     const tall = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
     const small = Math.min(a.bottom - a.top, b.bottom - b.top);
-    if (a.node === b.node || tall < small * 0.35) return;
+    if (a.node === b.node || tall < small * 0.35 || floating(a.el) !== floating(b.el)) return;
     const gap = Math.max(a.left, b.left) - Math.min(a.right, b.right);
     if (gap < -3) {
-      if (!a.el.contains(b.el) && !b.el.contains(a.el) && floating(a.el) === floating(b.el)) found.add(`겹침 ${quote(a.node.data)} × ${quote(b.node.data)}`);
+      if (!a.el.contains(b.el) && !b.el.contains(a.el)) found.add(`겹침 ${quote(a.node.data)} × ${quote(b.node.data)}`);
       return;
     }
     if (gap >= 3 || tall < small * 0.6) return;

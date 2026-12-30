@@ -23,6 +23,7 @@ export function HiddenCreators() {
       await hiddenApi.unhide(id);
       removeHidden(id);
       notify(t('hide.undone'));
+      if (list.length === 1 && router.canGoBack()) router.back(); // 마지막 사람이면 빈 화면이 되니 돌아감
       await queryClient.invalidateQueries();
     } catch (e) {
       notify(t('hide.failed'), (e as Error).message);

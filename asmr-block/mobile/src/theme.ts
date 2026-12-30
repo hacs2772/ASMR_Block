@@ -20,8 +20,8 @@ export const colors = {
   /** 불빛 (고른 것 아래 작은 점, 지나온 재생 줄) */
   primary: '#FFE9C4',
   primarySoft: 'rgba(255, 226, 178, 0.1)',
-  /** 어두운 바탕 위 불빛 글자 (글자 버튼·링크) */
-  primaryText: '#FFE9C9',
+  /** 누를 수 있는 글자 (글자 버튼·링크): 밑줄 대신 불빛 색으로 알아보게 */
+  primaryText: '#FFCF8A',
   text: '#F5F0E7',
   muted: '#AEA89F',
   faint: '#928B81', // 작은 글씨도 바탕에서 대비 4.5:1 넘게 (접근성, 웹과 같음)
@@ -38,13 +38,19 @@ export const colors = {
   glassDim: '#0D0A08',
   /** 아주 옅은 바탕 (얇은 선 버튼 · 쓰는 칸 · 파일 고르는 칸) */
   wash: 'rgba(245, 240, 231, 0.035)',
+  /** 눌러 쓰는 자리의 바탕 (쓰는 칸 · 칩 · 고르기 칸의 홈), 누르는 동안의 목록 줄 */
+  fill: 'rgba(245, 240, 231, 0.075)',
+  press: 'rgba(245, 240, 231, 0.06)',
+  /** 둘·셋 중 고르기에서 고른 칸 */
+  segment: '#453C33',
+  /** 뒤가 비치는 바탕 위에 덮는 어둠 (안드로이드는 거의 안 비치게) */
+  frost: 'rgba(15, 12, 10, 0.62)',
+  frostSolid: 'rgba(17, 14, 12, 0.97)',
   /** 지나가지 않은 진행 줄 */
   track: 'rgba(245, 240, 231, 0.16)',
   /** 불 켜진 선: 고른 칩 · 쓰는 중인 칸 */
   litLine: 'rgba(255, 233, 196, 0.42)',
   litLineStrong: 'rgba(255, 233, 196, 0.75)',
-  /** 글자 버튼 밑줄 */
-  underline: 'rgba(255, 233, 201, 0.42)',
   /** 잠 기록 창문에 켜진 불 (위 → 아래) */
   windowTop: '#FFE7BD',
   windowBottom: '#D59A4C',
@@ -52,9 +58,9 @@ export const colors = {
   black: '#000000',
   /** 켜고 끄기: 꺼짐 → 켜짐 (바탕 · 손잡이) */
   switchOff: '#3A332C',
-  switchOn: '#6A5A43',
-  knobOff: '#A39A8D',
-  knobOn: '#FFF6E4',
+  switchOn: '#C68A3E',
+  knobOff: '#D9D2C7',
+  knobOn: '#FFFAF0',
   /** 재생 위치 불빛 줄 */
   head: '#FFF1D6',
   /** 끌어 온 블록이 놓일 자리 (선 · 바탕) */
@@ -75,7 +81,7 @@ export const glow = {
   play: '0 0 44px rgba(255, 226, 178, 0.28)',
   line: '0 0 14px 1px rgba(255, 222, 166, 0.6)',
   head: '0 0 14px 1px rgba(255, 222, 166, 0.8)',
-  knob: '0 0 12px 2px rgba(255, 222, 166, 0.65)',
+  knob: '0 2px 6px rgba(0, 0, 0, 0.35)',
   grip: '0 0 20px rgba(255, 226, 178, 0.4)',
   window: '0 0 26px rgba(255, 214, 150, 0.26)',
   /** 떠 있는 것 아래 그림자 */
@@ -83,7 +89,7 @@ export const glow = {
 } as const;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, page: 22 } as const;
-export const radius = { sm: 6, md: 10, lg: 14, pill: 999 } as const;
+export const radius = { sm: 6, md: 12, lg: 14, pill: 999 } as const;
 
 /** 제목 글씨 (고운돋움, 굵기 하나뿐이라 fontWeight는 쓰지 않음). _layout에서 시작할 때 불러옴. 본문은 휴대폰 기본 글씨 */
 export const fonts = { display: 'GowunDodum_400Regular' } as const;

@@ -152,6 +152,6 @@ test.describe('앱 영어판', () => {
     await expect(async () => { await beta.click({ timeout: 5_000 }); }).toPass({ timeout: 40_000 });
     await page.waitForURL((u) => !u.pathname.startsWith('/login'));
     await page.getByTestId('open-profile').filter({ visible: true }).first().click();
-    await expect(page.getByText(/^Guest\d+$/)).toBeVisible();
+    await expect(page.getByText(/^Guest\d+$/).first()).toBeVisible();
   });
 });

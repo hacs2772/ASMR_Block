@@ -9,7 +9,7 @@ import { Setting } from '@/components/profile/Setting';
 import { guideSteps } from '@/lib/guide';
 import { adPrivacyRequired, openAdPrivacy } from '@/lib/adMob';
 import { privacyUrl, termsUrl } from '@/lib/links';
-import { TextButton } from '@/components/ui';
+import { ListGroup, ListRow, TextButton } from '@/components/ui';
 import { colors, display, space } from '@/theme';
 import { useTranslation } from 'react-i18next';
 import { LanguageSwitch } from '@/locales/LanguageSwitch';
@@ -56,20 +56,19 @@ export default function HelpScreen() {
         ))}
       </Setting>
 
-      <View style={[styles.page, styles.more]}>
-        <TextButton title={t('tingleTest.entry')} onPress={() => router.push('/tingle-test')} role="link" testID="help-tingle-test" />
-        <TextButton title={t('help.requests')} onPress={() => router.push('/requests')} role="link" testID="help-requests" />
-        {adPrivacyRequired() ? <TextButton title={t('ads.privacy')} onPress={() => void openAdPrivacy()} testID="help-ad-privacy" /> : null}
-      </View>
+      <ListGroup style={[styles.page, styles.more]}>
+        <ListRow first title={t('tingleTest.entry')} onPress={() => router.push('/tingle-test')} testID="help-tingle-test" />
+        <ListRow title={t('help.requests')} onPress={() => router.push('/requests')} testID="help-requests" />
+      </ListGroup>
 
       <FeedbackForm />
 
-      <Setting title={t('lang.label')}><LanguageSwitch /></Setting>
-
-      <View style={[styles.page, styles.legal]}>
-        <TextButton title={t('legal.terms')} color={colors.muted} onPress={() => void Linking.openURL(termsUrl())} role="link" />
-        <TextButton title={t('legal.privacy')} color={colors.muted} onPress={() => void Linking.openURL(privacyUrl())} role="link" />
-      </View>
+      <ListGroup style={styles.page}>
+        <ListRow first title={t('lang.label')}><LanguageSwitch /></ListRow>
+        <ListRow title={t('legal.terms')} onPress={() => void Linking.openURL(termsUrl())} />
+        <ListRow title={t('legal.privacy')} onPress={() => void Linking.openURL(privacyUrl())} />
+        {adPrivacyRequired() ? <ListRow title={t('ads.privacy')} role="button" onPress={() => void openAdPrivacy()} testID="help-ad-privacy" /> : null}
+      </ListGroup>
       <GuideModal visible={tour} steps={guideSteps('full')} onClose={() => setTour(false)} finishLabel={t('help.gotIt')} />
     </ScrollView>
   );
@@ -85,6 +84,5 @@ const styles = StyleSheet.create({
   rowBody: { color: colors.muted, fontSize: 15, lineHeight: 23, marginTop: 3 },
   word: display(21),
   wordEn: { color: colors.faint, fontSize: 14, letterSpacing: 0 },
-  more: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 20, paddingBottom: 28 },
-  legal: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 26, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 18 },
+  more: { marginBottom: 34 },
 });

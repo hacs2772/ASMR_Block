@@ -30,10 +30,10 @@ export default function LanguageSwitch({ compact = false, className = '' }) {
     );
   }
   return (
-    <div className={`tabs !gap-5 ${className}`} role="group" aria-label={t('lang.label')}>
+    <div className={`segs !w-[200px] ${className}`} role="group" aria-label={t('lang.label')}>
       {LANGS.map((l) => (
         <button key={l.code} type="button" onClick={() => choose(l.code)} aria-pressed={current === l.code}
-          data-testid={`lang-${l.code}`} className="tab text-[15px]">{l.label}</button>
+          data-testid={`lang-${l.code}`} className="tab">{l.label}</button>
       ))}
     </div>
   );

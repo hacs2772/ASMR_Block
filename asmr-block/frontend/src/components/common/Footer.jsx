@@ -39,7 +39,7 @@ function Footer() {
           <Link to="/delete-account" className={link}>{t('footer.deleteAccount')}</Link>
         </nav>
       </div>
-      <div className="page mt-10 flex flex-wrap items-center justify-between gap-4 pb-[calc(1.75rem+env(safe-area-inset-bottom))]" ref={endRef}>
+      <div className="page mt-10 flex flex-wrap items-center justify-between gap-4 pb-[calc(1.75rem+var(--dock))]" ref={endRef}>
         <p className="text-[14px] text-faint">© ASMR Block · {t('footer.beta')}</p>
         <LanguageSwitch />
       </div>

@@ -10,7 +10,7 @@ import type { Page, SoundRequest, SoundRequestSort } from '@/api/types';
 import { BlockLoader } from '@/components/BlockLoader';
 import { RequestCard } from '@/components/request/RequestCard';
 import { BetaLoginButton, useBetaOpen } from '@/components/BetaLoginButton';
-import { Button, Chip, ChipRow, EmptyState, Field, TextTabs } from '@/components/ui';
+import { Button, Chip, ChipRow, EmptyState, Field, Segmented } from '@/components/ui';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { notify } from '@/lib/dialog';
 import { categoryLabel } from '@/lib/labels';
@@ -93,7 +93,7 @@ export default function RequestsScreen() {
           <Button title={t('requests.login')} variant={beta ? 'secondary' : 'primary'} onPress={() => router.push('/login')} style={{ marginTop: 14 }} />
         </View>
       )}
-      <TextTabs style={styles.sorts} value={sort} onChange={setSort} items={SORTS.map((key) => ({ key, label: t(`requests.sort.${key}`), testID: `requests-sort-${key}` }))} />
+      <Segmented style={styles.sorts} value={sort} onChange={setSort} items={SORTS.map((key) => ({ key, label: t(`requests.sort.${key}`), testID: `requests-sort-${key}` }))} />
     </View>
   );
 
@@ -129,6 +129,6 @@ const styles = StyleSheet.create({
   form: { marginTop: 24 },
   login: { color: colors.muted, fontSize: 15, lineHeight: 23 },
   small: { color: colors.faint, fontSize: 14, lineHeight: 21, marginTop: 12 },
-  sorts: { marginTop: 30, marginBottom: 4 },
+  sorts: { marginTop: 32, marginBottom: 14, marginHorizontal: space.page },
   empty: { color: colors.muted, fontSize: 15, lineHeight: 23, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 20 },
 });

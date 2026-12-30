@@ -231,7 +231,7 @@ function UploadForm({ policy, onUploaded }) {
 
         {/* 파일 */}
         <div>
-          <div className="tabs" role="radiogroup" aria-label={t('sell.whatLabel')}>
+          <div className="segs" role="radiogroup" aria-label={t('sell.whatLabel')}>
             {['audio', 'video'].map((k) => (
               <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => switchKind(k)} className={`tab ${kind === k ? 'tab-on' : ''}`} data-testid={`sell-kind-${k}`}>
                 {t(k === 'video' ? 'sell.kindVideo' : 'sell.kindAudio')}
@@ -309,7 +309,7 @@ function UploadForm({ policy, onUploaded }) {
         </Field>
 
         <Field label={t('sell.talk')}>
-          <div className="-mt-2 flex flex-wrap gap-x-4 sm:gap-x-7">
+          <div className="segs">
             {TALK_TYPES.map((k) => <button key={k} type="button" aria-pressed={talkType === k} className="tab" onClick={() => setTalkType(k)}>{talkLabel(k)}</button>)}
           </div>
         </Field>

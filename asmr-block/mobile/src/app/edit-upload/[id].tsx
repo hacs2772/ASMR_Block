@@ -6,7 +6,7 @@ import { Text } from '@/components/AppText';
 import { sellerApi } from '@/api/endpoints';
 import type { MyUpload, TalkType, UploadEditRequest } from '@/api/types';
 import { BlockLoader } from '@/components/BlockLoader';
-import { Button, EmptyState, Field, Label, SettingRow, TextTabs, Toggle } from '@/components/ui';
+import { Button, EmptyState, Field, Label, Segmented, SettingRow, TextTabs, Toggle } from '@/components/ui';
 import { EnglishFields, type EnglishText } from '@/components/upload/EnglishFields';
 import { FeelTagPicker, MAX_FEEL_TAGS } from '@/components/upload/FeelTags';
 import { PRICE_STEPS, TALKS } from '@/components/upload/UploadForm';
@@ -75,7 +75,7 @@ function EditForm({ upload }: { upload: MyUpload }) {
       <Field value={note} onChangeText={setNote} maxLength={80} placeholder={t('upload.notePh')} accessibilityLabel={t('upload.note')} />
 
       <Label style={[styles.label, { marginBottom: 0 }]}>{t('upload.talk')}</Label>
-      <TextTabs wrap edge={0} value={talkType} onChange={setTalkType} items={TALKS.map((k) => ({ key: k, label: talkLabel(k) }))} />
+      <Segmented value={talkType} onChange={setTalkType} items={TALKS.map((k) => ({ key: k, label: talkLabel(k) }))} />
 
       <Label hint={t('feel.hint', { count: MAX_FEEL_TAGS })} style={styles.label}>{t('feel.label')}</Label>
       <FeelTagPicker value={tagIds} onChange={setTagIds} />

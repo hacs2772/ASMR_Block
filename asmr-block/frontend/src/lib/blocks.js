@@ -64,4 +64,6 @@ export const listenLabel = (minutes) => (minutes >= 60 ? i18n.t('time.hours', { 
 export const noteOf = (description) => (description || '').replace(/^\[[^\]]*\]\s*/, '');
 
 /** 이름 안의 가운뎃점(탭핑·타건)에서 줄이 끊기지 않게 */
+/** "블록 15개 · 팔로워 0명"처럼 짧은 사실을 이은 글: 사이에서만 줄이 바뀌고 한 사실은 갈라지지 않게 (앱 lib/format.ts와 같음) */
+export const keepFacts = (text) => String(text ?? '').split(/( · |, )/).map((part, i) => (i % 2 ? part : part.replace(/ /g, '\u00A0'))).join('');
 export const unbroken = (name) => String(name ?? '').replace(/·/g, '\u2060·\u2060');

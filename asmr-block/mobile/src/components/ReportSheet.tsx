@@ -8,7 +8,7 @@ import { useAuth } from '@/store/auth';
 import { useHidden } from '@/store/hidden';
 import { colors } from '@/theme';
 import { Sheet } from './Sheet';
-import { Button, Field, IconButton, PickRow, TextTabs } from './ui';
+import { Button, Field, IconButton, PickRow, Segmented } from './ui';
 import { useTranslation } from 'react-i18next';
 
 /** 이유 이름 = 사전 report.reason.{key} */
@@ -80,9 +80,9 @@ export function ReportSheet({ visible, onClose, target, owner }: Props) {
   return (
     <Sheet visible={visible} onClose={close} title={t('report.title')} over={`${t(`report.typeCap.${target.type}`)} ‘${target.title}’`} testID="report-sheet">
       {owner ? (
-        <TextTabs wrap edge={0} style={{ marginTop: 14 }} value={about} onChange={setAbout} items={[
+        <Segmented style={{ marginTop: 16 }} value={about} onChange={setAbout} items={[
           { key: 'target', label: t(`report.thisTarget.${target.type}`) },
-          { key: 'owner', label: t('report.owner', { nickname: owner.nickname }), testID: 'report-owner' },
+          { key: 'owner', label: `@${owner.nickname}`, testID: 'report-owner' },
         ]} />
       ) : null}
       <View style={styles.reasons} accessibilityRole="radiogroup">

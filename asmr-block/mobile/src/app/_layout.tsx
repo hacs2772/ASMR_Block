@@ -133,8 +133,10 @@ export default function RootLayout() {
             <ServerBannerFrame>
             <UpdateGate>
             <Stack screenOptions={{
-              headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.text, headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal',
-              headerTitleStyle: { fontFamily: fonts.display, fontSize: 19 }, contentStyle: { backgroundColor: colors.bg },
+              headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.text, headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal', headerTitleAlign: 'center',
+              headerTitleStyle: { fontFamily: fonts.display, fontSize: 18 }, contentStyle: { backgroundColor: colors.bg },
+              // 안드로이드도 아이폰처럼 옆에서 들어오게 (아이폰은 원래 그렇고, 왼쪽 끝을 밀어 돌아감)
+              ...(Platform.OS === 'android' ? { animation: 'ios_from_right' } as const : null),
             }}>
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
               <Stack.Screen name="login" options={{ title: '', ...modal }} />
@@ -148,6 +150,7 @@ export default function RootLayout() {
               <Stack.Screen name="tingle-test" options={{ title: '' }} />
               <Stack.Screen name="notifications" options={{ title: t('nav.notifications') }} />
               <Stack.Screen name="profile" options={{ title: t('nav.profile') }} />
+              <Stack.Screen name="settings/[part]" options={{ title: '' }} />
               <Stack.Screen name="coins" options={{ title: t('nav.coins') }} />
               <Stack.Screen name="edit-upload/[id]" options={{ title: t('nav.editUpload') }} />
               <Stack.Screen name="requests" options={{ title: t('nav.requests') }} />

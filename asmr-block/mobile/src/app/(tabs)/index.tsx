@@ -20,6 +20,7 @@ import { GoodNightCombos } from '@/components/sleep/GoodNightCombos';
 import { SleepCheck } from '@/components/sleep/SleepCheck';
 import { TriggerPicker } from '@/components/tingle/TriggerPicker';
 import { TonightCard } from '@/components/tonight/TonightCard';
+import { useTabScroll } from '@/components/TabScreen';
 import { Button, EmptyState, PlayButton, SectionTitle, TextButton } from '@/components/ui';
 import { UpdateBanner } from '@/components/UpdateGate';
 import { useAfter } from '@/hooks/useAfter';
@@ -46,6 +47,7 @@ export default function HomeScreen() {
 function MyHome() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const { ref, top, scroll, still } = useTabScroll('index');
   const mine = useQuery(queries.myCombos);
   const trending = useQuery(queries.homeTrending);
   // 취향을 알면 "취향 저격 블록"(아직 없는 블록), 아니면 요즘 뜨는 블록
@@ -63,18 +65,18 @@ function MyHome() {
   const combos = mine.data?.content ?? [];
   const [first, ...rest] = combos;
 
-  if (waiting) return <View style={styles.screen}><BlockLoader style={{ marginVertical: 80 }} /></View>;
+  if (waiting) return <View style={[styles.screen, still]}><BlockLoader style={{ marginVertical: 80 }} /></View>;
   // 인터넷이 없거나 점검 중이라 조합을 못 받음: 트리거 고르기를 보여 주면 조합이 사라진 것처럼 보임 → 휴대폰에 저장한 것을 바로 듣게
   if (!first && mine.isError) {
     return (
-      <ScrollView style={styles.screen} contentContainerStyle={styles.content} refreshControl={<RefreshControl {...pull} />}>
+      <ScrollView ref={ref} {...scroll} style={styles.screen} refreshControl={<RefreshControl {...pull} progressViewOffset={top} />}>
         <View style={styles.inset} testID="home-offline"><EmptyState title={t('errors.offline')} message={mine.error.message} /></View>
         <SavedCombos style={[styles.inset, { marginTop: 36 }]} />
       </ScrollView>
     );
   }
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl {...pull} />}>
+    <ScrollView ref={ref} {...scroll} style={styles.screen} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl {...pull} progressViewOffset={top} />}>
       {/* 새 버전이 나왔으면 (닫으면 그 버전은 다시 안 나옴) */}
       <UpdateBanner />
       {/* 아침 한 번: 어젯밤 잘 잤어요? (어젯밤 조합을 틀었을 때만) */}
@@ -110,6 +112,7 @@ function MyHome() {
 }
 
 function GuestHome() {
+  const { ref, top, scroll, still } = useTabScroll('index');
   const trending = useQuery(queries.homeTrending);
   const beta = useQuery(queries.betaStatus);
   const preview = usePreview();
@@ -117,9 +120,9 @@ function GuestHome() {
   const late = useAfter(1000);
   const blocks = trending.data ?? [];
 
-  if (!late && (trending.isLoading || beta.isLoading)) return <View style={styles.screen}><BlockLoader style={{ marginVertical: 80 }} /></View>;
+  if (!late && (trending.isLoading || beta.isLoading)) return <View style={[styles.screen, still]}><BlockLoader style={{ marginVertical: 80 }} /></View>;
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} refreshControl={<RefreshControl {...pull} />}>
+    <ScrollView ref={ref} {...scroll} style={styles.screen} refreshControl={<RefreshControl {...pull} progressViewOffset={top} />}>
       <UpdateBanner />
       <Welcome blocks={blocks} preview={preview} />
       <HomeShelf picks={null} blocks={blocks} preview={preview} />
@@ -219,7 +222,6 @@ function Welcome({ blocks, preview }: { blocks: Block[]; preview: Preview }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingTop: 14, paddingBottom: 48 },
   inset: { paddingHorizontal: space.page },
   title: { ...display(32, 1.36) },
   big: { ...display(42, 1.26) },

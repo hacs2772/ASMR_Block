@@ -8,6 +8,7 @@ import { useServerStatus } from '../../lib/serverStatus';
 import useAuthStore from '../../store/authStore';
 import LogoMark from '../brand/LogoMark';
 import { useComingSoon } from './ComingSoon';
+import { useFeedback } from './Feedback';
 import NotificationBell from './Notifications';
 
 /** 큰 메뉴 (고른 메뉴 아래에 작은 불빛) */
@@ -24,7 +25,7 @@ export function Logo() {
   return (
     <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label={t('nav.home')}>
       <LogoMark size={32} />
-      <span className="whitespace-nowrap font-display text-[20px] leading-none">ASMR Block</span>
+      <span className="whitespace-nowrap font-display text-[20px] leading-none max-[359px]:text-[17px]">ASMR Block</span>
     </Link>
   );
 }
@@ -122,6 +123,7 @@ function Header() {
                       {user?.id && <MenuLink to={`/creator/${user.id}`}>{t('nav.myCreatorPage')}</MenuLink>}
                       <MenuLink to="/profile">{t('nav.profile')}</MenuLink>
                       {isAdmin && <MenuLink to="/admin">{t('nav.adminPage')}</MenuLink>}
+                      <button type="button" onClick={() => { setUserOpen(false); useFeedback.getState().open(); }} className="block w-full px-4 py-2.5 text-left text-[15px] text-ink/85 hover:bg-card-active hover:text-ink">{t('footer.feedback')}</button>
                       <button type="button" onClick={handleLogout} className="block w-full border-t border-line px-4 pb-2.5 pt-3 text-left text-[15px] text-muted hover:text-ink">
                         {t('nav.logout')}
                       </button>
@@ -157,8 +159,9 @@ function Header() {
               {isAuthenticated
                 ? <Link to="/me/combos" className="inline-flex min-h-[44px] items-center hover:text-ink">{t('nav.myCombos')}</Link>
                 : <Link to="/login" state={back} className="inline-flex min-h-[44px] items-center hover:text-ink">{t('nav.login')}</Link>}
-              <LanguageSwitch className="ml-auto" />
+              <button type="button" className="min-h-[44px] hover:text-ink" data-testid="menu-feedback" onClick={() => { setMenuOpen(false); useFeedback.getState().open(); }}>{t('footer.feedback')}</button>
             </div>
+            <LanguageSwitch className="mt-6 max-w-[220px]" />
           </div>
         </nav>
       )}

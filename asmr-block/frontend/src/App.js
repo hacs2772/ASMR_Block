@@ -6,6 +6,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import { VideoModal } from './components/block/VideoModal';
 import { ComingSoonModal } from './components/common/ComingSoon';
 import { FeedbackFab, FeedbackModal } from './components/common/Feedback';
+import TabBar from './components/common/TabBar';
 import NowBar, { Toasts } from './components/common/NowBar';
 import { ReportModal } from './components/common/Report';
 import { BuyModal } from './components/coin/BuyModal';
@@ -156,6 +157,7 @@ function App() {
         <BuyModal />
         <InstallModal />
         <GuideModal />
+        <TabBar />
         <NowBar />
         <FeedbackFab />
         <Toasts />

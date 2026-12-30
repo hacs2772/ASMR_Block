@@ -7,7 +7,7 @@ import { Text } from '@/components/AppText';
 import { Bench, BenchThumb } from '@/components/brand/Bench';
 import { CollectButton } from '@/components/CollectButton';
 import { IconButton } from '@/components/ui';
-import { formatMinutes } from '@/lib/format';
+import { formatMinutes, keepFacts } from '@/lib/format';
 import { minutesLabel } from '@/lib/labels';
 import { useHidden } from '@/store/hidden';
 import { colors, space } from '@/theme';
@@ -18,7 +18,7 @@ export function useComboLine() {
   return (p: Pick<PlaylistSummary, 'totalDuration' | 'listenMinutes'>) => [
     t('combo.loop', { length: formatMinutes(p.totalDuration) }),
     p.listenMinutes > 0 ? t('home.repeat', { time: minutesLabel(p.listenMinutes) }) : null,
-  ].filter(Boolean).join(', ');
+  ].filter(Boolean).map((fact) => keepFacts(fact ?? '')).join(', ');
 }
 
 /** 플레이어 열기. play = 완성본이 없으면 만들고 다 되면 바로 재생 */
@@ -44,7 +44,7 @@ export const ComboCard = memo(function ComboCard({ playlist, style }: { playlist
             <Bench combo={playlist} u={23} s={1.3} h={7.7} width={width} on={pressed ? 0.75 : 0.45} />
             <View style={styles.under}>
               <Text style={styles.title} numberOfLines={2}>{playlist.title}</Text>
-              <Text style={styles.meta}>{line(playlist)}, @{playlist.owner.nickname}</Text>
+              <Text style={styles.meta}>{line(playlist)}, {'@'}{'\u2060'}{playlist.owner.nickname}</Text>
               {heard ? <Text style={styles.heard}>{heard}</Text> : null}
             </View>
           </>

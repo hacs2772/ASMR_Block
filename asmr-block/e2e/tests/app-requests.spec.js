@@ -57,11 +57,15 @@ test.describe('앱 요청판·초대·찜', () => {
     await login(page, viewer);
 
     await page.getByTestId('open-profile').filter({ visible: true }).first().click();
-    await expect(page.getByTestId('invite-code')).toHaveText(/^[A-Z2-9]{8}$/);
-    await expect(page.getByTestId('welcome-hint')).toContainText('30');
-    await expect(page.getByTestId('wishlist').getByTestId(`block-${paid}`)).toBeVisible();
     // 웹 미리보기에서는 잘 시간 알림이 안 보임 (휴대폰만)
     await expect(page.getByTestId('bedtime')).toHaveCount(0);
+    await page.getByTestId('open-invite').click();
+    await expect(page.getByTestId('invite-code')).toHaveText(/^[A-Z2-9]{8}$/);
+    await expect(page.getByTestId('welcome-hint')).toContainText('30');
+    await page.goBack();
+    await expect(page.getByTestId('open-wishlist')).toContainText('1');
+    await page.getByTestId('open-wishlist').click();
+    await expect(page.getByTestId('wishlist').getByTestId(`block-${paid}`)).toBeVisible();
 
     // 찜한 블록의 @닉네임 → 크리에이터 페이지 → 하트를 다시 누르면 빠짐
     await page.getByTestId('wishlist').getByTestId(`creator-link-${paid}`).click();

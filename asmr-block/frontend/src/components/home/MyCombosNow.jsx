@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { IoPlay } from 'react-icons/io5';
 import { useTranslation } from 'react-i18next';
 import useWidth from '../../hooks/useWidth';
-import { formatLength, listenLabel } from '../../lib/blocks';
+import { formatLength, keepFacts, listenLabel } from '../../lib/blocks';
 import { comboLayout } from '../../lib/glass';
 import Bench, { benchEdge, benchRows, benchUnit } from '../brand/Bench';
 
@@ -16,7 +16,7 @@ export function useComboMeta() {
     t('common.loop', { length: formatLength(c.totalDuration) }),
     t('common.blocks', { count: c.blockCount }),
     c.listenMinutes > 0 ? t('common.repeat', { time: listenLabel(c.listenMinutes) }) : null,
-  ].filter(Boolean).join(', ');
+  ].filter(Boolean).map(keepFacts).join(', ');
 }
 
 /**

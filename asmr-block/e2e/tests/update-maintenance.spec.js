@@ -151,7 +151,7 @@ test.describe('앱', () => {
     // 다시 되면 내 조합이 돌아오고, 내 정보도 받아서 닉네임이 보임
     await expect(page.getByText('점검 전에 만든 조합').filter({ visible: true }).first()).toBeVisible();
     await page.getByTestId('open-profile').first().click();
-    await expect(page.getByTestId('nickname-input')).toHaveValue(user.nickname);
+    await expect(page.getByTestId('open-nickname')).toContainText(user.nickname);
     expect(await page.evaluate(() => localStorage.getItem('asmr.accessToken'))).toBeTruthy();
   });
 });

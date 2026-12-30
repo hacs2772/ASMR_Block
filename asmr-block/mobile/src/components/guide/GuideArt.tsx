@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
   },
   label: { position: 'absolute', top: (SHELF_TOP + 1.851 + SHELF_LABEL) * U, width: 156 },
   name: { color: colors.text, fontSize: 15, lineHeight: 21 },
-  add: { alignSelf: 'flex-start', marginTop: 4, borderBottomWidth: 1, borderBottomColor: colors.underline },
+  add: { alignSelf: 'flex-start', marginTop: 4 },
   addText: { color: colors.primaryText, fontSize: 14, lineHeight: 20 },
   inBox: { position: 'absolute', left: 0, top: 25 },
   inBoxText: { color: colors.muted, fontSize: 14, lineHeight: 20 },

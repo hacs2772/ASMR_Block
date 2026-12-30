@@ -7,13 +7,13 @@ import { notificationApi } from '@/api/endpoints';
 import type { NotificationItem, NotificationSettings } from '@/api/types';
 import { BlockLoader } from '@/components/BlockLoader';
 import { NOTIFICATION_SUMMARY_KEY, useNotificationSummary } from '@/components/NotificationBell';
-import { EmptyState, LitDot, SettingRow, Toggle } from '@/components/ui';
+import { EmptyState, ListGroup, ListRow, LitDot, Toggle } from '@/components/ui';
 import { confirm, notify } from '@/lib/dialog';
 import { ago } from '@/lib/time';
 import { LoginNeeded } from '@/components/LoginNeeded';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { useAuth } from '@/store/auth';
-import { colors, display, space } from '@/theme';
+import { colors, space } from '@/theme';
 import { useTranslation } from 'react-i18next';
 import { notificationText } from '@/lib/notifications';
 import { notificationRoute } from '@/lib/push';
@@ -84,14 +84,13 @@ export default function NotificationsScreen() {
         <EmptyState title={allOff ? t('notif.offAll') : t('notif.emptyTitle')} message={allOff ? undefined : t('notif.emptyBody')} />
       )}
       ListFooterComponent={s ? (
-        <View style={styles.settings} testID="notif-settings">
-          <Text style={styles.settingsTitle} accessibilityRole="header">{t('notif.settingsTitle')}</Text>
-          {KINDS.map((k) => (
-            <SettingRow key={k} title={t(`notif.${k}`)} hint={t(`notif.${k}Hint`)}>
+        <ListGroup title={t('notif.settingsTitle')} style={styles.settings} testID="notif-settings">
+          {KINDS.map((k, i) => (
+            <ListRow key={k} first={i === 0} title={t(`notif.${k}`)} hint={t(`notif.${k}Hint`)}>
               <Toggle value={s[k]} onChange={(v) => settings.mutate({ ...s, [k]: v })} label={t('notif.switchA11y', { title: t(`notif.${k}`) })} testID={`notif-toggle-${k}`} />
-            </SettingRow>
+            </ListRow>
           ))}
-        </View>
+        </ListGroup>
       ) : undefined}
     />
   );
@@ -131,21 +130,22 @@ function PhoneRow() {
   };
 
   return (
-    <SettingRow title={t('push.title')} hint={support === 'ok' ? t('push.hint') : t('push.unsupported')} style={styles.phone}>
+    <ListGroup note={support === 'ok' ? t('push.hint') : t('push.unsupported')} style={styles.phone}>
+      <ListRow first title={t('push.title')}>
       <Toggle value={on} onChange={(v) => void change(v)} disabled={support !== 'ok' || busy} label={t('notif.switchA11y', { title: t('push.title') })} testID="notif-toggle-phone" />
-    </SettingRow>
+      </ListRow>
+    </ListGroup>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: space.page, paddingBottom: 48 },
-  phone: { borderTopWidth: 0, paddingBottom: 18 },
+  phone: { paddingTop: 10, paddingBottom: 24 },
   item: { flexDirection: 'row', gap: 16, borderTopWidth: 1, borderTopColor: colors.border, paddingVertical: 16 },
   message: { color: colors.text, fontSize: 16, lineHeight: 23 },
   note: { color: colors.muted, fontSize: 15, lineHeight: 22, marginTop: 4 },
   time: { color: colors.faint, fontSize: 14, lineHeight: 20, marginTop: 3 },
   dot: { paddingTop: 9 },
-  settings: { borderTopWidth: 1, borderTopColor: colors.border, marginTop: 28, paddingTop: 30 },
-  settingsTitle: { ...display(22), paddingBottom: 14 },
+  settings: { marginTop: 40 },
 });

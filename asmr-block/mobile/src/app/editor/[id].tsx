@@ -162,7 +162,7 @@ export default function EditorScreen() {
       <View style={[styles.top, { paddingTop: insets.top + 6 }]}>
         <IconButton icon="chevron-back" label={t('common.back')} onPress={leave} />
         <View style={[styles.name, naming && styles.naming]}>
-          <TextInput style={styles.nameInput} value={editor.title} onChangeText={editor.setTitle} onFocus={() => setNaming(true)} onBlur={() => setNaming(false)}
+          <TextInput maxFontSizeMultiplier={1.35} style={styles.nameInput} value={editor.title} onChangeText={editor.setTitle} onFocus={() => setNaming(true)} onBlur={() => setNaming(false)}
             placeholder={playlistId ? t('editorScreen.nameA11y') : t('editorScreen.namePh')} placeholderTextColor={colors.faint} maxLength={100} returnKeyType="done"
             accessibilityLabel={t('editorScreen.nameA11y')} testID="title-input" />
         </View>

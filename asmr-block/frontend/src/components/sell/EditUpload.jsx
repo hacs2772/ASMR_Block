@@ -50,7 +50,7 @@ function EditUpload({ upload, priceSteps, maxPrice, onSaved, onCancel }) {
       </div>
       <div>
         <p className="label">{t('sell.talk')}</p>
-        <div className="-mt-2 flex flex-wrap gap-x-4 sm:gap-x-7">
+        <div className="segs">
           {TALK_TYPES.map((k) => <button key={k} type="button" className="tab" aria-pressed={f.talkType === k} onClick={() => setF((x) => ({ ...x, talkType: k }))}>{talkLabel(k)}</button>)}
         </div>
       </div>

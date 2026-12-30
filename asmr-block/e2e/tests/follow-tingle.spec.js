@@ -195,6 +195,7 @@ test.describe('앱', () => {
     await expect(page.getByTestId('follow-creator')).toContainText('팔로우 중');
 
     await page.goto('/profile');
+    await page.getByTestId('open-following').click();
     await expect(page.getByTestId('following')).toContainText(a.creator.nickname);
 
     await page.goto('/notifications');

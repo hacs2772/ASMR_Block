@@ -40,23 +40,47 @@ test('공유 링크(/s/…): 공개 조합은 카톡 미리보기 태그 + 카�
   expect(card.headers()['content-type']).toBe('image/jpeg');
 });
 
-test('휴대폰 첫 화면에서 홈 화면에 추가 띠를 의견 보내기 버튼이 가리지 않음', async ({ page }) => {
-  // 검사 도우미가 "본 것"으로 적어 둔 띠를 다시 보이게 한 뒤, 새로 고치지 않고 홈으로
-  await page.goto('/shop');
-  await page.evaluate(() => localStorage.removeItem('installBannerHidden'));
-  await page.locator('header a[href="/"]').first().click();
-  await page.getByTestId('install-banner').scrollIntoViewIfNeeded();
-  await expect(page.getByTestId('feedback-fab')).toHaveCount(0);
-  await page.getByTestId('install-banner').getByRole('button').last().click();
-  await expect(page.getByTestId('install-banner')).toHaveCount(0);
-  await expect(page.getByTestId('feedback-fab')).toBeVisible();
+test('휴대폰: 아래 탭으로 옮겨 다니고, 떠 있는 것이 글자를 가리지 않음', async ({ page }) => {
+  // 앱과 같은 다섯 칸. 고른 탭에 불빛, 쌓는 화면에서는 안 보임
+  await page.goto('/');
+  const tabs = page.getByTestId('tab-bar');
+  await expect(tabs.getByRole('link')).toHaveText(['홈', '상점', '추천', '만들기', '판매']);
+  await page.getByTestId('tab-combos').click();
+  await page.waitForURL('**/combos');
+  await expect(page.getByTestId('tab-combos')).toHaveAttribute('aria-current', 'page');
+  await page.getByTestId('tab-edit').click();
+  await page.waitForURL('**/create');
+  await expect(tabs).toHaveCount(0);
+
+  // 떠 있는 의견 버튼은 휴대폰에 없고, 바닥글 맨 아래(언어 고르기)는 아래 탭 위에 보임
+  await page.goto('/combos');
+  await expect(page.getByTestId('feedback-fab')).toBeHidden();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const lang = page.locator('footer').getByTestId('lang-en');
+  const [low, bar] = await Promise.all([lang.boundingBox(), tabs.boundingBox()]);
+  expect((low?.y ?? 0) + (low?.height ?? 0)).toBeLessThanOrEqual(bar?.y ?? 0);
+  await lang.click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 });
 
-test('휴대폰에서 바닥글 맨 아래 언어 고르기를 의견 보내기 버튼이 가리지 않음', async ({ page }) => {
+test('휴대폰: 메뉴에서 의견 보내기, 창은 손잡이를 끌어내려 닫음', async ({ page }) => {
   await page.goto('/combos');
-  await expect(page.getByTestId('feedback-fab')).toBeVisible();
-  await page.locator('footer').getByTestId('lang-en').scrollIntoViewIfNeeded();
-  await expect(page.getByTestId('feedback-fab')).toHaveCount(0);
-  await page.locator('footer').getByTestId('lang-en').click();
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await page.getByTestId('menu-toggle').click();
+  await page.getByTestId('menu-feedback').click();
+  const box = page.getByTestId('feedback-modal');
+  await expect(box).toBeVisible();
+  await page.waitForTimeout(500); // 올라오는 동안에는 자리가 바뀜
+  const at = await box.boundingBox();
+  if (!at) throw new Error('창이 없음');
+  const x = at.x + at.width / 2;
+  await page.mouse.move(x, at.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(x, at.y + 50, { steps: 4 });
+  await page.mouse.up();
+  await expect(box).toBeVisible(); // 조금만 끌면 제자리로
+  await page.mouse.move(x, at.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(x, at.y + 180, { steps: 6 });
+  await page.mouse.up();
+  await expect(box).toHaveCount(0);
 });

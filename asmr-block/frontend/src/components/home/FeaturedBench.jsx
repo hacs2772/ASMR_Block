@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import useWidth from '../../hooks/useWidth';
-import { formatLength, listenLabel } from '../../lib/blocks';
+import { formatLength, keepFacts, listenLabel } from '../../lib/blocks';
 import { comboLayout } from '../../lib/glass';
 import useHiddenStore from '../../store/hiddenStore';
 import Bench, { benchEdge, benchRows, benchUnit } from '../brand/Bench';
@@ -50,7 +50,7 @@ function FeaturedBench({ combos: all }) {
         <p className="min-w-0 text-muted max-sm:order-first max-sm:w-full">
           <span className="font-medium text-ink">{combo.title}</span>
           <span className="block text-[15px] sm:ml-3 sm:inline">
-            {t('common.loop', { length: formatLength(combo.totalDuration) })}{combo.listenMinutes > 0 ? `, ${t('common.repeat', { time: listenLabel(combo.listenMinutes) })}` : ''}{combo.owner?.nickname ? `, @${combo.owner.nickname}` : ''}
+            {keepFacts(t('common.loop', { length: formatLength(combo.totalDuration) }))}{combo.listenMinutes > 0 ? `, ${keepFacts(t('common.repeat', { time: listenLabel(combo.listenMinutes) }))}` : ''}{combo.owner?.nickname ? `, @${combo.owner.nickname}` : ''}
           </span>
         </p>
         <span className="sm:ml-auto"><CollectComboButton combo={combo} /></span>

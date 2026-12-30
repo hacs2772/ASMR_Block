@@ -94,11 +94,11 @@ export function ReportModal() {
     <Dialog as="form" onSubmit={send} onClose={close} testId="report-modal" title={t('report.title')}
       over={<span className="block truncate">{t(`report.typeCap.${target.type}`)} &lsquo;{target.title}&rsquo;</span>}>
       {owner && (
-        <div className="mt-4 flex flex-wrap gap-x-7" role="radiogroup" aria-label={t('report.what')}>
+        <div className="segs mt-4" role="radiogroup" aria-label={t('report.what')}>
           <button type="button" role="radio" aria-checked={about === 'target'} onClick={() => setAbout('target')}
             className={`tab ${about === 'target' ? 'tab-on' : ''}`}>{t('report.thisTarget', { type: t(`report.type.${target.type}`) })}</button>
           <button type="button" role="radio" aria-checked={about === 'owner'} onClick={() => setAbout('owner')}
-            className={`tab ${about === 'owner' ? 'tab-on' : ''}`} data-testid="report-owner">{t('report.owner', { nickname: owner.nickname })}</button>
+            className={`tab ${about === 'owner' ? 'tab-on' : ''}`} data-testid="report-owner"><span className="truncate">@{owner.nickname}</span></button>
         </div>
       )}
 

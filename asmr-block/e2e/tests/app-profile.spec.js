@@ -23,11 +23,13 @@ test.describe('앱', () => {
     await expect(page.getByText('localhost:8080')).toHaveCount(0);
 
     const name = `밤새${Date.now().toString(36).slice(-4)}`;
+    await page.getByTestId('open-nickname').click();
     await expect(page.getByTestId('nickname-save')).toBeDisabled();
     acceptDialogs(page);
     await page.getByTestId('nickname-input').fill(name);
     await page.getByTestId('nickname-save').click();
-    await expect(page.getByText(name, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    await page.goBack();
+    await expect(page.getByTestId('open-nickname')).toContainText(name);
     await expect.poll(async () => {
       const me = await request.get(`${API}/users/me`, { headers: { Authorization: `Bearer ${user.token}` } });
       return (await me.json()).data.nickname;

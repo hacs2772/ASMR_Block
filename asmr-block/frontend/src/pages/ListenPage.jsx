@@ -15,7 +15,7 @@ import { useSleepTimer } from '../components/playlist/SleepTimer';
 import TingleMarkButton from '../components/playlist/TingleMarkButton';
 import { useNoFabOver } from '../components/common/Feedback';
 import { ReportButton } from '../components/common/Report';
-import { formatDuration, formatLength, listenLabel } from '../lib/blocks';
+import { formatDuration, formatLength, keepFacts, listenLabel } from '../lib/blocks';
 import { FADE_SECONDS } from '../lib/sleep';
 import useAuthStore from '../store/authStore';
 import { dropFromPlayer, loadPlayer, seekPlayer, startPlayer, togglePlayer, usePlayer } from '../store/playerStore';
@@ -134,7 +134,7 @@ function Listen({ id }) {
   const meta = [
     t('common.loop', { length: formatLength(combo.totalDuration) }),
     combo.listenMinutes > 0 ? t('common.repeatPlay', { time: listenLabel(combo.listenMinutes) }) : null,
-  ].filter(Boolean).join(', ');
+  ].filter(Boolean).map(keepFacts).join(', ');
 
   return (
     <div>

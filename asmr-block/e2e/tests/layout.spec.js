@@ -13,8 +13,9 @@ const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
  */
 const USER = { email: 'test@asmrblock.com', password: 'password123' };
 const PHONE = [360, 740];
-const WEB_SIZES = [PHONE, [834, 1112], [1280, 860]];
-const APP_SIZES = [PHONE, [430, 932]];
+const SMALL = [320, 640]; // 가장 작은 휴대폰 (글자를 크게 해 둔 휴대폰도 이만큼 좁아짐)
+const WEB_SIZES = [SMALL, PHONE, [834, 1112], [1280, 860]];
+const APP_SIZES = [SMALL, PHONE, [430, 932]];
 
 /** 화면 크기를 마음대로 바꾸는 창. user가 있으면 로그인한 채로 */
 async function openContext(browser, request, { baseURL, lang, user }) {
@@ -99,7 +100,7 @@ for (const lang of ['ko', 'en']) {
   test(`웹 (${lang}): 처음 온 사람이 보는 화면`, async ({ browser, request, baseURL }) => {
     const context = await openContext(browser, request, { baseURL, lang });
     expect(await sweep(context, [
-      '/', '/shop', '/combos', '/listen/1', '/requests', '/tingle-test', '/sell/guide', '/login',
+      '/', '/shop', '/combos', '/listen/1', '/requests', '/tingle-test', '/sell/guide', '/login', '/signup',
       ['/create', async (page) => { await first(page, 'tile-').click(); await page.waitForTimeout(400); await first(page, 'brick-main-').click(); }],
       ['/guide', (page) => page.getByTestId('guide-replay').click()],
       ['/shop', (page) => page.getByTestId('shop-narrow').click()],
@@ -124,10 +125,10 @@ for (const lang of ['ko', 'en']) {
     const guest = await openContext(browser, request, { baseURL: APP, lang });
     const member = await openContext(browser, request, { baseURL: APP, lang, user: USER });
     const [forGuest, forMember] = await Promise.all([
-      sweep(guest, ['/', '/explore', '/help', '/tingle-test', '/recording-guide'], APP_SIZES),
+      sweep(guest, ['/', '/explore', '/help', '/tingle-test', '/recording-guide', '/profile', '/login'], APP_SIZES),
       sweep(member, [
         ['/', (page) => expect(first(page, 'hero-')).toBeVisible()],
-        '/combos', '/library', '/upload', '/profile', '/requests', '/editor/new',
+        '/combos', '/library', '/upload', '/profile', '/requests', '/editor/new', '/coins', '/notifications', '/creator/1', '/settings/creator', '/settings/nickname',
         ['/player/1', (page) => page.getByTestId('player-timer').click()],
       ], APP_SIZES),
     ]);

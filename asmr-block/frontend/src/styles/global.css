@@ -12,12 +12,14 @@
   --opal: linear-gradient(180deg, #fffaf0, #eadfcc);   /* 주요 버튼 = 우윳빛 전등갓 */
   --opal-ink: #1d1611;
   --hair: rgba(245, 240, 231, 0.12);
-  --hair-strong: rgba(245, 240, 231, 0.3);
+  --fill: rgba(245, 240, 231, 0.075); --segment: #453c33; --hair-strong: rgba(245, 240, 231, 0.3);
   --dot: #ffe9c4;                                       /* 고른 것 아래 작은 불빛 */
   --dot-glow: 0 0 10px 2px rgba(255, 214, 150, 0.8);
 }
 
-html { color-scheme: dark; -webkit-text-size-adjust: 100%; scroll-padding-top: 88px; }
+html { color-scheme: dark; -webkit-text-size-adjust: 100%; scroll-padding-top: 88px; --dock: env(safe-area-inset-bottom); --float: 1.25rem; }
+/* 휴대폰에서 아래 탭이 떠 있으면 그 높이만큼 (아래 띠·안내 글·바닥글이 이 값 위로) */
+@media (max-width: 639px) { html.has-tabs { --float: 0.5rem; --dock: calc(56px + env(safe-area-inset-bottom)); } }
 body {
   @apply bg-night text-ink font-sans antialiased;
   min-height: 100vh;
@@ -44,20 +46,20 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 @layer components {
   .page { @apply mx-auto w-full max-w-page px-5 sm:px-8; }
 
-  .btn { @apply relative inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[9px] px-5 text-[16px] font-semibold leading-5 transition disabled:cursor-not-allowed disabled:opacity-40; letter-spacing: -0.01em; }
+  .btn { @apply relative inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[12px] px-5 text-[16px] font-semibold leading-5 transition disabled:cursor-not-allowed disabled:opacity-40; letter-spacing: -0.01em; }
   /* 주요 행동 하나 = 불 켜진 우윳빛 버튼 */
   .btn-main { @apply btn; background: var(--opal); color: var(--opal-ink); box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(255, 248, 232, 0.25), 0 0 34px rgba(255, 226, 178, 0.16); }
   /* 그 밖의 행동 = 얇은 선 */
   .btn-line { @apply btn font-medium text-ink; background: rgba(245, 240, 231, 0.035); box-shadow: inset 0 0 0 1px var(--hair-strong); }
   .btn-ghost { @apply btn font-medium text-muted hover:text-ink; }
   .btn-sm { @apply min-h-[40px] rounded-lg px-4 text-[15px]; }
-  /* 글자 버튼 (얇은 밑줄) */
+  /* 글자 버튼: 불빛 색 글자, 마우스를 올리면 밑줄 */
   .btn-text { @apply relative inline-flex min-h-[44px] items-center gap-1.5 text-[15px] text-lamp-text transition disabled:text-faint; }
-  .btn-text > span { border-bottom: 1px solid rgba(255, 233, 201, 0.42); padding-bottom: 1px; }
+  .btn-text > span { border-bottom: 1px solid transparent; padding-bottom: 1px; }
   .btn-text:hover:not(:disabled) > span { border-color: currentColor; }
   .btn-text:disabled > span { border-color: transparent; }
 
-  .input { @apply w-full rounded-[10px] px-4 py-3 text-[16px] text-ink placeholder-faint outline-none transition; background: rgba(245, 240, 231, 0.03); box-shadow: inset 0 0 0 1px var(--hair-strong); }
+  .input { @apply w-full rounded-[12px] px-4 py-3 text-[16px] text-ink placeholder-muted outline-none transition; background: var(--fill); box-shadow: inset 0 0 0 1px var(--hair); }
   .input:focus { box-shadow: inset 0 0 0 1px rgba(255, 233, 196, 0.75), 0 0 24px rgba(255, 226, 178, 0.1); }
   .label { @apply mb-3 block text-[16px] font-medium leading-snug text-ink; }
   /* 네모 체크: 켜면 우윳빛 */
@@ -74,7 +76,7 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
   .more[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
   /* 숫자 몇 칸: 상자 없이 얇은 세로선으로 나눔 */
   .figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 0; }
-  .figure { @apply block min-w-0 pl-5 text-left; border-left: 1px solid var(--hair); }
+  .figure { @apply flex min-w-0 flex-col items-stretch justify-between pl-5 text-left; border-left: 1px solid var(--hair); }
   .figure:nth-child(odd) { padding-left: 0; border-left: 0; }
   .figure-label { @apply flex min-h-[24px] items-center gap-2.5 text-[15px] leading-snug text-muted; }
   .figure-value { @apply mt-1 block font-display text-[26px] leading-tight text-ink; letter-spacing: -0.03em; }
@@ -95,10 +97,22 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
   .card { @apply rounded-[14px] bg-card; box-shadow: inset 0 0 0 1px var(--hair); }
   /* 창 (components/common/Dialog.jsx) */
   .dialog-back { @apply fixed inset-0 z-[90] flex justify-center overflow-y-auto overscroll-contain bg-black/70 p-4; padding-bottom: calc(1rem + env(safe-area-inset-bottom)); animation: fade-in 0.2s ease; }
+  .dialog-grip { display: none; }
   .dialog { @apply relative w-full outline-none; margin-block: auto 0; box-shadow: inset 0 0 0 1px var(--hair), 0 40px 120px rgba(0, 0, 0, 0.6); animation: dialog-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
   @media (min-width: 640px) { .dialog { margin-block: auto; } }
+  /* 휴대폰: 화면 폭 가득 아래에서 올라오는 창. 위쪽 손잡이를 끌어내려 닫음 */
+  @media (max-width: 639px) {
+    .dialog-back { padding: 56px 0 0; }
+    .dialog { max-width: none; border-radius: 20px 20px 0 0; padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); animation: sheet-in 0.38s cubic-bezier(0.2, 0.9, 0.25, 1); }
+    .dialog-mid { padding: 1rem; }
+    .dialog-mid > .dialog { border-radius: 18px; padding-bottom: 1.5rem; }
+    .dialog-grip { position: absolute; z-index: 5; inset: 0 56px auto; display: block; height: 44px; touch-action: none; }
+    .dialog-grip::before { content: ''; position: absolute; left: 50%; top: 8px; width: 38px; height: 5px; margin-left: -19px; border-radius: 3px; background: var(--hair-strong); }
+  }
   .dialog-close { @apply absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center text-muted transition-colors hover:text-ink; }
-  .dialog-close-bare { @apply rounded-[9px] text-ink; background: rgba(12, 9, 7, 0.6); }
+  .dialog-close::before { content: ''; position: absolute; z-index: -1; inset: 6px; border-radius: 50%; background: var(--fill); }
+  .dialog-close-bare { @apply text-ink; }
+  .dialog-close-bare::before { background: rgba(12, 9, 7, 0.6); }
   /* 하나 고르기 줄: 고른 줄 앞에 작은 불빛 */
   .pick { @apply relative flex min-h-[52px] w-full items-center gap-3.5 py-2.5 text-left leading-snug text-muted transition-colors hover:text-ink; }
   .pick::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--hair-strong); transition: background 0.2s, box-shadow 0.2s; }
@@ -126,7 +140,7 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
   .chip-row::-webkit-scrollbar { display: none; }
   .chip-row > * { @apply shrink-0; }
   /* 칩: 꺼짐 = 얇은 선과 흐린 글씨, 켜짐 = 불빛 점 + 밝은 글씨 */
-  .chip { @apply relative inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-[15px] leading-5 text-muted transition hover:text-ink; box-shadow: inset 0 0 0 1px var(--hair); }
+  .chip { @apply relative inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-[15px] leading-5 text-muted transition hover:text-ink; background: var(--fill); }
   .chip-on { @apply text-ink; background: rgba(255, 226, 178, 0.09); box-shadow: inset 0 0 0 1px rgba(255, 233, 196, 0.42); }
   .chip-on::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--dot); box-shadow: var(--dot-glow); flex: none; }
   /* 트리거 칩: 불빛이 그 트리거 색, 안 고르면 흐리게 */
@@ -140,6 +154,18 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
   .tab::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--dot); box-shadow: var(--dot-glow); opacity: 0; transition: opacity 0.25s; }
   .tab-on, .tab[aria-pressed="true"], .tab[aria-selected="true"], .tab[aria-current="page"] { @apply text-ink; }
   .tab-on::after, .tab[aria-pressed="true"]::after, .tab[aria-selected="true"]::after, .tab[aria-current="page"]::after { opacity: 1; }
+
+  /* 둘·셋 중 고르기: 한 홈 안에서 고른 칸만 떠오름 (앱 components/ui Segmented). 고를 것이 많으면 .tabs */
+  .segs { @apply grid w-full max-w-[460px] auto-cols-fr grid-flow-col rounded-[10px] p-[2px]; background: var(--fill); }
+  .segs > .tab { @apply min-h-[40px] min-w-0 justify-center rounded-lg px-2 pb-0 text-[15px] font-medium transition; }
+  .segs > .tab::after { content: none; }
+  .segs > .tab[aria-pressed="true"], .segs > .tab[aria-selected="true"], .segs > .tab[aria-checked="true"] { background: var(--segment); box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35); }
+
+  /* 휴대폰의 아래 탭 (components/common/TabBar.jsx): 뒤 화면이 흐릿하게 비침 */
+  .tab-bar { @apply fixed inset-x-0 bottom-0 z-[46] grid grid-cols-5 sm:hidden; padding-bottom: env(safe-area-inset-bottom); background: rgba(15, 12, 10, 0.78); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); box-shadow: 0 -1px 0 var(--hair); }
+  .tab-bar > a { @apply relative flex h-14 items-end justify-center pb-3 text-[15px] leading-5 text-muted; }
+  .tab-bar > a[aria-current="page"] { @apply text-ink; }
+  .tab-bar > a[aria-current="page"]::before { content: ''; position: absolute; left: 50%; top: 10px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--dot); box-shadow: var(--dot-glow); }
 
   /* 이름 목록 (추천 조합 고르기): 고른 것 앞에 작은 불빛 */
   .lit-name { @apply min-h-[44px] text-[16px] text-muted transition-colors hover:text-ink; margin-left: -14px; padding-left: 14px; }
@@ -159,6 +185,13 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
     .line-ask button { grid-row: 3; }
   }
   .line-input.line-sm input { @apply font-sans text-[16px] leading-6 sm:text-[16px]; padding: 11px 0; letter-spacing: 0; }
+  /* 휴대폰의 찾기 칸: 밑줄 대신 채운 칸 */
+  @media (max-width: 639px) {
+    .line-input.line-sm { border: 0; border-radius: 11px; padding: 0 13px; background: var(--fill); }
+    .line-input.line-sm::after { content: none; }
+    .line-input.line-sm input { padding: 10px 0; }
+    .line-input.line-sm input::placeholder { color: theme('colors.muted'); }
+  }
 
   /* 작은 불빛 하나 (켜져 있음·새 소식) */
   /* 설치 안내 그림에서 누를 자리만 불이 켜짐 */
@@ -171,10 +204,10 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
   .h-section { @apply font-display text-[27px] leading-[1.28] text-ink sm:text-[34px]; }
 
   /* 켜고 끄기 */
-  .switch { @apply relative block h-6 w-11 shrink-0 rounded-full transition-colors; background: #3a332c; }
-  .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #a39a8d; transition: transform 0.2s, background 0.2s, box-shadow 0.2s; }
-  .switch-on { background: #6a5a43; }
-  .switch-on::after { transform: translateX(20px); background: #fff6e4; box-shadow: 0 0 12px 2px rgba(255, 222, 166, 0.65); }
+  .switch { @apply relative block shrink-0 transition-colors; width: 51px; height: 31px; border-radius: 16px; background: #3a332c; }
+  .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #d9d2c7; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); transition: transform 0.22s cubic-bezier(0.3, 0.9, 0.4, 1), background 0.2s; }
+  .switch-on { background: #c68a3e; }
+  .switch-on::after { transform: translateX(20px); background: #fffaf0; }
 
   /* 재생: 불 켜진 네모 버튼 (모서리만 살짝 둥글게) */
   .play { @apply inline-flex shrink-0 items-center justify-center transition; width: 64px; height: 64px; border-radius: 18px; background: var(--opal); color: var(--opal-ink); box-shadow: inset 0 1px 0 #fff, 0 0 44px rgba(255, 226, 178, 0.26); }
@@ -190,7 +223,7 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 
 .btn-main:hover:not(:disabled) { box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(255, 248, 232, 0.5), 0 0 54px rgba(255, 226, 178, 0.38); }
 .btn-line:hover:not(:disabled) { background: rgba(245, 240, 231, 0.1); }
-.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:active:not(:disabled) { transform: scale(0.985); opacity: 0.85; }
 
 /* 안내 띠 (react-toastify) */
 .Toastify__toast { font-family: theme('fontFamily.sans') !important; background: #f7efe0 !important; color: #1d1611 !important; border-radius: 10px !important; font-size: 15px; min-height: 52px !important; }
@@ -303,6 +336,7 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 /* 휴대폰: 짧은 이름을 블록 앞면 가운데 아래에 (좁아도 옆 이름과 안 붙게) */
 .trigger-shelf .shelf-label-short { display: flex; justify-content: center; width: calc(var(--n) * var(--u)); padding-right: 0; font-size: 14px; white-space: nowrap; }
 :lang(en) .trigger-shelf .shelf-label-short { font-size: 13px; }
+@media (max-width: 359px) { .trigger-shelf .shelf-label-short { font-size: 13px; letter-spacing: -0.03em; } }
 
 /* 첫 화면 장면 (components/home/Hero.jsx): 사진·그림이 화면을 채우고 아래는 바탕 어둠으로 이어짐 */
 .hero { height: clamp(640px, 100svh, 980px); background: #14110f; }
@@ -335,7 +369,7 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 .mic-line { position: relative; flex: 1; min-width: 88px; margin: 0 0 34px -26px; border-top: 1px solid theme('colors.muted'); text-align: center; font-size: 15px; line-height: 1.35; }
 .mic-line::before, .mic-line::after { content: ''; position: absolute; top: -6px; width: 1px; height: 11px; background: theme('colors.muted'); }
 .mic-line::before { left: 0; } .mic-line::after { right: 0; }
-.mic-line > span { position: absolute; left: 0; right: 0; bottom: 12px; }
+.mic-line > span { position: absolute; left: -10px; right: -10px; bottom: 12px; overflow-wrap: normal; }
 .mic-name { position: absolute; left: 78px; top: calc(100% + 10px); font-size: 14px; color: theme('colors.muted'); }
 .mic-name-right { left: auto; right: 24px; }
 @media (max-width: 479px) {
@@ -421,6 +455,7 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 @keyframes lamp-on { 0%, 100% { opacity: 0.08; } 35%, 60% { opacity: 1; } }
 @keyframes lamp-dim { 0%, 100% { opacity: 0.46; } 35%, 60% { opacity: 0; } }
 
+@keyframes sheet-in { from { transform: translateY(60%); } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .fade-in { animation: fade-in 0.35s ease both; }

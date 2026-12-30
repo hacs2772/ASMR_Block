@@ -19,7 +19,7 @@ for (const [name, size] of /** @type {const} */ ([
     await expect(play).toBeVisible({ timeout: 80_000 });
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(play).toBeInViewport({ ratio: 1 });
-    await expect(page.getByTestId('feedback-fab')).toHaveCount(0);
+    await expect(page.getByTestId('feedback-fab')).toBeHidden();
   });
 }
 
@@ -36,7 +36,7 @@ test.describe('처음 안내 창', () => {
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(1500);
     await expect(page.getByTestId('guide-modal')).toHaveCount(0);
-    await expect(page.getByTestId('feedback-fab')).toHaveCount(0); // 첫 화면의 안내 글을 가리지 않음
+    await expect(page.getByTestId('feedback-fab')).toBeHidden(); // 첫 화면의 안내 글을 가리지 않음
     await page.getByTestId('make-combo').click();
     await page.waitForURL('**/create');
     await expect(page.getByTestId('guide-modal')).toBeVisible();

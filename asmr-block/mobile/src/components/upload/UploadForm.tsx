@@ -9,7 +9,7 @@ import type { Block, BlockDesign, SoundRequest, TalkType, UploadDraft } from '@/
 import { Text } from '@/components/AppText';
 import { BlockLoader } from '@/components/BlockLoader';
 import { BlockLabel, SingleShelf } from '@/components/BlockShelf';
-import { Button, CheckRow, Chip, Field, IconButton, Label, LitDot, TextButton, TextTabs } from '@/components/ui';
+import { Button, CheckRow, Chip, Field, IconButton, Label, LitDot, Segmented, TextButton, TextTabs } from '@/components/ui';
 import { notify } from '@/lib/dialog';
 import { formatDuration } from '@/lib/format';
 import { categoryLabel, talkLabel } from '@/lib/labels';
@@ -235,7 +235,7 @@ export function UploadForm({ answering, onAnswerEnd, onUploaded, groupId, setGro
       ) : null}
 
       {/* 파일 */}
-      <TextTabs items={KINDS.map((k) => ({ key: k, label: t(k === 'video' ? 'upload.kindVideo' : 'upload.kindAudio'), testID: `upload-kind-${k}` }))} value={kind} onChange={switchKind} />
+      <Segmented style={styles.kinds} items={KINDS.map((k) => ({ key: k, label: t(k === 'video' ? 'upload.kindVideo' : 'upload.kindAudio'), testID: `upload-kind-${k}` }))} value={kind} onChange={switchKind} />
       <View style={styles.pad}>
         <Pressable accessibilityRole="button" accessibilityLabel={t(isVideo ? 'upload.pickVideo' : 'upload.pickAudio')} onPress={() => void pick()}
           style={({ pressed }) => [styles.drop, pressed && styles.dropOn]} testID="pick-file">
@@ -282,7 +282,7 @@ export function UploadForm({ answering, onAnswerEnd, onUploaded, groupId, setGro
         ) : null}
 
         <Label style={[styles.label, styles.tabLabel]}>{t('upload.talk')}</Label>
-        <TextTabs wrap edge={0} value={talkType} onChange={setTalkType} items={TALKS.map((k) => ({ key: k, label: talkLabel(k), testID: `upload-talk-${k}` }))} />
+        <Segmented value={talkType} onChange={setTalkType} items={TALKS.map((k) => ({ key: k, label: talkLabel(k), testID: `upload-talk-${k}` }))} />
 
         <Label hint={t('feel.hint', { count: MAX_FEEL_TAGS })} style={styles.label}>{t('feel.label')}</Label>
         <FeelTagPicker value={tagIds} onChange={setTagIds} />
@@ -332,6 +332,7 @@ function sampleBlock(f: {
 
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: space.page },
+  kinds: { marginHorizontal: space.page, marginBottom: 14 },
   answering: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginBottom: 12 },
   answeringText: { color: colors.text, fontSize: 16, lineHeight: 23, fontWeight: '500' },
   hint: { color: colors.faint, fontSize: 14, lineHeight: 21 },

@@ -9,7 +9,8 @@ import { queries } from '@/api/queries';
 import type { Block, TalkType } from '@/api/types';
 import { usePreview } from '@/audio/usePreview';
 import { ShelfRow, useShelves } from '@/components/BlockShelf';
-import { Button, Chip, ChipRow, EmptyState, Field, TextButton, TextTabs } from '@/components/ui';
+import { LargeTitle, useTabScroll } from '@/components/TabScreen';
+import { Button, Chip, ChipRow, EmptyState, IconButton, LitDot, SearchField, TextButton, TextTabs } from '@/components/ui';
 import { useAuth } from '@/store/auth';
 import { colors, space } from '@/theme';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +18,7 @@ import { categoryLabel, groupDescription } from '@/lib/labels';
 import { recommendLine } from '@/lib/recommend';
 import { useFeelTags } from '@/components/upload/FeelTags';
 
+type Shelf = ReturnType<typeof useShelves>[number];
 type Tab = 'hot' | 'forYou' | 'all' | 'free' | 'mine';
 /** 이름 = 사전 shop.tabs.{key} · shop.talk.{key ?? ALL}. forYou(내 취향)는 로그인했을 때만 */
 const TABS: Tab[] = ['hot', 'all', 'free', 'mine'];
@@ -44,6 +46,7 @@ function matches(b: Block, groupId: number | null, subId: number | null, talk: T
 export default function ShopScreen() {
   const { t } = useTranslation();
   const signedIn = useAuth((s) => s.status === 'signedIn');
+  const { ref, scroll } = useTabScroll<FlatList<Shelf>>('explore');
   const [picked, setTab] = useState<Tab>('hot');
   const tab = picked === 'forYou' && !signedIn ? 'hot' : picked; // 로그아웃하면 "내 취향" 칸이 없음
   const [groupId, setGroupId] = useState<number | null>(null);
@@ -96,16 +99,26 @@ export default function ShopScreen() {
 
   return (
     <FlatList
+      ref={ref}
+      {...scroll}
       style={styles.screen}
-      contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
       data={shelves}
       keyExtractor={(row) => row.map((p) => p.block.id).join('-')}
       renderItem={({ item }) => <ShelfRow items={item} preview={preview} full inLibraryView={tab === 'mine'} />}
       ListHeaderComponent={
-        <View style={styles.head}>
-          <Field value={typed} onChangeText={setTyped} placeholder={t('shop.searchPh')} style={styles.search}
-            returnKeyType="search" accessibilityLabel={t('shop.searchA11y')} testID="shop-search" />
+        <View>
+          <LargeTitle>{t('nav.shopTitle')}</LargeTitle>
+          <View style={styles.find}>
+            <SearchField value={typed} onChangeText={setTyped} placeholder={t('shop.searchPh')} clearLabel={t('shop.searchClear')} style={{ flex: 1 }}
+              accessibilityLabel={t('shop.searchA11y')} testID="shop-search" />
+            {/* 말소리·소리 느낌으로 좁히기 (접어 둠). 좁혀 둔 채로 접으면 불빛 점 */}
+            <View>
+              <IconButton icon="options-outline" size={23} color={narrow ? colors.primaryText : colors.text} label={t(narrow ? 'shop.narrowClose' : 'shop.narrow')}
+                onPress={() => setNarrow(!narrow)} style={styles.options} testID="shop-narrow" />
+              {!narrow && (talk || tagId !== null) ? <LitDot style={styles.narrowed} /> : null}
+            </View>
+          </View>
           <TextTabs style={styles.tabs} value={tab} onChange={setTab}
             items={tabs.map((key) => ({ key, label: `${t(`shop.tabs.${key}`)}${key === 'mine' && mine.data?.length ? ` ${mine.data.length}` : ''}`, testID: `tab-${key}` }))} />
           <ChipRow>
@@ -115,13 +128,11 @@ export default function ShopScreen() {
             ))}
           </ChipRow>
           {group && (
-            <ChipRow>
+            <ChipRow style={{ marginTop: 8 }}>
               <Chip label={t('shop.groupAll', { name: categoryLabel(group) })} active={subId === null} onPress={() => setSubId(null)} small />
               {shownSubs.map((c) => <Chip key={c.id} label={categoryLabel(c)} active={subId === c.id} onPress={() => setSubId(c.id)} small />)}
             </ChipRow>
           )}
-          <TextButton title={t(narrow ? 'shop.narrowClose' : 'shop.narrow')} onPress={() => setNarrow(!narrow)} color={colors.muted}
-            style={styles.inset} testID="shop-narrow" />
           {narrow && (
             <View style={styles.narrow}>
               <ChipRow>
@@ -169,13 +180,13 @@ export default function ShopScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingBottom: 48 },
-  head: { paddingTop: space.xs },
   inset: { marginHorizontal: space.page },
-  search: { marginHorizontal: space.page },
-  tabs: { marginTop: 10, marginBottom: 6 },
-  narrow: { gap: 10, paddingBottom: 10 },
-  hint: { color: colors.muted, fontSize: 15, lineHeight: 23, marginHorizontal: space.page, marginTop: 4 },
+  find: { flexDirection: 'row', alignItems: 'center', gap: 8, marginLeft: space.page, marginRight: space.page - 8 },
+  options: { width: 44, height: 44 },
+  narrowed: { position: 'absolute', right: 6, top: 7 },
+  tabs: { marginTop: 8, marginBottom: 4 },
+  narrow: { gap: 10, paddingTop: 10 },
+  hint: { color: colors.muted, fontSize: 15, lineHeight: 23, marginHorizontal: space.page, marginTop: 14 },
   ask: { marginHorizontal: space.page, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 22 },
   askText: { color: colors.muted, fontSize: 15, lineHeight: 22 },
 });

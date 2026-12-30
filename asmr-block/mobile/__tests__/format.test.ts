@@ -1,5 +1,5 @@
 import i18n from '@/locales';
-import { formatDuration, formatMinutes } from '@/lib/format';
+import { formatDuration, formatMinutes, keepFacts } from '@/lib/format';
 
 describe('길이 글자', () => {
   afterEach(() => i18n.changeLanguage('ko'));
@@ -20,4 +20,9 @@ describe('길이 글자', () => {
     await i18n.changeLanguage('en');
     expect(formatMinutes(15)).not.toContain('0 min');
   });
+});
+
+test('이어 쓴 사실은 사이에서만 줄이 바뀜 (웹 lib/blocks.js와 같음)', () => {
+  expect(keepFacts('블록 15개 · 팔로워 0명')).toBe('블록\u00A015개 · 팔로워\u00A00명');
+  expect(keepFacts('한 바퀴 17분, 1시간 반복')).toBe('한\u00A0바퀴\u00A017분, 1시간\u00A0반복');
 });
