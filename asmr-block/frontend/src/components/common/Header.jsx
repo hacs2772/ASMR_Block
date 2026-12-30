@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { IoCloseOutline, IoMenuOutline, IoPersonOutline } from 'react-icons/io5';
+import { isStandalone, platform, useInstall } from './Install';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitch from '../../locales/LanguageSwitch';
 import { useServerStatus } from '../../lib/serverStatus';
@@ -136,7 +137,10 @@ function Header() {
             {NAV.map((item) => <BigLink key={item.to} to={item.to}>{t(item.labelKey)}</BigLink>)}
             {isAdmin && <BigLink to="/admin" testId="mobile-nav-admin">{t('nav.admin')}</BigLink>}
             <div className="mt-8 flex flex-wrap items-baseline gap-x-7 gap-y-1 text-[16px] text-muted">
-              <button type="button" className="min-h-[44px] hover:text-ink" onClick={() => { setMenuOpen(false); openApp('app'); }}>{t('nav.getApp')}</button>
+              {/* 휴대폰은 바로 설치 안내, 이미 홈 화면에서 연 사람에게는 스토어 출시 안내 */}
+              {(platform.ios || platform.android) && !isStandalone()
+                ? <button type="button" className="min-h-[44px] text-ink" data-testid="menu-install" onClick={() => { setMenuOpen(false); useInstall.getState().open(); }}>{t('nav.install')}</button>
+                : <button type="button" className="min-h-[44px] hover:text-ink" onClick={() => { setMenuOpen(false); openApp('app'); }}>{t('nav.getApp')}</button>}
               {isAuthenticated
                 ? <Link to="/me/combos" className="inline-flex min-h-[44px] items-center hover:text-ink">{t('nav.myCombos')}</Link>
                 : <Link to="/login" state={back} className="inline-flex min-h-[44px] items-center hover:text-ink">{t('nav.login')}</Link>}

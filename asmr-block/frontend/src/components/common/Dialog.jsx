@@ -18,7 +18,7 @@ function Dialog({ as: Tag = 'div', title, over, lead, label, onClose, wide = fal
 
   useEffect(() => {
     const from = document.activeElement;
-    if (!box.current.contains(from)) box.current.focus();
+    if (!box.current.contains(from)) box.current.focus({ preventScroll: true }); // 화면보다 긴 창도 맨 위 제목부터 보이게
     const root = document.documentElement;
     const bar = window.innerWidth - root.clientWidth;
     root.style.overflow = 'hidden';

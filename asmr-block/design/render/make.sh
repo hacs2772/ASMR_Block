@@ -46,7 +46,7 @@ lamp() { # 앱 플레이어의 버섯 전등
 icon() { # 앱 아이콘 (웹 홈 화면 아이콘·파비콘·스토어 아이콘까지)
   export LIT=1.55
   run icon full 1024 "$(n 96)" "$WORK/icon/full.exr" 3 4.05; run icon back 1024 "$(n 64)" "$WORK/icon/back.exr" 3 6.1; run icon front 1024 "$(n 96)" "$WORK/icon/front.exr" 3 6.1
-  run exr2npy icon/full.exr icon/back.exr icon/front.exr; run icon_pack "$APP" "$PUB"; cp "$PUB/icon-512.png" "$HERE/../../store/play/icon-512.png"
+  run exr2npy icon/full.exr icon/back.exr icon/front.exr; run icon_pack "$APP" "$PUB"; run startup_pack "$APP" "$PUB"; cp "$PUB/icon-512.png" "$HERE/../../store/play/icon-512.png"
 }
 appshots() { # 휴대폰에 들어갈 진짜 앱 화면이 있는지
   [ -f app_a_ko.png ] && [ -f app_c_en.png ] || { echo "앱 화면 사진이 없어요. 먼저: node mobile/scripts/make-web-phone-shots.js \"$WORK\""; exit 1; }

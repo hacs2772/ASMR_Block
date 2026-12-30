@@ -24,8 +24,10 @@ type Props = {
   max: number;
   /** 영상이면 위에 화면을 보여 줌 (소리와 같은 구간으로 같이 잘림) */
   video?: boolean;
+  /** 앞뒤의 녹음 버튼 소리를 미리 빼 두었는지 (안내 한 줄) */
+  clicksCut?: boolean;
 };
-type Live = Omit<Props, 'uri' | 'peaks' | 'video'> & { width: number };
+type Live = Omit<Props, 'uri' | 'peaks' | 'video' | 'clicksCut'> & { width: number };
 
 /** 영상 화면: 소리 없이, 재생 중엔 소리 위치를 따라가고 멈춰 있으면 손잡이를 옮긴 곳의 장면 */
 function TrimVideo({ uri, time, playing }: { uri: string; time: number; playing: boolean }) {
@@ -72,7 +74,7 @@ function useDragGesture(mode: Handle, live: RefObject<Live>) {
  * 업로드 "구간 고르기": 파형 위 손잡이 두 개(시작·끝)를 끌거나, 가운데를 끌어 구간째 옮김. 빈 곳을 누르면 가까운 손잡이가 그리로.
  * ±1초 버튼, ▶ 고른 부분 듣기 · 끝 5초 듣기. 계산은 lib/trim.ts (웹 lib/trim.js와 같은 규칙)
  */
-export function Trimmer({ uri, duration, peaks, range, onChange: setRange, min, max, video = false }: Props) {
+export function Trimmer({ uri, duration, peaks, range, onChange: setRange, min, max, video = false, clicksCut = false }: Props) {
   const { t } = useTranslation();
   const [width, setWidth] = useState(0);
   // 영상: 손잡이를 옮긴 곳의 장면을 보여 줌
@@ -172,6 +174,7 @@ export function Trimmer({ uri, duration, peaks, range, onChange: setRange, min, 
         )}
       </View>
 
+      {clicksCut ? <Text style={[styles.hint, { color: colors.muted }]} testID="trim-clicks">{t('trim.clicksCut')}</Text> : null}
       <View style={styles.nudges}>
         <Nudge label={t('trim.start')} value={range.start} onStep={(s) => step('start', s)} testID="trim-start" />
         <Nudge label={t('trim.end')} value={range.end} onStep={(s) => step('end', s)} testID="trim-end" />

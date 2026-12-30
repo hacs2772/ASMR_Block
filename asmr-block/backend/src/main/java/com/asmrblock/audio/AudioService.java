@@ -40,6 +40,8 @@ public class AudioService {
     /**
      * 업로드된 음원을 서비스 표준 형식으로 변환: 44.1kHz 스테레오 MP3 192kbps, 음량 -24 LUFS.
      * 모든 블록의 음량이 같아서, 섞거나 이어 붙여도 갑자기 커지거나 작아지지 않음.
+     * 먼저 크기를 재고(Loudness) 처음부터 끝까지 똑같이 키움. (예전 loudnorm은 크기를 계속 바꿔서, 앞에 "달칵" 한 번만 있어도
+     * 40초 동안 안 들리다가 갑자기 커졌음) 튀는 소리만 -2dB에서 눌러 줌
      *
      * @return 변환된 파일 길이(초)
      */
@@ -49,18 +51,26 @@ public class AudioService {
 
     /**
      * normalize + 구간 자르기: trim이 있으면 그 부분만 쓰고, 잘린 앞뒤가 '뚝' 하지 않게 TRIM_FADE초씩 서서히 커지고 작아짐.
-     * 자르기는 -ss가 아니라 atrim 필터로 (ffmpeg 6.1에서 -ss로 중간부터 읽고 loudnorm으로 파일 끝까지 가면 멈추는 문제가 있음)
+     * 자르기는 -ss가 아니라 atrim 필터로 (압축된 소리도 딱 그 자리에서 잘림)
      */
     public int normalize(Path input, Path output, Trim trim) {
         requireFormat(input, SOUND_FORMATS);
-        String filter = String.format(Locale.ROOT, "loudnorm=I=%.1f:TP=-2:LRA=11,aresample=44100", audio.targetLufs());
+        String cut = "";
         if (trim != null) {
             double fade = Math.min(TRIM_FADE_SECONDS, trim.length() / 4);
-            filter = String.format(Locale.ROOT,
+            cut = String.format(Locale.ROOT,
                     "atrim=start=%.3f:end=%.3f,asetpts=PTS-STARTPTS,afade=t=in:st=0:d=%.2f,afade=t=out:st=%.3f:d=%.2f,",
-                    trim.start(), trim.end(), fade, trim.length() - fade, fade) + filter;
+                    trim.start(), trim.end(), fade, trim.length() - fade, fade);
         }
-        ffmpeg.ffmpeg(List.of("-i", input.toString(), "-vn", "-map", "0:a:0", "-af", filter,
+        Loudness[] measured = new Loudness[1];
+        ffmpeg.stream(List.of("-i", input.toString(), "-vn", "-map", "0:a:0", "-af", cut + Loudness.MEASURE, "-f", "null", "-"),
+                audio.processTimeout(), report -> measured[0] = Loudness.read(report));
+        if (measured[0] == null) {
+            throw new SilentAudioException();
+        }
+        String level = String.format(Locale.ROOT, "aformat=channel_layouts=stereo:sample_rates=44100,volume=%.2fdB,alimiter=limit=%.3f:attack=5:release=60:level=0",
+                measured[0].gainTo(audio.targetLufs(), CEILING_DB), Math.pow(10, CEILING_DB / 20));
+        ffmpeg.ffmpeg(List.of("-i", input.toString(), "-vn", "-map", "0:a:0", "-af", cut + level,
                 "-ac", "2", "-c:a", "libmp3lame", "-b:a", "192k", output.toString()), audio.processTimeout());
         return duration(output);
     }
@@ -75,7 +85,7 @@ public class AudioService {
     /**
      * 업로드 전 "구간 고르기" 화면의 파형: 소리 크기(절댓값)를 1초에 WAVE_RATE개로 줄여서 buckets칸마다 가장 큰 값.
      * 먼저 절댓값을 쓰니 줄여도 탭핑·바스락 같은 높은 소리의 크기가 그대로 남음 (그냥 줄이면 높은 소리가 사라짐).
-     * 0~1 (가장 큰 칸 = 1), 작은 소리도 보이게 살짝 키움. 길이는 소수점까지. 10분짜리에 3초쯤.
+     * 0~1 (평소 가장 큰 소리 = 1), 작은 소리도 보이게 살짝 키움. 길이는 소수점까지. 10분짜리에 3초쯤.
      *
      * @param pcmFile 잠깐 쓰는 파일 (부르는 쪽에서 지움)
      */
@@ -89,6 +99,8 @@ public class AudioService {
                 throw new AudioProcessingException("소리가 너무 짧거나 없습니다.");
             }
             float[] peaks = new float[buckets];
+            int slotSize = WAVE_RATE / 10;
+            double[] slots = new double[(int) (samples / slotSize) + 1]; // 0.1초마다 가장 큰 값
             try (InputStream in = new BufferedInputStream(Files.newInputStream(pcmFile), 1 << 16)) {
                 long index = 0;
                 int lo;
@@ -100,31 +112,63 @@ public class AudioService {
                     int value = Math.abs((short) ((hi << 8) | lo));
                     int bucket = (int) Math.min(buckets - 1, index * buckets / samples);
                     peaks[bucket] = Math.max(peaks[bucket], value);
+                    int slot = (int) Math.min(slots.length - 1, index / slotSize);
+                    slots[slot] = Math.max(slots[slot], value);
                     index++;
                 }
             }
-            float max = 0;
-            for (float p : peaks) {
-                max = Math.max(max, p);
-            }
+            // 평소 가장 큰 소리를 1로 (녹음 버튼 "달칵"처럼 튀는 순간이 1이 되면 나머지가 납작해져서 어디를 자를지 안 보임)
+            double usual = Loudness.usualPeak(slots);
             for (int i = 0; i < buckets; i++) {
-                double level = max > 0 ? Math.pow(peaks[i] / max, 0.6) : 0;
+                double level = usual > 0 ? Math.pow(Math.min(1, peaks[i] / usual), 0.6) : 0;
                 peaks[i] = Math.round(level * 1000) / 1000f;
             }
-            return new Waveform(samples / (double) WAVE_RATE, peaks);
+            double length = samples / (double) WAVE_RATE;
+            double[] clean = withoutClicks(slots, usual, length);
+            return new Waveform(length, peaks, clean[0], clean[1]);
         } catch (IOException e) {
             throw new AudioProcessingException("파형을 만들 수 없습니다.", e);
         }
+    }
+
+    /**
+     * 앞뒤 CLICK_WITHIN초 안에 평소보다 훨씬 큰 소리(녹음 버튼을 누르거나 휴대폰을 내려놓는 "달칵")가 있으면 그걸 뺀 구간, 없으면 처음~끝.
+     * 짧은 녹음은 남는 게 없을 수 있어서 그대로 둠
+     */
+    static double[] withoutClicks(double[] slots, double usual, double length) {
+        double start = 0;
+        double end = length;
+        if (usual > 0 && length >= CLICK_WITHIN * 2 + 14) {
+            int near = (int) (CLICK_WITHIN * 10);
+            int last = (int) (length * 10);
+            for (int i = 0; i < near; i++) {
+                if (slots[i] > usual * CLICK_RATIO) {
+                    start = (i + 4) / 10.0; // 울림까지 지나서
+                }
+            }
+            for (int i = Math.min(slots.length - 1, last); i > last - near; i--) {
+                if (slots[i] > usual * CLICK_RATIO) {
+                    end = (i - 2) / 10.0;
+                }
+            }
+        }
+        return new double[]{start, end};
     }
 
     private static String seconds(double value) {
         return String.format(Locale.ROOT, "%.3f", value);
     }
 
+    /** 가장 큰 순간도 이만큼은 아래로 (dB) */
+    private static final double CEILING_DB = -2;
     /** 잘린 앞뒤를 부드럽게 (초) */
     public static final double TRIM_FADE_SECONDS = 0.5;
     /** 파형용으로 줄인 1초당 소리 개수 (1시간 = 7MB 정도) */
     static final int WAVE_RATE = 1000;
+
+    /** 녹음 버튼 소리를 찾아보는 앞뒤 시간(초) · 평소 가장 큰 소리의 몇 배부터 그 소리로 볼지 (2.5배 = 8dB) */
+    private static final double CLICK_WITHIN = 3;
+    private static final double CLICK_RATIO = 2.5;
 
     /** 고른 구간 (초) */
     public record Trim(double start, double end) {
@@ -133,8 +177,8 @@ public class AudioService {
         }
     }
 
-    /** 파형: 길이(초, 소수점) + 칸마다 0~1 */
-    public record Waveform(double durationSeconds, float[] peaks) {
+    /** 파형: 길이(초, 소수점) + 칸마다 0~1 + 앞뒤 녹음 버튼 소리를 뺀 구간 (없으면 0 ~ 길이) */
+    public record Waveform(double durationSeconds, float[] peaks, double start, double end) {
     }
 
     /**
@@ -192,7 +236,7 @@ public class AudioService {
 
     /**
      * blockVideo + 구간 자르기: 소리(normalize의 atrim)와 같은 구간을 잘라 싱크가 맞음.
-     * 영상은 소리를 빼고(-an) 다시 인코딩하니 -ss로 빠르고 정확하게 (loudnorm 멈춤 문제는 소리에만 있음)
+     * 영상은 소리를 빼고(-an) 다시 인코딩하니 -ss로 빠르고 정확하게
      */
     public void blockVideo(Path input, Path output, Trim trim) {
         requireFormat(input, VIDEO_FORMATS);

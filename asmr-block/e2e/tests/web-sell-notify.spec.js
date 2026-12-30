@@ -20,6 +20,13 @@ test('블록 판매 → 관리자 승인 → 알림(승인·담김), 알림 끄�
   await expectNoSideScroll(page);
   const blockId = Number((await row.getAttribute('data-testid')).replace('my-upload-', ''));
 
+  // 방금 올린 블록이 화면에 보이고(0뿐인 통계보다 먼저), 검수 중에도 들어 볼 수 있음
+  await expect(row).toBeInViewport();
+  await expect(page.getByTestId('earnings')).toHaveCount(0);
+  await page.getByTestId(`listen-${blockId}`).click();
+  await expect(page.getByTestId(`listen-${blockId}`)).toHaveText('멈추기');
+  await page.getByTestId(`listen-${blockId}`).click();
+
   // 2) 관리자가 승인 → 종에 숫자, 누르면 "승인" 소식
   const admin = await adminToken(request);
   await api(request, 'PATCH', `/admin/blocks/${blockId}/status`, admin, { status: 'APPROVED' });
@@ -50,4 +57,35 @@ test('블록 판매 → 관리자 승인 → 알림(승인·담김), 알림 끄�
   const summary = await api(request, 'GET', '/me/notifications/summary', creator.token);
   expect(summary.unread).toBe(0);
   expect(summary.settings).toEqual({ review: true, collect: false, request: true, follow: true });
+});
+
+/** 탭핑 40초 + 시작할 때 녹음 버튼 "달칵" (모노 wav) */
+function recordingWithClick() {
+  const rate = 8000;
+  const n = rate * 40;
+  const buffer = Buffer.alloc(44 + n * 2);
+  buffer.write('RIFF', 0); buffer.writeUInt32LE(36 + n * 2, 4); buffer.write('WAVEfmt ', 8);
+  buffer.writeUInt32LE(16, 16); buffer.writeUInt16LE(1, 20); buffer.writeUInt16LE(1, 22);
+  buffer.writeUInt32LE(rate, 24); buffer.writeUInt32LE(rate * 2, 28); buffer.writeUInt16LE(2, 32); buffer.writeUInt16LE(16, 34);
+  buffer.write('data', 36); buffer.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i += 1) {
+    const t = i / rate;
+    const tap = 0.05 * Math.exp(-60 * (t % 0.37)) * Math.sin(2 * Math.PI * 1200 * t);
+    const click = t >= 0.6 && t < 0.7 ? 0.9 * Math.exp(-60 * (t - 0.6)) * Math.sin(2 * Math.PI * 300 * t) : 0;
+    buffer.writeInt16LE(Math.round((tap + click) * 32000), 44 + i * 2);
+  }
+  return buffer;
+}
+
+test('휴대폰 녹음: 녹음 버튼 소리는 미리 빼 두고, 저절로 붙은 파일 이름은 블록 이름으로 쓰지 않음', async ({ page, request }) => {
+  await loginWeb(page, await newUser(request, 'maker'));
+  await page.goto('/sell');
+  await page.getByTestId('sell-file').setInputFiles({ name: '새로운 녹음 3.wav', mimeType: 'audio/wav', buffer: recordingWithClick() });
+  await expect(page.getByTestId('trim-clicks')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('trim-start')).toHaveText('0:01.0');
+  await expect(page.getByTestId('trim-end')).toHaveText('0:40.0');
+  await expect(page.getByTestId('sell-title')).toHaveValue('');
+  // 의견 버튼이 손잡이를 덮지 않음
+  await expect(page.getByTestId('trimmer')).toBeInViewport();
+  await expect(page.getByTestId('feedback-fab')).toHaveCount(0);
 });

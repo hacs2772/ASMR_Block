@@ -3,6 +3,7 @@ package com.asmrblock.block;
 import com.asmrblock.audio.AudioProcessingException;
 import com.asmrblock.audio.AudioService;
 import com.asmrblock.audio.AudioService.Trim;
+import com.asmrblock.audio.SilentAudioException;
 import com.asmrblock.block.BlockDtos.BlockResponse;
 import com.asmrblock.block.BlockDtos.BlockUploadRequest;
 import com.asmrblock.block.BlockDtos.UploadPolicyResponse;
@@ -102,6 +103,8 @@ public class BlockUploadService {
             int duration;
             try {
                 duration = audioService.normalize(original, normalized, trim);
+            } catch (SilentAudioException e) {
+                throw ApiException.badRequest("소리가 거의 안 들려요. 마이크가 가려지지 않았는지 보고 다시 녹음해 주세요.");
             } catch (AudioProcessingException e) {
                 log.info("업로드 음원 변환 실패: {}", e.getMessage());
                 throw ApiException.badRequest(hasAudio ? "오디오 파일을 읽을 수 없습니다. 다른 파일로 시도해주세요."

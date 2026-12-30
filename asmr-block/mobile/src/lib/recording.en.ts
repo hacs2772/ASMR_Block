@@ -44,7 +44,7 @@ export const RECORDING_SECTIONS_EN: RecordingSection[] = [
     key: 'record',
     title: 'While recording',
     points: [
-      'Stay quiet for 5 seconds at the start and end. It makes trimming easy and the edges clean.',
+      'Stay quiet for 5 seconds at the start and end. The edges stay clean, and we leave out the click of the record button.',
       'A slow, steady rhythm is easier on the ears. Avoid sudden loud sounds.',
       'If you cough or a door slams, just keep going. Cut that part out when you upload.',
       'Your phone’s built-in recorder (Voice Memos on iPhone, Recorder on Android) is enough.',

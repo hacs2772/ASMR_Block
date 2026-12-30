@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { catalogApi, errorMessage, requestApi, sellerApi } from '../../api/api';
 import useLangChange from '../../locales/useLangChange';
 import { categoryLabel, formatDuration, talkLabel, TALK_TYPES } from '../../lib/blocks';
-import { canTrim, initialRange, trimParams } from '../../lib/trim';
+import { canTrim, clicksCut, initialRange, titleFromFile, trimParams } from '../../lib/trim';
 import useAuthStore from '../../store/authStore';
 import ShelfBlock, { shelfStuds } from '../block/ShelfBlock';
 import { FeelTagPicker, MAX_FEEL_TAGS, useFeelTags } from '../common/FeelTags';
@@ -132,7 +132,7 @@ function UploadForm({ policy, onUploaded }) {
     setDraft(null);
     setRange(null);
     setDraftProgress(0);
-    if (!title) setTitle(f.name.replace(/\.[^.]+$/, '').slice(0, 60));
+    if (!title) setTitle(titleFromFile(f.name, 60));
     readDuration(url, k === 'video').then((d) => { if (token === pickToken.current) setDuration(d); });
     // 먼저 올려서 파형 받기 (그동안 이름·트리거를 적으면 돼요). 실패하면 구간 고르기 없이 파일을 그대로 올림
     try {
@@ -140,7 +140,7 @@ function UploadForm({ policy, onUploaded }) {
       if (token !== pickToken.current) return undefined;
       setDraft(d);
       setDuration(d.duration);
-      setRange(initialRange(d.duration, maxSeconds));
+      setRange(initialRange(d.duration, maxSeconds, d.start, d.end));
     } catch (e) {
       if (token === pickToken.current) toast.error(errorMessage(e, t('sell.draftFailed')));
     } finally {
@@ -271,7 +271,8 @@ function UploadForm({ policy, onUploaded }) {
           {file && draft && range && canTrim(draft.duration, minSeconds) && (
             <div className="mt-6">
               {draft.duration > maxSeconds && <p className="mb-3 text-[15px] text-warn">{t('sell.overMax', { min: maxSeconds / 60 })}</p>}
-              <Trimmer src={fileUrl} duration={draft.duration} peaks={draft.peaks} range={range} onChange={setRange} min={minSeconds} max={maxSeconds} video={kind === 'video'} />
+              <Trimmer src={fileUrl} duration={draft.duration} peaks={draft.peaks} range={range} onChange={setRange} min={minSeconds} max={maxSeconds} video={kind === 'video'}
+                clicksCut={clicksCut(draft.duration, draft.start, draft.end)} />
             </div>
           )}
         </div>
@@ -353,7 +354,7 @@ function UploadForm({ policy, onUploaded }) {
           <span><span className="block">{t('sell.agreeStrong')}</span><span className="block text-[15px] text-muted">{t('sell.agreeRest')}</span></span>
         </label>
         <button type="button" className="btn-main mt-7 w-full sm:w-auto sm:min-w-[260px]" onClick={submit} disabled={!!missing || progress !== null} data-testid="sell-submit">
-          {progress !== null ? t('sell.uploading', { p: progress }) : missing || t('sell.submit')}
+          {progress !== null ? t(progress < 100 ? 'sell.uploading' : 'sell.polishing', { p: progress }) : missing || t('sell.submit')}
         </button>
       </div>
     </div>

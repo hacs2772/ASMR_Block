@@ -361,6 +361,7 @@
     "playPart": "Play selection",
     "playEnd": "Play last 5 s",
     "help": "Drag the handles to set the start and end; drag the middle to move the whole selection.",
+    "clicksCut": "We left out the click of the record button. Drag the handles to bring it back.",
     "helpVideo": "The video is cut to the same part as the sound.",
     "helpFade": "The first and last {{seconds}} s fade in and out smoothly.",
     "back1": "{{label}} 1 s earlier",
@@ -737,6 +738,8 @@
     "submitHint": "We even out the volume automatically, and it goes into the Block Shop after admin review.",
     "mine": "My uploads",
     "myPage": "My creator page",
+    "listen": "Listen",
+    "listenStop": "Stop",
     "mineEmpty": "No uploads yet",
     "status": {
       "PENDING": "In review",

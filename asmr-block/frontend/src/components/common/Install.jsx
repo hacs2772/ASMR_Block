@@ -1,18 +1,25 @@
 import React from 'react';
 import { create } from 'zustand';
-import { IoCloseOutline, IoEllipsisVertical, IoShareOutline } from 'react-icons/io5';
+import { Link } from 'react-router-dom';
+import { toast } from 'react-toastify';
+import { IoAddOutline, IoBookOutline, IoChevronBack, IoChevronForward, IoCloseOutline, IoCopyOutline, IoEllipsisVertical, IoShareOutline } from 'react-icons/io5';
 import { Trans, useTranslation } from 'react-i18next';
+import useAuthStore from '../../store/authStore';
 import Dialog from './Dialog';
 import { useNoFabOver } from './Feedback';
 
 /**
  * 홈 화면에 추가 (웹을 앱처럼): 안드로이드·PC 크롬은 버튼 한 번(beforeinstallprompt),
- * 아이폰은 Safari 공유 → 홈 화면에 추가 안내. 카톡 등 앱 안 브라우저면 다른 브라우저로 열라고 안내
+ * 아이폰은 버튼으로 바로 설치할 수 없어서(애플이 막음) Safari 공유 → 홈 화면에 추가를 그림으로 안내.
+ * 카톡 등 앱 안 브라우저면 다른 브라우저로 열라고 안내.
+ * 아이폰 홈 화면 앱은 Safari와 저장 공간이 따로라 처음 열면 로그인이 풀려 있음 → 베타 손님은 먼저 내 계정으로 만들게 안내
  */
 const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
 export const platform = {
   ios: /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && typeof document !== 'undefined' && 'ontouchend' in document),
   android: /Android/i.test(ua),
+  // 아이폰의 Safari 아닌 브라우저 (크롬·엣지·파이어폭스·웨일…): 공유 버튼 자리가 다름
+  iosOther: /CriOS|EdgiOS|FxiOS|OPT\/|Whale|DuckDuckGo/i.test(ua),
   inApp: /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(ua),
 };
 export const isStandalone = () => typeof window !== 'undefined'
@@ -39,7 +46,7 @@ function Step({ n, children }) {
   return (
     <li className="flex items-start gap-4 border-t border-line py-3.5 text-[15px]">
       <span className="w-3 shrink-0 text-faint">{n}</span>
-      <span className="leading-relaxed text-ink/90">{children}</span>
+      <span className="min-w-0 flex-1 leading-relaxed text-ink/90">{children}</span>
     </li>
   );
 }
@@ -51,6 +58,51 @@ const RICH = {
   share: <IoShareOutline className="inline -mt-1" size={17} />,
 };
 const Rich = ({ k, values }) => <Trans i18nKey={k} components={RICH} values={values} />;
+
+/** 아이폰 화면의 그 자리: 눌러야 할 것만 밝게 */
+const Spot = ({ children }) => <span className="install-spot">{children}</span>;
+const PIECE = 'mt-3 flex h-12 items-center rounded-[10px] bg-ink/5 px-4 text-[15px] text-faint';
+function SafariBar() {
+  return (
+    <span className={`${PIECE} justify-between`} aria-hidden="true">
+      <IoChevronBack size={20} /><IoChevronForward size={20} /><Spot><IoShareOutline size={21} /></Spot><IoBookOutline size={19} /><IoCopyOutline size={19} />
+    </span>
+  );
+}
+
+function IosSteps() {
+  const { t } = useTranslation();
+  return (
+    <ol data-testid="install-ios">
+      <Step n={1}><Rich k={platform.iosOther ? 'install.iosShareOther' : 'install.iosShare'} />{!platform.iosOther && <SafariBar />}</Step>
+      <Step n={2}><Rich k="install.iosAdd" />
+        <span className={`${PIECE} justify-between text-ink`} aria-hidden="true">{t('install.rowAdd')}<Spot><IoAddOutline size={21} /></Spot></span>
+      </Step>
+      <Step n={3}><Rich k="install.iosDone" />
+        <span className={`${PIECE} gap-3 text-ink`} aria-hidden="true">
+          <img src="/icon-192.png" alt="" width="30" height="30" className="rounded-[7px]" />ASMR Block<span className="ml-auto"><Spot>{t('install.confirm')}</Spot></span>
+        </span>
+      </Step>
+    </ol>
+  );
+}
+
+/** 홈 화면 앱에서 다시 로그인해야 하는 것 (아이폰만 저장 공간이 따로) */
+function AccountNote({ onGo }) {
+  const { t } = useTranslation();
+  const { isAuthenticated, user } = useAuthStore();
+  if (!platform.ios || !isAuthenticated) return null;
+  return (
+    <div className="border-t border-line py-4 text-[15px] leading-relaxed text-muted" data-testid="install-account">
+      <p>{t(user?.guest ? 'install.guestNote' : 'install.loginNote')}</p>
+      {user?.guest && <Link to="/profile#claim" onClick={onGo} className="btn-text mt-1"><span>{t('install.guestGo')}</span></Link>}
+    </div>
+  );
+}
+
+const copyAddress = (t) => navigator.clipboard?.writeText(window.location.origin)
+  .then(() => toast.success(t('install.copied')))
+  .catch(() => window.prompt(t('share.copyPrompt'), window.location.origin));
 
 export function InstallModal() {
   const { t } = useTranslation();
@@ -70,11 +122,14 @@ export function InstallModal() {
     body = <p className="text-muted">{t('install.already')}</p>;
   } else if (platform.inApp) {
     body = (
+      <>
       <ol>
         <Step n={1}><Rich k="install.inApp1" /></Step>
         <Step n={2}><Rich k="install.inApp2" values={{ openIn: t(platform.ios ? 'install.openInSafari' : 'install.openInBrowser') }} /></Step>
         <Step n={3}><Rich k="install.inApp3" values={{ browser: platform.ios ? 'Safari' : t('install.chrome') }} /></Step>
       </ol>
+      <button type="button" className="btn-line mt-3 w-full" onClick={() => copyAddress(t)} data-testid="install-copy">{t('install.copy')}</button>
+      </>
     );
   } else if (prompt) {
     body = (
@@ -84,13 +139,7 @@ export function InstallModal() {
       </>
     );
   } else if (platform.ios) {
-    body = (
-      <ol>
-        <Step n={1}><Rich k="install.ios1" /></Step>
-        <Step n={2}><Rich k="install.ios2" /></Step>
-        <Step n={3}><Rich k="install.ios3" /></Step>
-      </ol>
-    );
+    body = <><AccountNote onGo={close} /><IosSteps /></>;
   } else if (platform.android) {
     body = (
       <ol>
@@ -110,7 +159,7 @@ export function InstallModal() {
   }
 
   return (
-    <Dialog onClose={close} title={t('install.title')} lead={t('install.lead')} testId="install-modal">
+    <Dialog onClose={close} title={t('install.title')} lead={t(platform.ios && !platform.inApp && !isStandalone() ? 'install.iosLead' : 'install.lead')} testId="install-modal">
       <div className="mt-6">{body}</div>
     </Dialog>
   );
@@ -131,11 +180,13 @@ export function InstallBanner() {
   };
   return (
     <div ref={ref} className="page mt-2 sm:hidden" data-testid="install-banner">
-      <div className="flex items-center gap-3 border-y border-line py-1.5">
-        <p className="min-w-0 flex-1 text-[14px] leading-snug text-muted">
-          <Trans i18nKey="install.banner" components={{ b: <span className="text-ink" /> }} />
+      <div className="flex items-center gap-3 border-y border-line py-3">
+        <img src="/icon-192.png" alt="" width="44" height="44" className="shrink-0 rounded-[10px]" />
+        <p className="min-w-0 flex-1 leading-snug">
+          <span className="block text-[15px] font-medium">{t('install.bannerTitle')}</span>
+          <span className="block text-[14px] text-muted">{t('install.bannerBody')}</span>
         </p>
-        <button type="button" className="btn-text shrink-0 text-[14px]" onClick={open}><span>{t('install.bannerHow')}</span></button>
+        <button type="button" className="btn-line btn-sm shrink-0" onClick={open} data-testid="install-open">{t('install.bannerHow')}</button>
         <button type="button" className="-mr-2 flex h-11 w-9 shrink-0 items-center justify-center text-faint" onClick={hide} aria-label={t('install.bannerClose')}><IoCloseOutline size={20} /></button>
       </div>
     </div>

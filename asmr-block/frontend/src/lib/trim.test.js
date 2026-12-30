@@ -1,6 +1,20 @@
-import { canTrim, clock, fitPeaks, initialRange, moveHandle, nearestHandle, timeAt, trimParams } from './trim';
+import { canTrim, clicksCut, clock, fitPeaks, initialRange, moveHandle, nearestHandle, timeAt, titleFromFile, trimParams } from './trim';
 
 const rules = { duration: 600, min: 10, max: 1200 };
+
+it('서버가 앞뒤의 녹음 버튼 소리를 빼고 골라 준 곳에서 시작', () => {
+  expect(initialRange(200, 1200, 1.3, 198.4)).toEqual({ start: 1.3, end: 198.4 });
+  expect(initialRange(3000, 1200, 1.3, 2998)).toEqual({ start: 1.3, end: 1201.3 });
+  expect([clicksCut(200, 1.3, 200), clicksCut(200, 0, 198), clicksCut(200, 0, 200), clicksCut(200)]).toEqual([true, true, false, false]);
+});
+
+it('파일 이름 → 블록 이름: 휴대폰이 저절로 붙인 이름은 비워 둠', () => {
+  expect(titleFromFile('원목_책상_탭핑.m4a', 60)).toBe('원목 책상 탭핑');
+  expect(titleFromFile('Rain on tent.wav', 6)).toBe('Rain o');
+  for (const name of ['새로운 녹음 3.m4a', '음성 001.m4a', '20261230_103000.m4a', 'New Recording 12.m4a', 'Recording (2).mp3', 'VID_2026.mp4', 'IMG_0123.MOV', 'audio.mp3', '녹음_오후 3.m4a']) {
+    expect([name, titleFromFile(name, 60)]).toEqual([name, '']);
+  }
+});
 
 describe('구간 고르기', () => {
   it('처음엔 전체, 20분이 넘으면 앞 20분', () => {

@@ -23,6 +23,8 @@ function SellPage() {
   useEffect(() => { sellerApi.policy().then(setPolicy).catch(() => {}); }, []);
   const loadMine = useCallback(() => sellerApi.mine().then((p) => setMine(p.content)).catch(() => setMine([])), []);
   useEffect(() => { if (isAuthenticated) loadMine(); }, [isAuthenticated, loadMine]);
+  // 올리고 나면 방금 올린 블록(검수 중)이 보이게
+  const showMine = () => loadMine().then(() => document.getElementById('mine-list')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
   useLangChange(() => { if (isAuthenticated) loadMine(); });
   useEffect(() => {
     if (hash === '#mine' && mine) document.getElementById('mine')?.scrollIntoView({ behavior: 'smooth' });
@@ -53,7 +55,7 @@ function SellPage() {
   return (
     <div className="page pt-10 sm:pt-16">
       {head}
-      <div className="mt-12"><UploadForm policy={policy} onUploaded={loadMine} /></div>
+      <div className="mt-12"><UploadForm policy={policy} onUploaded={showMine} /></div>
       <WantedSounds className="mt-24" />
       <MyUploads mine={mine} setMine={setMine} maxPrice={policy?.maxPrice ?? 100} />
     </div>

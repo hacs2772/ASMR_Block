@@ -34,6 +34,12 @@ export default function UploadScreen() {
   const params = useLocalSearchParams<{ request?: string }>();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const formY = useRef(0);
+  // 올리고 나면 방금 올린 블록(검수 중)이 보이게
+  const mineY = useRef(0);
+  const showMine = () => {
+    // 쓰던 칸(파형 · 사진)이 비워지며 화면이 짧아진 다음에
+    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, mineY.current - 16), animated: true }), 350);
+  };
   const answer = (r: SoundRequest) => {
     setAnswering(r);
     if (r.category && groupId === null) setGroupId(r.category.id);
@@ -75,10 +81,10 @@ export default function UploadScreen() {
       refreshControl={<RefreshControl {...pull} />}>
       {head}
       <View style={{ marginTop: 14 }} onLayout={(e) => { formY.current = e.nativeEvent.layout.y; }}>
-        <UploadForm answering={answering} onAnswerEnd={() => setAnswering(null)} groupId={groupId} setGroupId={setGroupId} />
+        <UploadForm answering={answering} onAnswerEnd={() => setAnswering(null)} onUploaded={showMine} groupId={groupId} setGroupId={setGroupId} />
       </View>
       <WantedSounds onAnswer={answer} />
-      <View style={{ marginTop: 60 }}><MyUploads /></View>
+      <View style={{ marginTop: 60 }} onLayout={(e) => { mineY.current = e.nativeEvent.layout.y; }}><MyUploads /></View>
     </ScrollView>
   );
 }

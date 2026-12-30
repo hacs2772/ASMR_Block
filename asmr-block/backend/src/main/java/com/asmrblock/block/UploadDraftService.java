@@ -106,8 +106,12 @@ public class UploadDraftService {
                 .sorted(Comparator.comparing(Draft::createdAt).reversed())
                 .skip(MAX_PER_USER)
                 .forEach(this::discard);
-        return new UploadDraftResponse(id, video ? "video" : "audio", Math.round(waveform.durationSeconds() * 100) / 100.0,
-                waveform.peaks());
+        return new UploadDraftResponse(id, video ? "video" : "audio", rounded(waveform.durationSeconds()),
+                waveform.peaks(), rounded(waveform.start()), rounded(waveform.end()));
+    }
+
+    private static double rounded(double seconds) {
+        return Math.round(seconds * 100) / 100.0;
     }
 
     /** 올리기에서 쓸 파일 (내 것만) */

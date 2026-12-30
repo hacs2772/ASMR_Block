@@ -9,9 +9,22 @@ export const WHOLE_EPSILON = 0.05;
 const tenth = (t) => Math.round(t * 10) / 10;
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 
-/** 처음 구간: 전체 (최대 길이보다 길면 앞에서부터 최대 길이만큼) */
-export function initialRange(duration, max) {
-  return { start: 0, end: Math.min(duration, max) };
+/** 처음 구간: 서버가 골라 준 곳(from~to, 앞뒤의 녹음 버튼 소리를 뺌). 최대 길이보다 길면 앞에서부터 최대 길이만큼 */
+export function initialRange(duration, max, from = 0, to = duration) {
+  return { start: from, end: Math.min(to, from + max) };
+}
+
+/** 서버가 앞뒤의 녹음 버튼 소리를 빼 두었는지 */
+export const clicksCut = (duration, from = 0, to = duration) => from > 0 || to < duration - WHOLE_EPSILON;
+
+/** 휴대폰이 저절로 붙인 이름에 들어가는 말 (녹음 앱·카메라) */
+const AUTO_NAME = /새로운|새|녹음|음성|통화|파일|동영상|오전|오후|new|recording|recorder|record|rec|voice|memos?|audio|sound|video|movie|mov|img|vid|pxl|screen|untitled|track|copy/gi; // i18n-ok
+
+/** 파일 이름 → 블록 이름: "원목_탭핑.m4a"는 "원목 탭핑", "새로운 녹음 3"·"20261230_1030"처럼 저절로 붙은 이름은 비워 둠 */
+export function titleFromFile(name, max) {
+  const title = name.replace(/\.[^.]+$/, '').replace(/_+/g, ' ').trim();
+  const meaning = title.replace(AUTO_NAME, '').replace(/[^\p{L}]/gu, '');
+  return meaning.length > 1 ? title.slice(0, max) : '';
 }
 
 /** 고를 수 있는 파일인지 (최소 길이보다 짧으면 못 고름) */

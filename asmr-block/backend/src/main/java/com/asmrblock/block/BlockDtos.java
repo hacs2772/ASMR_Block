@@ -169,8 +169,9 @@ public final class BlockDtos {
             Long requestId) {
     }
 
-    /** 구간 고르기용으로 먼저 올린 소리나 영상(kind = audio | video): 올리기 때 draftId로. peaks = 파형(칸마다 0~1, 400칸) */
-    public record UploadDraftResponse(String draftId, String kind, double duration, float[] peaks) {
+    /** 구간 고르기용으로 먼저 올린 소리나 영상(kind = audio | video): 올리기 때 draftId로. peaks = 파형(칸마다 0~1, 400칸), start·end = 처음에 골라 둘 구간(초, 앞뒤의 녹음 버튼 소리를 뺌) */
+    public record UploadDraftResponse(String draftId, String kind, double duration, float[] peaks,
+            double start, double end) {
     }
 
     /** 업로드 규칙 (앱이 화면에 안내하고, 서버도 같은 값으로 검사) */

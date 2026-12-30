@@ -13,7 +13,7 @@ import { Button, CheckRow, Chip, Field, IconButton, Label, LitDot, TextButton, T
 import { notify } from '@/lib/dialog';
 import { formatDuration } from '@/lib/format';
 import { categoryLabel, talkLabel } from '@/lib/labels';
-import { canTrim, initialRange, trimParams, type TrimRange } from '@/lib/trim';
+import { canTrim, clicksCut, initialRange, titleFromFile, trimParams, type TrimRange } from '@/lib/trim';
 import i18n from '@/locales';
 import { useAuth } from '@/store/auth';
 import { colors, radius, space } from '@/theme';
@@ -51,8 +51,8 @@ function appendMedia(form: FormData, field: string, media: PickedMedia, fallback
  * (웹 components/sell/UploadForm.jsx와 같은 순서). 선반에 상점에서 보일 블록이 그대로 놓이고, 꼭 필요한 칸을 채울 때마다 조금씩 불이 켜짐.
  * answering = 요청판의 요청에 답하기 (승인되면 '나도'를 누른 사람들에게 알림), groupId = 그 요청의 트리거 묶음
  */
-export function UploadForm({ answering, onAnswerEnd, groupId, setGroupId }: {
-  answering: SoundRequest | null; onAnswerEnd: () => void; groupId: number | null; setGroupId: (id: number | null) => void;
+export function UploadForm({ answering, onAnswerEnd, onUploaded, groupId, setGroupId }: {
+  answering: SoundRequest | null; onAnswerEnd: () => void; onUploaded: () => void; groupId: number | null; setGroupId: (id: number | null) => void;
 }) {
   const { t } = useTranslation();
   const user = useAuth((s) => s.user);
@@ -125,7 +125,7 @@ export function UploadForm({ answering, onAnswerEnd, groupId, setGroupId }: {
       return;
     }
     setFile(picked);
-    if (!title.trim()) setTitle(picked.name.replace(/\.[^.]+$/, '').slice(0, 100));
+    if (!title.trim()) setTitle(titleFromFile(picked.name, 100));
     // 먼저 올려서 파형 받기. 실패하면 구간 고르기 없이 파일을 그대로 올림
     const token = ++draftToken.current;
     setDraft(null);
@@ -137,7 +137,7 @@ export function UploadForm({ answering, onAnswerEnd, groupId, setGroupId }: {
       const d = await sellerApi.draft(form, kind);
       if (token !== draftToken.current) return;
       setDraft(d);
-      setRange(initialRange(d.duration, maxSeconds));
+      setRange(initialRange(d.duration, maxSeconds, d.start, d.end));
     } catch (e) {
       if (token === draftToken.current) notify(t('upload.draftFailed'), `${(e as Error).message}\n${t('upload.draftFailedBody')}`);
     } finally {
@@ -203,6 +203,7 @@ export function UploadForm({ answering, onAnswerEnd, groupId, setGroupId }: {
       onAnswerEnd();
       queryClient.invalidateQueries({ queryKey: ['my-uploads'] });
       queryClient.invalidateQueries({ queryKey: ['sound-requests'] });
+      onUploaded();
       notify(t('upload.uploaded'), t('upload.uploadedBody'));
     },
     onError: (e) => notify(t('upload.uploadFailed'), (e as Error).message),
@@ -252,7 +253,8 @@ export function UploadForm({ answering, onAnswerEnd, groupId, setGroupId }: {
         {file && draft && range && canTrim(draft.duration, minSeconds) ? (
           <View style={{ marginTop: 26 }}>
             {draft.duration > maxSeconds ? <Text style={[styles.hint, { color: colors.warn, marginBottom: 12 }]}>{t('upload.overMax', { min: maxSeconds / 60 })}</Text> : null}
-            <Trimmer uri={file.uri} duration={draft.duration} peaks={draft.peaks} range={range} onChange={setRange} min={minSeconds} max={maxSeconds} video={isVideo} />
+            <Trimmer uri={file.uri} duration={draft.duration} peaks={draft.peaks} range={range} onChange={setRange} min={minSeconds} max={maxSeconds} video={isVideo}
+              clicksCut={clicksCut(draft.duration, draft.start, draft.end)} />
           </View>
         ) : null}
 

@@ -161,6 +161,8 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
   .line-input.line-sm input { @apply font-sans text-[16px] leading-6 sm:text-[16px]; padding: 11px 0; letter-spacing: 0; }
 
   /* 작은 불빛 하나 (켜져 있음·새 소식) */
+  /* 설치 안내 그림에서 누를 자리만 불이 켜짐 */
+  .install-spot { @apply inline-flex h-9 min-w-[36px] items-center justify-center rounded-lg bg-lamp-soft px-2 text-lamp-text; box-shadow: inset 0 0 0 1px rgba(255, 226, 178, 0.45); }
   .lit-dot { display: inline-block; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--dot); box-shadow: var(--dot-glow); }
 
   /* 머리말은 그 사람의 정보(예: 잠꾸러기님의 조합)일 때만 */

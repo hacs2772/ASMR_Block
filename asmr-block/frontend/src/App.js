@@ -25,6 +25,7 @@ import ListenPage from './pages/ListenPage';
 import ShopPage from './pages/ShopPage';
 import InviteRedeemer from './components/common/InviteRedeemer';
 import useAuthStore from './store/authStore';
+import useFreshMorning from './hooks/useFreshMorning';
 import { installErrorReporting } from './lib/errorReport';
 
 /**
@@ -97,6 +98,7 @@ listenInstallPrompt();
 installErrorReporting();
 
 function App() {
+  useFreshMorning();
   const fetchMe = useAuthStore((s) => s.fetchMe);
   useEffect(() => { fetchMe(); }, [fetchMe]);
   // 점검이 끝나면(다시 열렸어요) 내 정보를 다시 받음 (켤 때 못 받았을 수 있어서)
