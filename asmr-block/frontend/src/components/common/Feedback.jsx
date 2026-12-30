@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
 import { errorMessage, feedbackApi } from '../../api/api';
 import { usePreviewStore } from '../../hooks/usePreview';
+import { usePlayerBar } from './NowBar';
 import Dialog from './Dialog';
 
 /** 의견 보내기 창 (어디서든 useFeedback.getState().open()으로 열기) */
@@ -80,7 +81,8 @@ export function FeedbackFab() {
   const covered = useFeedback((s) => s.covers.length > 0);
   const playing = usePreviewStore((s) => !!s.now);
   const { pathname } = useLocation();
-  if (playing || covered || pathname.startsWith('/create') || pathname.startsWith('/admin')) return null;
+  const player = usePlayerBar();
+  if (playing || player || covered || pathname.startsWith('/create') || pathname.startsWith('/admin')) return null;
   return (
     <button type="button" onClick={open} data-testid="feedback-fab" aria-label={t('feedback.title')} title={t('feedback.title')}
       style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}

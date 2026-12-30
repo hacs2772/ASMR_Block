@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { IoCloseOutline, IoMenuOutline, IoPersonOutline } from 'react-icons/io5';
+import { IoChevronBack, IoCloseOutline, IoMenuOutline, IoPersonOutline } from 'react-icons/io5';
 import { isStandalone, platform, useInstall } from './Install';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitch from '../../locales/LanguageSwitch';
@@ -26,6 +26,18 @@ export function Logo() {
       <LogoMark size={32} />
       <span className="whitespace-nowrap font-display text-[20px] leading-none">ASMR Block</span>
     </Link>
+  );
+}
+
+/** 아이폰 홈 화면에서 열면 브라우저의 뒤로 버튼이 없어서 머리글에 (처음 연 화면이면 홈으로) */
+function BackButton() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  if (!platform.ios || !isStandalone() || pathname === '/') return null;
+  return (
+    <button type="button" className="-ml-3 -mr-1 flex h-11 w-10 shrink-0 items-center justify-center text-muted hover:text-ink" aria-label={t('nav.back')} data-testid="nav-back"
+      onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/'))}><IoChevronBack size={24} /></button>
   );
 }
 
@@ -81,6 +93,7 @@ function Header() {
     <>
       <header className={`sticky top-0 z-50 transition-colors duration-300 ${clear ? (pathname === '/' ? '' : 'bg-night') : menuOpen ? 'bg-night' : 'bg-night/[0.88] shadow-[0_1px_0_rgba(245,240,231,.08)] backdrop-blur-md'}`}>
         <div className="page flex h-16 items-center gap-1.5 sm:h-[72px] sm:gap-3">
+          <BackButton />
           <Logo />
 
           <nav className="tabs ml-auto hidden items-center !gap-6 lg:flex xl:!gap-8" aria-label={t('nav.main')}>

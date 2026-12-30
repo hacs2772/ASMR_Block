@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatDuration } from '../../lib/blocks';
 import { clock, FADE_SECONDS, fitPeaks, moveHandle, nearestHandle, timeAt } from '../../lib/trim';
+import { quiet } from '../../lib/sound';
 import { useNoFabOver } from '../common/Feedback';
 
 const KEY_STEP = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -10, PageUp: 10 };
@@ -58,6 +59,7 @@ function Trimmer({ src, duration, peaks, range, onChange, min, max, video = fals
   const play = async (from) => {
     const a = audioRef.current;
     if (!a) return;
+    quiet();
     a.currentTime = from;
     if (headRef.current) headRef.current.style.left = `${(from / duration) * 100}%`;
     try {

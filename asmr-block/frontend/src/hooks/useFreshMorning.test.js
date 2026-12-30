@@ -4,6 +4,7 @@ import useFreshMorning, { AWAY } from './useFreshMorning';
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
 jest.mock('./usePreview', () => ({ usePreviewStore: { getState: () => ({ now: null }) } }));
+jest.mock('../store/playerStore', () => ({ usePlayer: { getState: () => ({ playing: false }) } }));
 
 const show = (hidden) => act(() => {
   Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });

@@ -34,6 +34,7 @@
     "signupFailed": "회원가입에 실패했습니다."
   },
   "nav": {
+    "back": "뒤로",
     "shop": "블록 상점",
     "combos": "추천 조합",
     "create": "조합 만들기",
@@ -123,6 +124,7 @@
     "installHow": "홈 화면에 추가하는 방법"
   },
   "install": {
+    "returnNote": "사파리에서 쓰던 조합이 있으면 로그인해 주세요. 그대로 나와요.",
     "title": "홈 화면에 추가하기",
     "lead": "주소창 없이 전체 화면으로, 앱처럼 열려요. 잠금화면에서도 재생·멈춤을 할 수 있어요.",
     "already": "이미 홈 화면에서 앱처럼 쓰고 있어요.",
@@ -369,6 +371,9 @@
     "now": "지금: {{title}}"
   },
   "misc": {
+    "paused": "멈춤",
+    "playerBar": "듣던 조합",
+    "closePlayer": "플레이어 닫기",
     "nowPlaying": "들리는 중",
     "turnOff": "끄기"
   },
@@ -576,6 +581,7 @@
     "buildHere": "조합 만들기"
   },
   "listen": {
+    "lost": "인터넷을 기다리는 중",
     "myTingle": "나만의 팅글",
     "loading": "조합을 불러오는 중",
     "seekLabel": "블록을 눌러 그 시간으로",

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { create } from 'zustand';
+import { onQuiet, quiet } from '../lib/sound';
 import { levelAt, lightAt, loadEnvelope } from '../lib/loudness';
 
 /**
@@ -23,6 +24,7 @@ export const usePreviewStore = create((set, get) => ({
     const url = block.fileUrl || block.previewUrl;
     if (!url) return;
     get().stop();
+    quiet('preview');
     audio.src = url;
     audio.play().catch((e) => { if (e?.name !== 'AbortError') set({ playingId: null, now: null }); });
     envelope = null;
@@ -31,6 +33,7 @@ export const usePreviewStore = create((set, get) => ({
   },
   /** 다른 곳에서 틀기 시작함 (now = 띠에 보일 것, stop = 멈추는 법) */
   take: (now, stop) => {
+    quiet('preview');
     audio?.pause();
     if (stopOther && stopOther !== stop) stopOther();
     stopOther = stop;
@@ -45,6 +48,7 @@ export const usePreviewStore = create((set, get) => ({
   },
 }));
 
+onQuiet('preview', () => usePreviewStore.getState().stop());
 if (audio) audio.addEventListener('ended', () => usePreviewStore.setState({ playingId: null, now: null }));
 
 /** 미리듣기의 지금 밝기 0~1 (소리 크기에 맞춰) */

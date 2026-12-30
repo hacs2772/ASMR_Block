@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { usePlayer } from '../store/playerStore';
 import { usePreviewStore } from './usePreview';
 
 /** 이만큼 화면을 떠났다 돌아오면 새로 받음 (3시간) */
@@ -20,7 +21,7 @@ export default function useFreshMorning(reload = () => window.location.reload())
       }
       const long = left !== null && Date.now() - left >= AWAY;
       left = null;
-      if (long && navigator.onLine !== false && SAFE.includes(window.location.pathname) && !usePreviewStore.getState().now) reload();
+      if (long && navigator.onLine !== false && SAFE.includes(window.location.pathname) && !usePreviewStore.getState().now && !usePlayer.getState().playing) reload();
     };
     document.addEventListener('visibilitychange', onChange);
     return () => document.removeEventListener('visibilitychange', onChange);

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { create } from 'zustand';
-import { usePreviewStore } from '../../hooks/usePreview';
 import { cycleLength, previewAt } from '../../lib/editorLogic';
+import { onQuiet, quiet } from '../../lib/sound';
 import useEditorStore from '../../store/editorStore';
 
 /**
@@ -57,13 +57,17 @@ export function useMixPreview() {
 
   const start = useCallback((from = 0) => {
     stop();
-    usePreviewStore.getState().stop(); // 다른 미리듣기와 겹치지 않게
+    quiet('mix'); // 다른 소리와 겹치지 않게
     clock.current = { from, at: performance.now(), mainKey: null, mixKey: null };
     // 다른 탭을 보는 동안에도 다음 블록으로 넘어가게 화면 그리기가 아니라 타이머로
     timer.current = setInterval(tick, 100);
     tick();
   }, [stop, tick]);
 
-  useEffect(() => stop, [stop]);
+  // 다른 소리를 틀면 멈춤, 편집기를 나가도 멈춤
+  useEffect(() => {
+    onQuiet('mix', stop);
+    return () => { onQuiet('mix', () => {}); stop(); };
+  }, [stop]);
   return { start, stop };
 }

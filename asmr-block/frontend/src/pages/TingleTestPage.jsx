@@ -6,13 +6,13 @@ import { errorMessage, playlistApi, tingleApi } from '../api/api';
 import authApi from '../api/authApi';
 import BlockLoader from '../components/brand/BlockLoader';
 import TestBench, { ResultBench } from '../components/tingle/TestBench';
-import { usePreviewStore } from '../hooks/usePreview';
 import { categoryName, shortName, unbroken } from '../lib/blocks';
 import { shareLink, shareLinks } from '../lib/share';
 import {
   answerList, joinNames, okayCodes, parseResult, resultCodes, SCORE, TEST_SECONDS, testMinutes, typeName,
 } from '../lib/tingle';
 import useLangChange from '../locales/useLangChange';
+import { quiet } from '../lib/sound';
 import useAuthStore from '../store/authStore';
 
 /**
@@ -60,7 +60,7 @@ function TingleTestPage() {
     const a = audioRef.current;
     const item = list[index];
     if (!a || !item) return;
-    usePreviewStore.getState().stop();
+    quiet();
     setProgress(0);
     a.src = item.block.previewUrl;
     a.currentTime = 0;

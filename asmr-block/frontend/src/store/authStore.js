@@ -131,6 +131,7 @@ const useAuthStore = create(
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');
         // 같은 브라우저에서 다음 사람이 들어와도 앞사람의 코인·숨긴 크리에이터가 따라가지 않게
+        window.dispatchEvent(new Event('asmr:logout')); // 듣던 조합도 닫음 (store/playerStore.js)
         useWalletStore.getState().clear();
         useHiddenStore.setState({ ids: [] });
         set({

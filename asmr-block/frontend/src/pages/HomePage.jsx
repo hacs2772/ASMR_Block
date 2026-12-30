@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { InstallBanner } from '../components/common/Install';
+import { InstallBanner, ReturnBanner } from '../components/common/Install';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { catalogApi, playlistApi, recommendApi, sleepApi } from '../api/api';
@@ -81,6 +81,7 @@ function HomePage() {
       {returning && sleepCheck}
       {returning ? <MyCombosNow combos={mine} nickname={user?.nickname} /> : <Hero />}
       <InstallBanner />
+      <ReturnBanner />
       {!returning && sleepCheck}
 
       {/* 잘 잤던 날 들은 조합 다시 듣기 (잠 기록에서 잘 잤어요라고 답한 밤의 조합, 없으면 안 보임) */}

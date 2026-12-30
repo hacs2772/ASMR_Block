@@ -165,6 +165,23 @@ export function InstallModal() {
   );
 }
 
+/** 아이폰 홈 화면에서 처음 연 사람: Safari에서 쓰던 조합은 로그인해야 나옴 (모르고 새 손님으로 시작하면 조합이 사라진 줄 앎) */
+export function ReturnBanner() {
+  const { t } = useTranslation();
+  const signedIn = useAuthStore((s) => s.isAuthenticated);
+  const on = platform.ios && isStandalone() && !signedIn;
+  const ref = useNoFabOver('return', on);
+  if (!on) return null;
+  return (
+    <div ref={ref} className="page mt-2" data-testid="return-banner">
+      <div className="flex items-center gap-4 border-y border-line py-3">
+        <p className="min-w-0 flex-1 text-[15px] leading-snug text-muted">{t('install.returnNote')}</p>
+        <Link to="/login" className="btn-line btn-sm shrink-0">{t('nav.login')}</Link>
+      </div>
+    </div>
+  );
+}
+
 /** 휴대폰 첫 화면 장면 아래의 한 줄 안내 (홈 화면에서 연 사람·닫은 사람에게는 안 보임) */
 export function InstallBanner() {
   const { t } = useTranslation();
