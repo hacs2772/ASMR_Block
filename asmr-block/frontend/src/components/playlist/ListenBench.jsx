@@ -69,12 +69,13 @@ function ListenBench({ combo, time, duration, playing, ready, progress, onSeek }
   } : {};
   const touch = () => { touched.current = Date.now(); };
 
+  // 벽 높이(--h): 둘째 줄이 없으면 낮게 → 휴대폰에서도 제목과 재생 버튼까지 한 화면에
   return (
     <div ref={ref} className="relative">
       {width > 0 && (
         <div ref={scroller} className="no-bar overflow-x-auto" onWheel={touch} onTouchMove={touch}>
-          <div className={`bench bench-wide ${ready ? 'cursor-pointer' : ''}`} data-testid="listen-strip" {...press}
-            style={{ '--u': `${u}px`, '--s': edge / u, minWidth: '100%', width: edge + (layout.studs + 2) * u }}>
+          <div className={`bench bench-wide bench-cut ${ready ? 'cursor-pointer' : ''}`} data-testid="listen-strip" {...press}
+            style={{ '--u': `${u}px`, ...(layout.mix.length > 0 ? { '--h': 7.7 } : { '--h': 6.2, '--head': 2.9 }), '--s': edge / u, minWidth: '100%', width: edge + (layout.studs + 2) * u }}>
             <Blocks layout={layout} lit={litList} others={started && ready ? (playing ? 0.05 : 0.2) : 0.4} built={progress === null ? null : (progress / 100) * layout.studs} />
             {ready && <span className="head listen-head" style={{ transform: `translateX(${headX}px)` }} data-testid="listen-playhead" />}
           </div>

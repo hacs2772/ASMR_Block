@@ -292,6 +292,8 @@ npx expo start
   → PC를 다시 켜고 로그인하면 공개 서버도 저절로 다시 켜져요 (`restart: unless-stopped`)
 - Windows 업데이트로 재부팅되면 **로그인해야** Docker가 켜져요 (밤사이 꺼질 수 있음)
 - 끄기: `stop-public.bat` (DB·올린 음원은 남아요). 코드가 바뀌면 `start-public.bat`을 다시 실행 (git pull + 다시 빌드)
+- **PC가 꺼지면 메일로 바로 알림 받기**(한 번만, 추천): Cloudflare 대시보드 → **Alerts → Platform Notifications → Create a Notification** → **Tunnel Health Alert** 고르기 → 이름과 받을 메일 적기 → Create. PC·Docker가 꺼져 터널이 끊기면 Cloudflare가 메일을 보내요
+  - GitHub "사이트 감시"도 그대로 돌지만, 15분마다로 예약해도 GitHub이 자주 건너뛰어서 **실제로는 5시간쯤에 한 번** 확인해요 (웹은 열리는데 서버만 멈춘 경우까지 잡아 줌)
 - PC가 꺼져 있으면 사이트에 Cloudflare 오류 화면이 보여요. 사람이 많아지면 그때 유료 서버로 옮기기
 - **파일을 클라우드(Cloudflare R2)로**: `.env.public`에 키 6줄 넣고 재시작하면 끝, 옛 파일도 저절로 옮겨져요 → [`docs/r2_guide.md`](docs/r2_guide.md) (베타 동안은 거의 0원)
 

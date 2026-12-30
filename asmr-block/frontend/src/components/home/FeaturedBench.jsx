@@ -33,7 +33,7 @@ function FeaturedBench({ combos: all }) {
         <ul className="mt-4 flex flex-wrap gap-x-7 md:mt-1.5 md:block md:text-right" aria-label={t('home.benchPick')}>
           {combos.slice(0, 4).map((c) => (
             <li key={c.id}>
-              <button type="button" onClick={() => setPicked(c.id)} aria-pressed={c.id === combo.id} className="lit-name max-w-[17em] truncate">{c.title}</button>
+              <button type="button" data-testid={`combo-pick-${c.id}`} onClick={() => setPicked(c.id)} aria-pressed={c.id === combo.id} className="lit-name max-w-[17em] truncate">{c.title}</button>
             </li>
           ))}
         </ul>

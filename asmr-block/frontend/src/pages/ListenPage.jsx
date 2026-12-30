@@ -11,6 +11,7 @@ import { CollectComboButton } from '../components/playlist/ComboCard';
 import ListenBench from '../components/playlist/ListenBench';
 import ShareButton from '../components/playlist/ShareButton';
 import TingleMarkButton from '../components/playlist/TingleMarkButton';
+import { useNoFabOver } from '../components/common/Feedback';
 import { ReportButton } from '../components/common/Report';
 import { formatDuration, formatLength, listenLabel } from '../lib/blocks';
 import { createListenMeter, isNewPlay } from '../lib/listen';
@@ -41,6 +42,8 @@ function Listen({ id }) {
   const [time, setTime] = useState({ current: 0, duration: 0 });
   const [endsAt, setEndsAt] = useState(null);
   const [now, setNow] = useState(Date.now());
+  // 떠 있는 의견 버튼이 재생·담기 버튼을 가리지 않게 (바닥글에도 의견 보내기가 있음)
+  const noFab = useNoFabOver('listen', !!combo);
   const pausedAt = useRef(null); // 마지막으로 멈춘 시각 (아직 안 틀었으면 null)
   // 오래 들음: 10분·30분·1시간…을 넘을 때마다 알림 (관리자 통계 "잠들 때까지 들었는지" · 잠 기록 "얼마나 들었는지")
   const meter = useRef(createListenMeter());
@@ -234,10 +237,20 @@ function Listen({ id }) {
       <ListenBench combo={combo} time={time.current} duration={time.duration} playing={playing} ready={!!ready}
         progress={working ? render?.progress ?? 0 : null} onSeek={seekTo} />
 
-      <div className="page mt-8">
-        <h1 className="h-page" data-testid="listen-title">{combo.title}</h1>
-        <p className="mt-2 text-muted">{meta}</p>
-        {combo.collect?.sourceOwner && <p className="mt-1 text-[15px] text-faint">{t('listen.collectedFrom', { nickname: combo.collect.sourceOwner.nickname })}</p>}
+      <div ref={noFab} className="page mt-8">
+        <div className="flex items-start gap-5 sm:gap-8">
+          <div className="min-w-0 flex-1">
+            <h1 className="h-page" data-testid="listen-title">{combo.title}</h1>
+            <p className="mt-2 text-muted">{meta}</p>
+            {combo.collect?.sourceOwner && <p className="mt-1 text-[15px] text-faint">{t('listen.collectedFrom', { nickname: combo.collect.sourceOwner.nickname })}</p>}
+          </div>
+          {/* 재생 버튼은 제목 옆에: 휴대폰에서도 넘기지 않고 바로 보이게. 만드는 중에는 불 꺼진 채 자리만 */}
+          {ready ? (
+            <button type="button" onClick={toggle} className="play mt-1" aria-label={playing ? t('listen.pause') : t('listen.play')} data-testid="listen-play">
+              {playing ? <IoPause size={28} /> : <IoPlay size={28} className="ml-1" />}
+            </button>
+          ) : working && <span className="play play-off mt-1" aria-hidden="true"><IoPlay size={28} className="ml-1" /></span>}
+        </div>
 
         {ready ? (
           <>
@@ -249,9 +262,6 @@ function Listen({ id }) {
               <span>{left !== null ? t('listen.fadesIn', { time: formatLength(left) }) : formatDuration(time.duration)}</span>
             </div>
             <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4">
-              <button type="button" onClick={toggle} className="play" aria-label={playing ? t('listen.pause') : t('listen.play')} data-testid="listen-play">
-                {playing ? <IoPause size={28} /> : <IoPlay size={28} className="ml-1" />}
-              </button>
               <TingleMarkButton combo={combo} seconds={time.current} />
               {videoCount > 0 && (
                 <button type="button" onClick={() => setShowVideo((v) => !v)} aria-pressed={showVideo} data-testid="video-toggle"

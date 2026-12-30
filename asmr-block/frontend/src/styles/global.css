@@ -179,7 +179,7 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
   .play-sm { width: 44px; height: 44px; border-radius: 12px; box-shadow: inset 0 1px 0 #fff, 0 0 26px rgba(255, 226, 178, 0.16); }
   .play:hover:not(:disabled) { box-shadow: inset 0 1px 0 #fff, 0 0 60px rgba(255, 226, 178, 0.42); }
   /* 아직 틀 것이 없으면 불이 꺼져 있음 */
-  .play:disabled { @apply cursor-not-allowed opacity-40; box-shadow: none; }
+  .play:disabled, .play-off { @apply cursor-not-allowed opacity-40; box-shadow: none; }
 
   /* 진행 막대: 지나온 곳에 불빛 */
   .bar { @apply h-1 overflow-visible rounded-full; background: rgba(245, 240, 231, 0.16); }
@@ -351,7 +351,7 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 /* 재생 위치: 가는 불빛 한 줄 */
 .head { position: absolute; z-index: 5000; width: 2px; margin-left: -1px; background: linear-gradient(transparent, #fff1d6 24%, #fff1d6); box-shadow: 0 0 14px 1px rgba(255, 222, 166, 0.8); pointer-events: none; }
 /* 듣기 화면: 판 바닥에서 블록 위까지. 자리는 transform으로 (밤새 켜 둬도 가볍게) */
-.listen-head { left: 0; bottom: calc(1.45 * var(--u)); height: calc(4.4 * var(--u)); transition: transform 0.3s linear; }
+.listen-head { left: 0; bottom: calc(1.45 * var(--u)); height: calc(var(--head, 4.4) * var(--u)); transition: transform 0.3s linear; }
 
 /* 재생 위치 고르기: 지나온 곳에 불빛이 든 가는 선 (--p = 몇 %) */
 .seek { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 36px; background: transparent; cursor: pointer; }

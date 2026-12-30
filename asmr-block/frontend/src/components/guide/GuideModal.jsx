@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
 import { GUIDE_KEYS, GUIDE_STEPS, guideSeen, markGuideSeen } from '../../lib/guide';
@@ -9,7 +9,10 @@ import GuideArt from './GuideArt';
 /** 지금 열린 사용법 안내 (welcome · editor · full). 어디서든 useGuide.getState().show('full')로 다시 보기 */
 export const useGuide = create((set, get) => ({
   open: null,
-  show: (which) => set({ open: which }),
+  /** 그림에 쓰는 사진을 미리 받는 중 (다 받으면 저절로 열림) */
+  preparing: null,
+  prepare: (which) => set({ preparing: which }),
+  show: (which) => set({ open: which, preparing: null }),
   close: () => {
     const which = get().open;
     if (which === 'full') markGuideSeen('welcome');
@@ -18,16 +21,54 @@ export const useGuide = create((set, get) => ({
   },
 }));
 
-/** 처음이면(아직 안 봤으면) 저절로 열기 */
+/** 처음이면(아직 안 봤으면) 저절로 열기. 다른 화면으로 가 버리면 그만둠 */
 export function useFirstRunGuide(which, enabled = true) {
   useEffect(() => {
     if (!enabled || guideSeen(which)) return undefined;
     // 화면이 먼저 보이고 나서 살짝 늦게
     const timer = setTimeout(() => {
-      if (useGuide.getState().open === null && !guideSeen(which)) useGuide.getState().show(which);
+      if (useGuide.getState().open === null && !guideSeen(which)) useGuide.getState().prepare(which);
     }, 450);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      if (useGuide.getState().preparing === which) useGuide.getState().prepare(null);
+    };
   }, [which, enabled]);
+}
+
+/** 인터넷이 아주 느려도 이만큼만 기다림 */
+const WAIT_MS = 6000;
+
+/** 요소들이 쓰는 그림 주소 (img + CSS 배경) */
+function imageUrls(root) {
+  const urls = new Set();
+  root.querySelectorAll('*').forEach((el) => {
+    if (el.tagName === 'IMG') urls.add(el.currentSrc || el.src);
+    [null, '::before', '::after'].forEach((part) => {
+      const { backgroundImage } = window.getComputedStyle(el, part);
+      Array.from((backgroundImage || '').matchAll(/url\("?([^")]+)"?\)/g)).forEach((m) => urls.add(m[1]));
+    });
+  });
+  urls.delete('');
+  return [...urls];
+}
+
+/** 안내 그림을 화면 밖에 한 번 그려 보고, 거기 쓰인 사진을 다 받으면 안내를 엶 (안 그러면 블록이 까만 네모로 보임) */
+function GuidePrepare({ which }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    let live = true;
+    const load = (url) => { const image = new Image(); image.src = url; return image.decode().catch(() => {}); };
+    const late = new Promise((done) => { setTimeout(done, WAIT_MS); });
+    Promise.race([Promise.all(imageUrls(ref.current).map(load)), late])
+      .then(() => { if (live) useGuide.getState().show(which); });
+    return () => { live = false; };
+  }, [which]);
+  return (
+    <div ref={ref} aria-hidden="true" className="pointer-events-none invisible fixed right-full top-0 w-[360px]">
+      {GUIDE_STEPS[which].map((s) => <GuideArt key={s.art} kind={s.art} />)}
+    </div>
+  );
 }
 
 /** 사용법 창: 움직이는 그림 + 한 줄 설명, 몇 번째인지 작은 불빛, 건너뛰기·다음. ←/→ 키로도 넘김 */
@@ -35,6 +76,7 @@ export function GuideModal() {
   const { t, i18n } = useTranslation();
   const open = useGuide((s) => s.open);
   const close = useGuide((s) => s.close);
+  const preparing = useGuide((s) => s.preparing);
   const [index, setIndex] = useState(0);
   const steps = open ? (i18n.language === 'en' ? GUIDE_STEPS_EN : GUIDE_STEPS)[open] : null;
 
@@ -49,7 +91,7 @@ export function GuideModal() {
     return () => window.removeEventListener('keydown', onKey);
   }, [steps]);
 
-  if (!steps) return null;
+  if (!steps) return preparing ? <GuidePrepare which={preparing} /> : null;
   const last = index >= steps.length - 1;
   const step = steps[Math.min(index, steps.length - 1)];
 
