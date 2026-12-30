@@ -1,10 +1,13 @@
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, type AudioStatus } from 'expo-audio';
 import { createListenMeter, isNewPlay, type ListenMeter } from '@/lib/listen';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
+import { ApiError } from '@/api/client';
 import { playlistApi } from '@/api/endpoints';
 import { useAuth } from '@/store/auth';
 import type { BenchArt } from '@/components/brand/Bench';
+import { keepForNight, keptUriOf } from './downloads';
+import { createKeeper } from './keeper';
 import { setPlayerLoop, setPlayerVolume } from './playerControls';
 import { isAtEnd, sleepTimerVolume, timerState } from './sleepTimer';
 
@@ -25,7 +28,10 @@ export type NowPlaying = {
 
 type PlayerContextValue = {
   nowPlaying: NowPlaying | null;
+  /** 끊겨서 다시 잇는 중이면 듣던 자리에서 재생 중인 것으로 보임 */
   status: AudioStatus;
+  /** 인터넷이 끊겨 다시 잇는 중 */
+  lost: boolean;
   play: (track: NowPlaying) => void;
   toggle: () => void;
   pause: () => void;
@@ -69,6 +75,31 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const playStartedAt = useRef<number | null>(null);
   // 마지막에 튼 조합과 멈춘 시각 → 재생 기록을 다시 보낼지
   const lastPlay = useRef<{ playlistId: number | null; pausedAt: number | null }>({ playlistId: null, pausedAt: null });
+
+  // 끊기면 듣던 자리부터 다시 잇고, 밤새 반복하는 소리는 휴대폰에 받아 두고 틀기
+  const [lostAt, setLostAt] = useState<number | null>(null);
+  const [keeper] = useState(() => createKeeper({
+    player,
+    freshUrl: async (playlistId) => {
+      try {
+        const render = await playlistApi.render(playlistId);
+        return render.status === 'DONE' ? render.fileUrl ?? null : null;
+      } catch (e) {
+        if (e instanceof ApiError && (e.status === 403 || e.status === 404)) return null;
+        throw e;
+      }
+    },
+    keep: keepForNight,
+    onLost: setLostAt,
+  }));
+  useEffect(() => {
+    const status$ = player.addListener('playbackStatusUpdate', (s) => keeper.onStatus(s));
+    const app = AppState.addEventListener('change', (state) => { if (state === 'active') keeper.wake(); });
+    return () => {
+      status$.remove();
+      app.remove();
+    };
+  }, [player, keeper]);
 
   const startTimer = useCallback((minutes: number, auto: boolean) => {
     timerDone.current = false;
@@ -132,12 +163,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   /** 처음으로 옮겨야 하면 옮긴 뒤 재생 (한 번만 듣는 조합을 끝까지 들은 뒤) */
   const resume = useCallback(() => {
+    if (keeper.resume()) return;
     if (isAtEnd(player.currentTime, player.duration)) {
       void player.seekTo(0).then(() => player.play()).catch(() => player.play());
       return;
     }
     player.play();
-  }, [player]);
+  }, [player, keeper]);
 
   const play = useCallback(
     (track: NowPlaying) => {
@@ -148,7 +180,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       if (repeat) startTimer(minutes, true);
       else if (sleep?.auto) clearTimer(); // 앞 조합이 켜 둔 타이머는 끔
       if (nowPlaying?.uri !== track.uri) {
-        player.replace(track.uri);
+        player.replace(keptUriOf(track.uri) ?? track.uri);
+        keeper.load({ playlistId: track.playlistId, uri: keptUriOf(track.uri) ?? track.uri, repeat: repeat && minutes * 60 > track.duration });
+        keeper.resume();
         player.play();
       } else {
         resume();
@@ -166,23 +200,34 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         }
       }
     },
-    [player, nowPlaying?.uri, sleep?.auto, startTimer, clearTimer, resume],
+    [player, keeper, nowPlaying?.uri, sleep?.auto, startTimer, clearTimer, resume],
   );
 
-  const pause = useCallback(() => player.pause(), [player]);
-  const toggle = useCallback(() => (player.playing ? player.pause() : resume()), [player, resume]);
-  const seekTo = useCallback((seconds: number) => void player.seekTo(Math.max(0, seconds)), [player]);
+  const pause = useCallback(() => {
+    keeper.pause();
+    player.pause();
+  }, [player, keeper]);
+  const lost = lostAt !== null;
+  const toggle = useCallback(() => (player.playing || lost ? pause() : resume()), [player, lost, pause, resume]);
+  const seekTo = useCallback((seconds: number) => {
+    if (!keeper.move(seconds)) void player.seekTo(Math.max(0, seconds));
+  }, [player, keeper]);
   // toggle을 쓰면 막 틀기 시작한 순간(상태가 아직 안 왔을 때)에 눌렀을 때 도로 멈추고, 끝까지 들은 뒤엔 맨 처음으로 가 버림
   const playFrom = useCallback((seconds: number) => {
+    const waiting = keeper.move(seconds);
+    if (keeper.resume() || waiting) return;
     void player.seekTo(Math.max(0, seconds));
     player.play();
-  }, [player]);
+  }, [player, keeper]);
   const seekBy = useCallback(
-    (seconds: number) => void player.seekTo(Math.max(0, Math.min(player.duration || Infinity, player.currentTime + seconds))),
-    [player],
+    (seconds: number) => {
+      if (!keeper.move(seconds, true)) void player.seekTo(Math.max(0, Math.min(player.duration || Infinity, player.currentTime + seconds)));
+    },
+    [player, keeper],
   );
 
   const stop = useCallback(() => {
+    keeper.unload();
     player.pause();
     if (isNative) {
       try {
@@ -193,7 +238,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
     setNowPlaying(null);
     clearTimer();
-  }, [player, clearTimer]);
+  }, [player, keeper, clearTimer]);
 
   // 다른 사람이 로그인하면 앞사람이 듣던 것은 내림 (로그인이 풀린 것만으로는 안 멈춤: 자면서 듣는 중일 수 있음)
   useEffect(() => {
@@ -207,9 +252,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const setLoop = useCallback(
     (value: boolean) => {
       setPlayerLoop(player, value);
+      keeper.setRepeat(value);
       setLoopState(value);
     },
-    [player],
+    [player, keeper],
   );
 
   const startSleepTimer = useCallback((minutes: number) => startTimer(minutes, false), [startTimer]);
@@ -233,12 +279,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         else clearTimer();
         return;
       }
-      player.pause();
+      pause();
       clearTimer();
       timerDone.current = true;
     }, 1000);
     return () => clearInterval(timer);
-  }, [sleepEndsAt, player, listenMinutes, startTimer, clearTimer]);
+  }, [sleepEndsAt, player, pause, listenMinutes, startTimer, clearTimer]);
 
   // 타이머가 다 돼서 멈춘 조합을 다시 틀면 (화면·미니 플레이어·잠금화면 어디서든) 타이머도 다시
   const playing = playingId !== null;
@@ -250,10 +296,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<PlayerContextValue>(
     () => ({
-      nowPlaying, status, play, toggle, pause, seekBy, seekTo, playFrom, stop,
+      nowPlaying, status: lostAt === null ? status : { ...status, playing: true, currentTime: lostAt, duration: status.duration || (nowPlaying?.duration ?? 0) }, lost, play, toggle, pause, seekBy, seekTo, playFrom, stop,
       loop, setLoop, sleepEndsAt, sleepRemainingMs, startSleepTimer, cancelSleepTimer,
     }),
-    [nowPlaying, status, play, toggle, pause, seekBy, seekTo, playFrom, stop, loop, setLoop, sleepEndsAt, sleepRemainingMs, startSleepTimer, cancelSleepTimer],
+    [nowPlaying, status, lostAt, lost, play, toggle, pause, seekBy, seekTo, playFrom, stop, loop, setLoop, sleepEndsAt, sleepRemainingMs, startSleepTimer, cancelSleepTimer],
   );
 
   return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>;

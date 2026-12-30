@@ -106,6 +106,33 @@ test.describe('앱', () => {
     await expect(pause).toBeVisible();
   });
 
+  test('인터넷이 끊겨 소리를 못 받으면 기다렸다가, 돌아오면 저절로 나옴. 기다리는 중에 누르면 멈춤', async ({ page, request }) => {
+    const user = await newUser(request, 'replay');
+    const combo = await nightCombo(request, user);
+    await loginApp(page, user);
+    await page.route('**/files/renders/**', (r) => r.abort());
+    await page.goto(`/player/${combo.id}`);
+    const button = page.getByTestId('player-play');
+    await button.click();
+    await expect(page.getByText('인터넷을 기다리는 중')).toBeVisible();
+    await expect(button).toHaveAttribute('aria-label', '일시정지');
+    await page.unrouteAll();
+    await expect(page.getByText(/뒤에 스르르/)).toBeVisible();
+    await expect(page.getByText('0:02', { exact: true })).toBeVisible();
+
+    await page.route('**/files/renders/**', (r) => r.abort());
+    await page.reload();
+    await button.click();
+    await expect(page.getByText('인터넷을 기다리는 중')).toBeVisible();
+    await button.click();
+    await expect(button).toHaveAttribute('aria-label', '재생');
+    await page.unrouteAll();
+    await page.waitForTimeout(3000);
+    await expect(button).toHaveAttribute('aria-label', '재생');
+    await button.click();
+    await expect(page.getByText('0:02', { exact: true })).toBeVisible();
+  });
+
   test('재생을 누르자마자 블록을 눌러도 멈추지 않고 그 자리부터 나옴', async ({ page, request }) => {
     const user = await newUser(request, 'replay');
     const combo = await nightCombo(request, user);

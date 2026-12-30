@@ -654,6 +654,7 @@
     "off": "Off",
     "sleepHint": "The sound fades out over the last 30 seconds, then stops",
     "artA11y": "Tap a block to jump to that time",
+    "lost": "Waiting for the internet",
     "fadesIn": "Fades out in {{time}}",
     "moreBlocks_one": "and {{count}} more",
     "moreBlocks_other": "and {{count}} more",

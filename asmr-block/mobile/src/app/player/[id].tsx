@@ -264,7 +264,7 @@ export default function PlayerScreen() {
             <View style={{ marginTop: 14 }}><SeekLine value={position} max={duration} onSeek={seekTo} label={t('player.position')} /></View>
             <View style={styles.times}>
               <Text style={styles.time}>{formatDuration(position)}</Text>
-              <Text style={styles.time}>{left !== null ? t('player.fadesIn', { time: formatMinutes(left / 1000) }) : formatDuration(duration)}</Text>
+              <Text style={styles.time}>{isCurrent && player.lost ? t('player.lost') : left !== null ? t('player.fadesIn', { time: formatMinutes(left / 1000) }) : formatDuration(duration)}</Text>
             </View>
 
             <View style={styles.controls}>

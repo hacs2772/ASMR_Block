@@ -19,7 +19,7 @@ export function MiniPlayer() {
 
 function Playing({ track }: { track: NowPlaying }) {
   const { t } = useTranslation();
-  const { status, toggle } = usePlayer();
+  const { status, lost, toggle } = usePlayer();
   const light = useFlicker(status.playing, 0.4);
   const progress = status.duration > 0 ? status.currentTime / status.duration : 0;
   return (
@@ -30,7 +30,7 @@ function Playing({ track }: { track: NowPlaying }) {
         <BenchThumb combo={playingArt(track)} u={9} width={76} height={48} on={light} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.title} numberOfLines={1}>{track.title}</Text>
-          <Text style={styles.subtitle} numberOfLines={1}>{track.subtitle}</Text>
+          <Text style={styles.subtitle} numberOfLines={1}>{lost ? t('player.lost') : track.subtitle}</Text>
         </View>
         <PlayButton playing={status.playing} size={44} onPress={toggle} label={status.playing ? t('common.pause') : t('common.play')} />
       </View>
